@@ -2,473 +2,621 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Auto Spotter — AI Car Identification &amp; Cloud Garage</title>
-  <meta name="description" content="Auto Spotter is an independent, free Android portfolio app built with Kotlin, Jetpack Compose, Gemini AI via Firebase AI Logic, and Cloud Firestore.">
-  <link rel="icon" type="image/jpeg" href="assets/auto_spotter_logo.jpg">
-  <link rel="stylesheet" href="styles.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Auto Spotter — Interactive App Preview</title>
+  <meta name="description" content="Interactive browser preview of Auto Spotter, a free Android car spotting portfolio app.">
+  <link rel="icon" type="image/jpeg" href="./assets/auto_spotter_logo.jpg">
+  <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <a class="brand" href="index.html" aria-label="Auto Spotter Home">
-        <span class="brand-icon">
-          <img src="assets/auto_spotter_logo.jpg" alt="Auto Spotter Logo">
-        </span>
-        <span class="brand-text">
+  <div class="app-shell" id="appShell">
+
+    <!-- ==================== STICKY TOP BAR ==================== -->
+    <header class="topbar">
+      <a class="brand-group" href="#garage" data-nav="garage" aria-label="Auto Spotter Garage">
+        <div class="brand-logo">
+          <img src="./assets/auto_spotter_logo.jpg" alt="Auto Spotter logo" width="38" height="38">
+        </div>
+        <div class="brand-text">
           <span class="brand-title">Auto Spotter</span>
-          <span class="brand-subtitle"><span class="brand-dot" aria-hidden="true"></span> GARAGE EDITION</span>
-        </span>
+          <span class="brand-sub"><span class="brand-dot" aria-hidden="true"></span>GARAGE EDITION</span>
+        </div>
       </a>
 
-      <nav class="nav-links" aria-label="Primary navigation">
-        <a class="nav-link" href="#garage-showcase">Garage UI</a>
-        <a class="nav-link" href="#architecture">Privacy &amp; Security</a>
-        <a class="nav-link" href="privacy.html">Privacy</a>
-        <a class="nav-link" href="terms.html">Terms</a>
-        <span class="wallet-pill" aria-label="Free economy example">150 Coins &bull; 5/5 Snaps</span>
-        <a class="btn btn-primary btn-compact" href="#downloads">Download APK</a>
-      </nav>
+      <div class="topbar-actions">
+        <button class="wallet-pill" id="topWalletBtn" type="button" aria-label="Open Daily Snaps and Spot Coins">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+          <span id="topWalletText">150 &bull; 5/5</span>
+        </button>
+
+        <button class="profile-pill" id="topProfileBtn" type="button" data-nav="community" aria-label="Open Community Profile">
+          <span class="profile-pill-avatar">A</span>
+          <span class="profile-pill-label">Spotter</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Subtle Dismissible Showcase Banner -->
+    <div class="demo-banner" id="demoBanner">
+      <span><strong>Portfolio Demo</strong> &bull; Sample data &amp; simulated AI scans (free-only)</span>
+      <button class="demo-banner-close" id="demoBannerClose" type="button" aria-label="Dismiss demo notice">&times;</button>
     </div>
-  </header>
 
-  <main>
-    <section class="hero-section">
-      <div class="container hero-grid">
-        <div>
-          <span class="eyebrow-pill">Free Portfolio Edition &bull; Kotlin &amp; Compose</span>
-          <h1 class="hero-title">Auto Spotter.</h1>
-          <p class="hero-lead">
-            Spot real-world vehicles with your camera, estimate specs and rarity scores with Gemini AI,
-            organize your personal cloud garage, and explore approximate neighborhood sightings on a shared Radar map.
-            100% free with zero ads, zero subscriptions, and no in-app purchases.
-          </p>
+    <!-- ==================== MAIN SCROLLABLE VIEWPORT ==================== -->
+    <main class="app-main" id="appMain">
 
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="https://github.com/your-username/auto-spotter/releases" rel="noopener noreferrer">
-              GitHub Releases APK
-            </a>
-            <a class="btn btn-secondary" href="https://github.com/your-username/auto-spotter" rel="noopener noreferrer">
-              Source on GitHub
-            </a>
+      <!-- 1. GARAGE TAB (CollectionScreen) -->
+      <section class="tab-screen active" id="screen-garage" aria-label="Garage Collection">
+        <div class="screen-pad">
+          <!-- Graphic Editorial Hero -->
+          <div class="garage-hero">
+            <div class="garage-hero-inner">
+              <div class="garage-hero-top">
+                <div>
+                  <div class="kicker">Curated Garage</div>
+                  <h1 class="screen-title">Your Collection.</h1>
+                  <p class="screen-subtitle" id="garageCountSubtitle">0 authenticated real-world sightings</p>
+                </div>
+                <div class="value-pill">
+                  <div class="value-pill-label">Est. Value</div>
+                  <div class="value-pill-amount" id="garageEstValue">$0</div>
+                </div>
+              </div>
+              <div class="hero-divider"></div>
+              <div class="garage-stats">
+                <div>
+                  <div class="stat-label">Total Points</div>
+                  <div class="stat-value stat-gold" id="garageTotalPoints">0 PTS</div>
+                </div>
+                <div>
+                  <div class="stat-label">Rarest Model</div>
+                  <div class="stat-value stat-cobalt" id="garageRarestModel">None</div>
+                </div>
+                <div>
+                  <div class="stat-label">Peak Speed</div>
+                  <div class="stat-value stat-red" id="garagePeakSpeed">0 MPH</div>
+                </div>
+              </div>
+            </div>
           </div>
-          <p class="placeholder-note">
-            Note: GitHub repository and Netlify URLs are placeholders until updated with your published links.
-          </p>
 
-          <div class="callout-cobalt" role="note">
+          <!-- Search & Sort Bar -->
+          <div class="search-sort-row">
+            <label class="search-box" for="garageSearchInput">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+              <input id="garageSearchInput" type="search" placeholder="Search make, model, city..." autocomplete="off">
+              <button class="search-clear" id="garageSearchClear" type="button" aria-label="Clear search" hidden>&times;</button>
+            </label>
+
+            <div class="sort-wrap">
+              <button class="sort-btn" id="garageSortBtn" type="button" aria-label="Sort vehicles" aria-expanded="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+              </button>
+              <div class="sort-menu" id="garageSortMenu" role="menu" hidden>
+                <button class="sort-option active" type="button" data-sort="newest">Newest Spotted</button>
+                <button class="sort-option" type="button" data-sort="rarity">Highest Rarity</button>
+                <button class="sort-option" type="button" data-sort="points">Most Points</button>
+                <button class="sort-option" type="button" data-sort="value">Highest Value</button>
+                <button class="sort-option" type="button" data-sort="speed">Peak Speed</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Brand & Rarity Filters -->
+          <div class="filters-stack">
+            <div class="h-scroll" id="garageBrandChips" role="group" aria-label="Filter by brand"></div>
+            <div class="h-scroll" id="garageTierChips" role="group" aria-label="Filter by rarity tier"></div>
+          </div>
+
+          <!-- Car Cards Container -->
+          <div class="car-list" id="garageCarList"></div>
+        </div>
+      </section>
+
+      <!-- 2. RADAR TAB (MapSpotScreen) -->
+      <section class="tab-screen radar-screen" id="screen-radar" aria-label="Sightings Radar Map">
+        <div class="radar-viewport">
+          <div class="radar-canvas" id="radarCanvas">
+            <!-- Stylized Offline Cartography SVG (Street / Satellite / Radar modes) -->
+            <svg class="map-svg" id="radarSvg" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <g id="mapStreetLayer">
+                <rect x="0" y="0" width="400" height="500" fill="#EDF2F7"/>
+                <!-- Parks & water -->
+                <path d="M0 370 Q90 340 165 385 T400 355 L400 500 L0 500 Z" fill="#DBEAFE"/>
+                <rect x="26" y="72" width="76" height="62" rx="10" fill="#DCFCE7"/>
+                <rect x="284" y="218" width="90" height="72" rx="12" fill="#DCFCE7"/>
+                <rect x="148" y="128" width="54" height="44" rx="8" fill="#DCFCE7"/>
+                <!-- City blocks -->
+                <g fill="#E2E8F0">
+                  <rect x="118" y="72" width="56" height="40" rx="4"/>
+                  <rect x="190" y="72" width="78" height="40" rx="4"/>
+                  <rect x="284" y="72" width="88" height="52" rx="4"/>
+                  <rect x="26" y="152" width="106" height="48" rx="4"/>
+                  <rect x="218" y="132" width="52" height="68" rx="4"/>
+                  <rect x="26" y="218" width="92" height="54" rx="4"/>
+                  <rect x="134" y="218" width="132" height="54" rx="4"/>
+                  <rect x="26" y="288" width="110" height="46" rx="4"/>
+                  <rect x="156" y="294" width="108" height="40" rx="4"/>
+                  <rect x="284" y="306" width="88" height="36" rx="4"/>
+                </g>
+                <!-- Roads -->
+                <g stroke="#FFFFFF" stroke-linecap="round" fill="none">
+                  <path d="M0 144 L400 144" stroke-width="10"/>
+                  <path d="M0 208 L400 208" stroke-width="14"/>
+                  <path d="M0 280 L400 280" stroke-width="8"/>
+                  <path d="M124 0 L124 500" stroke-width="12"/>
+                  <path d="M276 0 L276 500" stroke-width="10"/>
+                  <path d="M40 0 Q190 210 380 410" stroke-width="7"/>
+                </g>
+                <g stroke="#FCD34D" stroke-width="2" fill="none" opacity="0.85">
+                  <path d="M0 208 L400 208"/>
+                  <path d="M124 0 L124 500"/>
+                </g>
+                <text x="14" y="203" fill="#64748B" font-size="8" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">SUNSET BLVD</text>
+                <text x="132" y="92" fill="#64748B" font-size="8" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">PACIFIC AVE</text>
+                <text x="306" y="256" fill="#15803D" font-size="8" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">CITY PARK</text>
+                <text x="38" y="422" fill="#2563EB" font-size="9" font-weight="700" font-family="Plus Jakarta Sans, sans-serif" opacity="0.7">COASTLINE</text>
+              </g>
+
+              <g id="mapSatLayer" hidden>
+                <rect x="0" y="0" width="400" height="500" fill="#1E293B"/>
+                <path d="M0 370 Q90 340 165 385 T400 355 L400 500 L0 500 Z" fill="#0F2942"/>
+                <rect x="26" y="72" width="76" height="62" rx="10" fill="#1E3A2F"/>
+                <rect x="284" y="218" width="90" height="72" rx="12" fill="#1E3A2F"/>
+                <rect x="148" y="128" width="54" height="44" rx="8" fill="#1E3A2F"/>
+                <g fill="#293548">
+                  <rect x="118" y="72" width="56" height="40" rx="4"/>
+                  <rect x="190" y="72" width="78" height="40" rx="4"/>
+                  <rect x="284" y="72" width="88" height="52" rx="4"/>
+                  <rect x="26" y="152" width="106" height="48" rx="4"/>
+                  <rect x="218" y="132" width="52" height="68" rx="4"/>
+                  <rect x="26" y="218" width="92" height="54" rx="4"/>
+                  <rect x="134" y="218" width="132" height="54" rx="4"/>
+                </g>
+                <g stroke="#475569" stroke-linecap="round" fill="none">
+                  <path d="M0 144 L400 144" stroke-width="8"/>
+                  <path d="M0 208 L400 208" stroke-width="11"/>
+                  <path d="M0 280 L400 280" stroke-width="6"/>
+                  <path d="M124 0 L124 500" stroke-width="9"/>
+                  <path d="M276 0 L276 500" stroke-width="8"/>
+                </g>
+                <g stroke="#94A3B8" stroke-width="1" fill="none" stroke-dasharray="6 5">
+                  <path d="M0 208 L400 208"/>
+                  <path d="M124 0 L124 500"/>
+                </g>
+              </g>
+
+              <g id="mapRadarLayer" hidden>
+                <defs>
+                  <linearGradient id="sweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#2563EB" stop-opacity="0.28"/>
+                    <stop offset="100%" stop-color="#2563EB" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="200" cy="250" r="60" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+                <circle cx="200" cy="250" r="120" fill="none" stroke="#CBD5E1" stroke-width="1"/>
+                <circle cx="200" cy="250" r="180" fill="none" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="4 4"/>
+                <line x1="200" y1="0" x2="200" y2="500" stroke="#E2E8F0" stroke-width="1"/>
+                <line x1="0" y1="250" x2="400" y2="250" stroke="#E2E8F0" stroke-width="1"/>
+                <path class="radar-sweep" d="M200 250 L200 60 A190 190 0 0 1 345 128 Z" fill="url(#sweepGrad)"/>
+                <text x="206" y="196" fill="#64748B" font-size="9" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">0.5 MI</text>
+                <text x="206" y="136" fill="#64748B" font-size="9" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">1.5 MI</text>
+                <text x="206" y="76" fill="#64748B" font-size="9" font-weight="700" font-family="Plus Jakarta Sans, sans-serif">3.0 MI</text>
+              </g>
+            </svg>
+
+            <!-- Pins Overlay -->
+            <div class="map-pins-layer" id="mapPinsLayer">
+              <div class="user-beacon" aria-hidden="true">
+                <div class="user-beacon-ring"><div class="user-beacon-dot"></div></div>
+                <span class="user-beacon-label">YOU</span>
+              </div>
+              <div id="radarPinsContainer"></div>
+            </div>
+          </div>
+
+          <!-- Top Overlay Header & Filters -->
+          <div class="radar-overlay-top">
+            <div class="radar-header-card">
+              <div class="radar-header-left">
+                <h2>Sightings Map</h2>
+                <div class="radar-header-meta">
+                  <span id="radarCountLabel">0 pins nearby</span>
+                  <span class="privacy-dot-pill" id="radarPrivacyBadge">~1.1 km</span>
+                </div>
+              </div>
+              <button class="radar-mode-btn" id="radarModeToggle" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm0 10c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+                <span id="radarModeLabel">Radar</span>
+              </button>
+            </div>
+
+            <div class="h-scroll" id="radarScopeChips" role="group" aria-label="Filter sighting source"></div>
+            <div class="h-scroll" id="radarTierChips" role="group" aria-label="Filter sighting rarity"></div>
+          </div>
+
+          <!-- Right-side Map Controls -->
+          <div class="radar-controls-right" id="radarControlsRight">
+            <button class="map-ctrl-btn" id="mapZoomIn" type="button" aria-label="Zoom in">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            </button>
+            <button class="map-ctrl-btn" id="mapZoomOut" type="button" aria-label="Zoom out">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H5v-2h14v2z"/></svg>
+            </button>
+            <button class="map-ctrl-btn active" id="mapCenterBtn" type="button" aria-label="Center on your location">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+            </button>
+            <button class="map-ctrl-btn" id="mapLayerBtn" type="button" aria-label="Switch map layer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.27-7.38 5.74zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z"/></svg>
+            </button>
+          </div>
+
+          <!-- Bottom Recent Strip + Selected Preview Card -->
+          <div class="radar-bottom-dock">
+            <div class="recent-strip" id="radarRecentStrip"></div>
+            <div class="sighting-preview" id="sightingPreviewCard" hidden>
+              <img id="previewImg" src="./assets/car_porsche.jpg" alt="Selected vehicle sighting">
+              <div class="sighting-preview-info">
+                <div class="sighting-preview-title" id="previewTitle">Car</div>
+                <div class="sighting-preview-meta" id="previewMeta">Spotter</div>
+                <div class="sighting-preview-meta" id="previewDistance" style="color: var(--cobalt); font-weight: 600;">0.4 mi away</div>
+              </div>
+              <div class="sighting-preview-actions">
+                <button class="preview-close-x" id="previewCloseBtn" type="button" aria-label="Close preview">&times;</button>
+                <button class="btn-primary-pill" id="previewInspectBtn" type="button" style="min-height: 36px; padding: 0 12px; font-size: 11px;">Inspect</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SPOT TAB (CameraCaptureScreen) -->
+      <section class="tab-screen spot-screen" id="screen-spot" aria-label="Camera Spotter">
+        <div class="spot-viewport" id="spotViewport">
+          <img class="spot-preview-img" id="spotPreviewImg" src="./assets/car_bugatti.jpg" alt="Sample vehicle in viewfinder">
+          <div class="spot-scrim" aria-hidden="true"></div>
+
+          <!-- Viewfinder Reticle -->
+          <div class="reticle" aria-hidden="true">
+            <span class="reticle-corner reticle-tl"></span>
+            <span class="reticle-corner reticle-tr"></span>
+            <span class="reticle-corner reticle-bl"></span>
+            <span class="reticle-corner reticle-br"></span>
+            <span class="reticle-scanline"></span>
+          </div>
+
+          <!-- Top HUD -->
+          <div class="spot-hud-top">
+            <div class="spot-hud-row">
+              <div class="anticheat-pill">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+                <span>DEMO VIEWFINDER</span>
+              </div>
+
+              <div class="spot-icon-group">
+                <button class="spot-hud-circle" id="spotTorchBtn" type="button" aria-label="Toggle torch preview">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+                </button>
+                <button class="spot-hud-circle" id="spotFlipBtn" type="button" aria-label="Flip camera preview">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4h-3.17L15 2H9L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm-5 11.5V13H9v2.5L5.5 12 9 8.5V11h6V8.5l3.5 3.5-3.5 3.5z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <button class="spot-quota-pill" id="spotQuotaBtn" type="button" aria-label="Open Daily Snaps and Spot Coins">
+              <span id="spotQuotaText">5/5 SNAPS TODAY</span>
+              <span class="spot-quota-div" aria-hidden="true"></span>
+              <span class="spot-quota-coins">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                <span id="spotCoinsText">150</span>
+              </span>
+              <span class="spot-quota-plus" aria-hidden="true">+</span>
+            </button>
+          </div>
+
+          <!-- Analyzing Overlay -->
+          <div class="spot-analyzing-overlay" id="spotAnalyzingOverlay" hidden>
+            <div class="analyzing-card">
+              <div class="spinner" aria-hidden="true"></div>
+              <h3>Identifying Vehicle</h3>
+              <p id="spotAnalyzingText">Running simulated AI vehicle check...</p>
+            </div>
+          </div>
+
+          <!-- Bottom Capture Dock -->
+          <div class="spot-dock-bottom">
+            <div class="spot-limit-card" id="spotLimitCard" hidden>
+              <div class="spot-limit-title">DAILY SNAP LIMIT REACHED</div>
+              <p class="spot-limit-sub">Unlock extra snaps with earned Spot Coins or check back tomorrow.</p>
+              <div class="spot-limit-actions">
+                <button class="btn-outline-pill" id="quickRefillSnapBtn" type="button" style="background: var(--gold-soft); border-color: rgba(217,119,6,0.35);">+1 Snap (50 Coins)</button>
+                <button class="btn-primary-pill" id="dockOpenShopBtn" type="button">Snaps &amp; Coins</button>
+              </div>
+            </div>
+
+            <div class="spot-hint-pill" id="spotHintPill">Center car in frame</div>
+
+            <div class="shutter-row">
+              <button class="sample-switch-btn" id="samplePrevBtn" type="button" aria-label="Previous sample car">&larr; Car</button>
+              <button class="shutter-btn" id="shutterBtn" type="button" aria-label="Simulate AI car capture">
+                <span class="shutter-inner">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+                </span>
+              </button>
+              <button class="sample-switch-btn" id="sampleNextBtn" type="button" aria-label="Next sample car">Car &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. FRIENDS TAB (FriendsScreen) -->
+      <section class="tab-screen" id="screen-friends" aria-label="Friends Garage">
+        <div class="screen-pad">
+          <div class="header-row-icon">
             <div>
-              <strong>AI Vehicle Check &bull; Specs Estimated</strong>
-              <p>
-                Horsepower, 0–60 mph, top speed, rarity score, and MSRP are generated by Gemini AI and may differ from official specs.
-                Full captured photos remain in private on-device app storage rather than public cloud buckets.
-              </p>
+              <div class="kicker">Social Feed</div>
+              <h1 class="screen-title">Friends Garage.</h1>
+              <p class="screen-subtitle">Friends, requests, and garage battles</p>
+            </div>
+            <div class="header-circle-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
             </div>
           </div>
+
+          <div class="segmented-tabs" role="tablist">
+            <button class="seg-tab active" id="friendsTabRoster" type="button" role="tab" aria-selected="true">
+              Friends (<span id="friendsCountText">0</span>)
+            </button>
+            <button class="seg-tab" id="friendsTabRequests" type="button" role="tab" aria-selected="false">
+              Requests <span class="seg-count-badge" id="requestsSegBadge">0</span>
+            </button>
+          </div>
+
+          <div id="friendsContent" style="display:flex; flex-direction:column; gap:12px;"></div>
         </div>
+      </section>
 
-        <div class="phone-wrapper">
-          <div class="phone-frame" aria-label="Interactive Auto Spotter Android UI Preview">
-            <div class="phone-statusbar">
-              <span>9:41</span>
-              <span>Auto Spotter</span>
+      <!-- 5. COMMUNITY TAB (CommunityScreen) -->
+      <section class="tab-screen" id="screen-community" aria-label="Community Leaderboard and Profile">
+        <div class="screen-pad">
+          <div class="header-row-icon">
+            <div>
+              <div class="kicker">Live Spotters</div>
+              <h1 class="screen-title">Community.</h1>
+              <p class="screen-subtitle">Standings, rankings, and spotter search</p>
             </div>
-
-            <div class="phone-topbar">
-              <div class="phone-topbar-left">
-                <span class="phone-logo-tile">
-                  <img src="assets/auto_spotter_logo.jpg" alt="">
-                </span>
-                <span>
-                  <span class="phone-app-name" style="display:block;">Auto Spotter</span>
-                  <span class="phone-edition"><span class="brand-dot" aria-hidden="true"></span> GARAGE EDITION</span>
-                </span>
-              </div>
-              <span class="phone-coin-pill">150 &bull; 5/5</span>
-            </div>
-
-            <div class="phone-viewport">
-              <!-- Panel 1: Garage (CollectionScreen) -->
-              <section id="panel-garage" class="phone-panel" role="tabpanel" aria-labelledby="tab-garage">
-                <div class="mini-hero-card">
-                  <div class="mini-hero-head">
-                    <div>
-                      <div class="mini-kicker">Curated Garage</div>
-                      <h2 class="mini-heading">Your Collection.</h2>
-                      <p class="mini-sub">5 authenticated real-world sightings</p>
-                    </div>
-                    <div class="mini-value-pill">
-                      <span>EST. VALUE</span>
-                      <strong>$2,845,300</strong>
-                    </div>
-                  </div>
-                  <div class="mini-metrics">
-                    <div class="mini-metric">
-                      <span>TOTAL POINTS</span>
-                      <strong style="color: var(--gold);">4,380 PTS</strong>
-                    </div>
-                    <div class="mini-metric">
-                      <span>RAREST MODEL</span>
-                      <strong style="color: var(--cobalt);">765LT</strong>
-                    </div>
-                    <div class="mini-metric">
-                      <span>PEAK SPEED</span>
-                      <strong style="color: var(--red);">217 MPH</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <article class="car-card">
-                  <div class="car-card-top car-card-top--exotic">
-                    <span>
-                      <span class="rarity-label">EXOTIC</span>
-                      <span class="rarity-score">&bull; 94/100</span>
-                    </span>
-                    <span class="pts-pill">+850 PTS</span>
-                  </div>
-                  <div class="car-photo-wrap car-photo-wrap--compact">
-                    <img src="assets/car_porsche.jpg" alt="2024 Porsche 911 GT3 RS illustration">
-                    <div class="car-photo-scrim" aria-hidden="true"></div>
-                  </div>
-                  <div class="car-card-body">
-                    <h3 class="car-title" style="font-size:16px;">2024 Porsche 911 GT3 RS</h3>
-                    <p class="car-trim" style="margin-bottom:8px;">Weissach Package</p>
-                    <div class="spec-row" style="margin-bottom:6px;">
-                      <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--gold);"></span>518 HP</span>
-                      <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--cobalt);"></span>3.0s 0-60</span>
-                      <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--red);"></span>184 MPH</span>
-                    </div>
-                    <div class="car-location">Angeles Crest, CA &bull; ~1.1 km Radar pin</div>
-                  </div>
-                </article>
-              </section>
-
-              <!-- Panel 2: Spot Reveal (TrophyRevealDialog) -->
-              <section id="panel-spot" class="phone-panel" role="tabpanel" aria-labelledby="tab-spot" hidden>
-                <div class="car-card">
-                  <div class="car-card-top car-card-top--legendary">
-                    <span>
-                      <span class="rarity-label">LEGENDARY</span>
-                      <span class="rarity-score">&bull; 97/100</span>
-                    </span>
-                    <span class="pts-pill">+1,050 PTS</span>
-                  </div>
-                  <div class="car-photo-wrap car-photo-wrap--compact">
-                    <img src="assets/car_ferrari.jpg" alt="Ferrari SF90 Stradale illustration">
-                    <div class="car-photo-scrim" aria-hidden="true"></div>
-                  </div>
-                  <div class="car-card-body">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-                      <strong style="font-family:var(--font-display);font-size:15px;">2024 Ferrari SF90 Stradale</strong>
-                      <span class="phone-coin-pill">+100 COINS</span>
-                    </div>
-                    <div class="callout-cobalt" style="padding:8px 10px;margin-bottom:8px;">
-                      <div>
-                        <strong>AI Vehicle Check &bull; Specs Estimated</strong>
-                        <p style="font-size:10px;">Gemini AI screened physical vehicle; telemetry is estimated.</p>
-                      </div>
-                    </div>
-                    <div class="spec-grid-2">
-                      <div class="spec-badge">
-                        <div class="spec-badge-label">HORSEPOWER</div>
-                        <div class="spec-badge-val">986 HP</div>
-                      </div>
-                      <div class="spec-badge">
-                        <div class="spec-badge-label">0-60 MPH</div>
-                        <div class="spec-badge-val">2.5s</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </section>
-
-              <!-- Panel 3: Radar (MapSpotScreen) -->
-              <section id="panel-radar" class="phone-panel" role="tabpanel" aria-labelledby="tab-radar" hidden>
-                <div class="radar-canvas" aria-label="Radar neighborhood pin preview">
-                  <div class="radar-chip">Esri ArcGIS + OSM Fallback &bull; ~1.1 km Privacy ON</div>
-                  <span class="radar-pin radar-pin--you" style="left:50%;top:54%;">YOU</span>
-                  <span class="radar-pin radar-pin--exotic" style="left:28%;top:36%;">GT3 RS</span>
-                  <span class="radar-pin radar-pin--legendary" style="left:74%;top:42%;">SF90</span>
-                  <span class="radar-pin" style="left:64%;top:76%;">GT-R Nismo</span>
-                </div>
-                <div class="editorial-card editorial-card--tinted" style="margin-top:10px;padding:12px;">
-                  <div class="card-kicker" style="margin-bottom:4px;">Neighborhood Pin Privacy</div>
-                  <p style="margin:0;font-size:11px;">
-                    New public Radar pins round coordinates to 2 decimal places (~1.1 km) by default while keeping private garage entries exact.
-                  </p>
-                </div>
-              </section>
-
-              <!-- Panel 4: Free Economy (PassShopSheet) -->
-              <section id="panel-coins" class="phone-panel" role="tabpanel" aria-labelledby="tab-coins" hidden>
-                <div class="mini-hero-card" style="margin-bottom:10px;">
-                  <div style="display:flex;justify-content:space-between;align-items:center;">
-                    <span class="mini-kicker">FREE TIER &bull; 5/DAY</span>
-                    <span class="phone-coin-pill">150 Coins</span>
-                  </div>
-                  <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:10px;font-weight:700;">
-                    <span style="color:var(--ink-muted);">DAILY SNAPS REMAINING</span>
-                    <span>5 / 5 left today</span>
-                  </div>
-                  <div class="quota-bar-track"><div class="quota-bar-fill" style="width:100%;"></div></div>
-                  <p class="mini-sub">Every identified car earns 10–100 free Spot Coins. Failed snaps never use quota.</p>
-                </div>
-
-                <div class="booster-row">
-                  <div>
-                    <strong>+1 Extra Snap</strong>
-                    <span>Spend earned Spot Coins</span>
-                  </div>
-                  <span class="booster-tag">50 Coins</span>
-                </div>
-                <div class="booster-row">
-                  <div>
-                    <strong>+3 Extra Snaps</strong>
-                    <span>Popular &bull; Spend earned Coins</span>
-                  </div>
-                  <span class="booster-tag">120 Coins</span>
-                </div>
-                <div class="booster-row" style="margin-bottom:0;">
-                  <div>
-                    <strong>+8 Track Day Pack</strong>
-                    <span>Best value &bull; Built for car meets</span>
-                  </div>
-                  <span class="booster-tag">250 Coins</span>
-                </div>
-              </section>
-            </div>
-
-            <div class="phone-bottombar" role="tablist" aria-label="Switch Auto Spotter preview screen">
-              <button id="tab-garage" class="phone-tab" type="button" role="tab" aria-selected="true" aria-controls="panel-garage" data-panel="panel-garage">
-                <span class="phone-tab-pill">Garage</span>
+            <div style="display:flex; gap:8px;">
+              <button class="circle-btn" id="communityRefreshBtn" type="button" aria-label="Refresh standings">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
               </button>
-              <button id="tab-radar" class="phone-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-radar" data-panel="panel-radar">
-                <span class="phone-tab-pill">Radar</span>
+              <button class="circle-btn" id="communitySearchToggle" type="button" aria-label="Toggle spotter search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
               </button>
-              <button id="tab-spot" class="phone-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-spot" data-panel="panel-spot">
-                <span class="phone-spot-circle" aria-hidden="true">&#9679;</span>
-                <span>Spot</span>
-              </button>
-              <button id="tab-coins" class="phone-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-coins" data-panel="panel-coins">
-                <span class="phone-tab-pill">Coins</span>
-              </button>
-              <a class="phone-tab" href="privacy.html" style="text-decoration:none;">
-                <span class="phone-tab-pill">Profile</span>
-              </a>
             </div>
           </div>
-          <p class="preview-caption">
-            Illustrative UI Preview reconstructed directly from Auto Spotter's Compose theme tokens and bundled assets (live emulator screenshots are not captured in this environment).
-          </p>
-        </div>
-      </div>
-    </section>
 
-    <section id="garage-showcase" class="section">
-      <div class="container">
-        <div class="section-header">
-          <div class="section-kicker">Material 3 Gallery System</div>
-          <h2 class="section-title">Garage Cards &amp; Five-Tier Rarity Index.</h2>
-          <p class="section-sub">
-            Matches Auto Spotter's in-app <code>CarCollectionCard</code> hierarchy — soft tinted rarity headers,
-            rounded photo banners, <code>MiniSpecPill</code> telemetry chips, and estimated specs disclaimers.
-          </p>
-        </div>
+          <div class="segmented-tabs" role="tablist">
+            <button class="seg-tab active" id="communityTabStandings" type="button" role="tab" aria-selected="true">
+              Leaderboard (<span id="standingsCountText">0</span>)
+            </button>
+            <button class="seg-tab" id="communityTabSearch" type="button" role="tab" aria-selected="false">
+              Search Accounts
+            </button>
+          </div>
 
-        <div class="filter-pills" role="group" aria-label="Filter showcase vehicles by rarity">
-          <button class="filter-pill" type="button" aria-pressed="true" data-filter="ALL">All Ranks</button>
-          <button class="filter-pill" type="button" aria-pressed="false" data-tier="RARE" data-filter="RARE">Rare</button>
-          <button class="filter-pill" type="button" aria-pressed="false" data-tier="EXOTIC" data-filter="EXOTIC">Exotic</button>
-          <button class="filter-pill" type="button" aria-pressed="false" data-tier="LEGENDARY" data-filter="LEGENDARY">Legendary</button>
-        </div>
-
-        <div class="cards-grid">
-          <article class="car-card" data-rarity="EXOTIC">
-            <div class="car-card-top car-card-top--exotic">
-              <span><span class="rarity-label">EXOTIC</span> <span class="rarity-score">&bull; 94/100</span></span>
-              <span class="pts-pill">+850 PTS</span>
-            </div>
-            <div class="car-photo-wrap">
-              <img src="assets/car_porsche.jpg" alt="2024 Porsche 911 GT3 RS">
-              <div class="car-photo-scrim" aria-hidden="true"></div>
-            </div>
-            <div class="car-card-body">
-              <h3 class="car-title">2024 Porsche 911 GT3 RS</h3>
-              <p class="car-trim">Weissach Package &bull; AI-Estimated Specs</p>
-              <div class="spec-row">
-                <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--gold);"></span>518 HP</span>
-                <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--cobalt);"></span>3.0s 0-60</span>
-                <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--red);"></span>184 MPH</span>
+          <!-- Profile Status Card (always shown in Standings matching Android) -->
+          <div class="profile-card" id="profileStatusCard">
+            <div class="social-row">
+              <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+                <div class="avatar-circle lg">A</div>
+                <div class="person-meta">
+                  <div class="person-name">Alex Rivera</div>
+                  <div class="person-highlight" id="profileRankLine">@alex_spots &bull; Rank #2</div>
+                  <div class="person-sub">Apex Collector</div>
+                </div>
               </div>
-              <div class="car-location">Angeles Crest, CA &bull; +60 Spot Coins</div>
+              <button class="btn-danger-pill" id="signOutBtn" type="button" style="min-height:38px; padding:0 12px; font-size:11px;">Sign Out</button>
             </div>
-          </article>
 
-          <article class="car-card" data-rarity="LEGENDARY">
-            <div class="car-card-top car-card-top--legendary">
-              <span><span class="rarity-label">LEGENDARY</span> <span class="rarity-score">&bull; 97/100</span></span>
-              <span class="pts-pill">+1,050 PTS</span>
-            </div>
-            <div class="car-photo-wrap">
-              <img src="assets/car_lamborghini.jpg" alt="2024 Lamborghini Revuelto">
-              <div class="car-photo-scrim" aria-hidden="true"></div>
-            </div>
-            <div class="car-card-body">
-              <h3 class="car-title">2024 Lamborghini Revuelto</h3>
-              <p class="car-trim">V12 Hybrid Flagship &bull; AI-Estimated Specs</p>
-              <div class="spec-row">
-                <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--gold);"></span>1001 HP</span>
-                <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--cobalt);"></span>2.5s 0-60</span>
-                <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--red);"></span>217 MPH</span>
+            <div class="tier-status-box">
+              <div>
+                <div class="tier-status-title">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+                  <span>FREE TIER</span>
+                </div>
+                <div class="tier-status-sub" id="profileWalletLine">5/5 snaps left &bull; 150 Coins</div>
               </div>
-              <div class="car-location">Beverly Hills, CA &bull; +100 Spot Coins</div>
+              <button class="btn-primary-pill" id="profileOpenShopBtn" type="button" style="min-height:42px; font-size:11px;">Snaps &amp; Coins</button>
             </div>
-          </article>
 
-          <article class="car-card" data-rarity="RARE">
-            <div class="car-card-top car-card-top--rare">
-              <span><span class="rarity-label">RARE</span> <span class="rarity-score">&bull; 81/100</span></span>
-              <span class="pts-pill">+520 PTS</span>
-            </div>
-            <div class="car-photo-wrap">
-              <img src="assets/car_nismo.jpg" alt="2024 Nissan GT-R Nismo">
-              <div class="car-photo-scrim" aria-hidden="true"></div>
-            </div>
-            <div class="car-card-body">
-              <h3 class="car-title">2024 Nissan GT-R Nismo</h3>
-              <p class="car-trim">Special Edition &bull; AI-Estimated Specs</p>
-              <div class="spec-row">
-                <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--gold);"></span>600 HP</span>
-                <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--cobalt);"></span>2.9s 0-60</span>
-                <span class="mini-spec-pill"><span class="spec-dot" style="background:var(--red);"></span>205 MPH</span>
+            <div class="xp-block">
+              <div class="xp-labels">
+                <span>LEVEL PROGRESS</span>
+                <strong id="profileXpText">0 TOTAL XP</strong>
               </div>
-              <div class="car-location">San Mateo, CA &bull; +35 Spot Coins</div>
+              <div class="progress-track">
+                <div class="progress-fill" id="profileXpFill" style="width: 40%;"></div>
+              </div>
             </div>
-          </article>
+
+            <div class="card-divider"></div>
+
+            <div class="privacy-toggle-row">
+              <div class="privacy-toggle-info">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg>
+                <div>
+                  <div class="privacy-toggle-title">Approximate Public Location</div>
+                  <div class="privacy-toggle-sub">Rounds new Radar pins to ~1.1 km (existing pins keep saved coordinates unless deleted)</div>
+                </div>
+              </div>
+              <label class="m3-switch" aria-label="Toggle Approximate Public Location">
+                <input type="checkbox" id="approxLocationToggle" checked>
+                <span class="m3-slider"></span>
+              </label>
+            </div>
+
+            <div class="profile-legal-row">
+              <div class="legal-links-left">
+                <a class="text-action-btn" href="./privacy.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                  Privacy
+                </a>
+                <a class="text-action-btn" href="./terms.html">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h12v2H1v-2zM5.24 8.07l2.83-2.83 14.14 14.14-2.83 2.83L5.24 8.07zM12.32 1l5.66 5.66-2.83 2.83-5.66-5.66L12.32 1zM3.83 9.48l5.66 5.66-2.83 2.83L1 12.31l2.83-2.83z"/></svg>
+                  Terms
+                </a>
+              </div>
+              <button class="text-action-btn danger" id="deleteAccountBtn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                Delete Account
+              </button>
+            </div>
+          </div>
+
+          <div id="communityContent" style="display:flex; flex-direction:column; gap:12px;"></div>
         </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== STICKY 5-TAB BOTTOM NAV ==================== -->
+    <nav class="bottom-nav" aria-label="Primary App Navigation">
+      <button class="nav-item active" type="button" data-nav="garage" aria-current="page">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>
+        </span>
+        <span class="nav-label">Garage</span>
+      </button>
+
+      <button class="nav-item" type="button" data-nav="radar">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        </span>
+        <span class="nav-label">Radar</span>
+      </button>
+
+      <button class="nav-item spot-tab" type="button" data-nav="spot">
+        <span class="nav-spot-circle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+        </span>
+        <span class="nav-label">Spot</span>
+      </button>
+
+      <button class="nav-item" type="button" data-nav="friends">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+          <span class="nav-badge" id="navFriendsBadge">2</span>
+        </span>
+        <span class="nav-label">Friends</span>
+      </button>
+
+      <button class="nav-item" type="button" data-nav="community">
+        <span class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>
+        </span>
+        <span class="nav-label">Community</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: PASS SHOP SHEET (FREE-ONLY) ==================== -->
+  <div class="modal-backdrop" id="passShopModal" role="dialog" aria-modal="true" aria-labelledby="passShopTitle" hidden>
+    <div class="sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <div class="kicker">Free Portfolio Edition</div>
+          <h2 class="sheet-title" id="passShopTitle">Daily Snaps &amp; Coins.</h2>
+        </div>
+        <button class="circle-btn" type="button" data-close-modal="passShopModal" aria-label="Close Daily Snaps and Coins" style="width:42px; height:42px;">&times;</button>
       </div>
-    </section>
 
-    <section id="architecture" class="section section--surface">
-      <div class="container">
-        <div class="section-header">
-          <div class="section-kicker">Security, Privacy &amp; Stack</div>
-          <h2 class="section-title">Honest Engineering &amp; Cost Controls.</h2>
-          <p class="section-sub">
-            Built with clean Android architecture, owner-scoped Firebase rules, and transparent notes about what client safeguards can and cannot enforce alone.
-          </p>
+      <div class="notice-box" id="shopMessageBox" hidden></div>
+
+      <div class="wallet-summary-card">
+        <div class="wallet-summary-top">
+          <span class="free-tier-chip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9z"/></svg>
+            FREE TIER &bull; 5/DAY
+          </span>
+          <span class="coin-balance-chip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+            <span id="sheetCoinBalance">150 Coins</span>
+          </span>
         </div>
 
-        <div class="cards-grid cards-grid--2">
-          <article class="editorial-card">
-            <div class="card-kicker">App Check &amp; Anti-Spam Friction</div>
-            <h3>Layered Abuse Protections</h3>
-            <p>
-              Debug builds install <code>DebugAppCheckProviderFactory</code> and release builds wire
-              <code>RecaptchaAppCheckProviderFactory</code> via <code>recaptcha_site_key</code>.
-              A 6-second capture cooldown, 5s–60s exponential backoff, and transactional Firestore daily quotas reduce accidental bursts —
-              though console App Check enforcement and API quotas are required to stop modified direct API clients.
-            </p>
-          </article>
-
-          <article class="editorial-card">
-            <div class="card-kicker">Privacy First</div>
-            <h3>On-Device Photos &amp; ~1.1 km Radar Rounding</h3>
-            <p>
-              Full JPEGs stay in app-internal <code>filesDir</code> storage and are shared safely via <code>FileProvider</code>.
-              The <strong>Approximate Public Location</strong> toggle is ON by default so newly posted Radar pins round to two decimal places (~1.1 km).
-              Deleting your account clears your garage, wallet, public sightings, friend links, local photos, and Firebase Auth login.
-            </p>
-          </article>
-
-          <article class="editorial-card">
-            <div class="card-kicker">Cloud Architecture</div>
-            <h3>Firebase AI Logic, Auth &amp; Firestore</h3>
-            <p>
-              Google Sign-In runs through Jetpack Credential Manager, Gemini vehicle analysis runs via Firebase AI Logic (<code>Firebase.ai</code>),
-              and your garage, friends, and multi-category leaderboards sync through strict owner-validated Firestore rules with zero unauthenticated access and zero paid billing SDKs.
-            </p>
-          </article>
-
-          <article class="editorial-card">
-            <div class="card-kicker">Mapping &amp; Local Cleanup</div>
-            <h3>Esri ArcGIS + OpenStreetMap Radar</h3>
-            <p>
-              The interactive Radar screen loads Slippy map tiles from Esri ArcGIS with automatic OpenStreetMap fallback,
-              multi-zoom tile caching, and immediate removal of rejected non-vehicle captures from local storage.
-            </p>
-          </article>
+        <div class="xp-labels" style="margin-top:14px;">
+          <span>DAILY SNAPS REMAINING</span>
+          <strong id="sheetSnapsLabel">5 / 5 left today</strong>
         </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="sheetSnapsFill" style="width: 100%;"></div>
+        </div>
+        <p style="margin:8px 0 0; font-size:11px; color:var(--ink-secondary); line-height:1.45;">
+          Every identified car spot awards free Spot Coins (10&ndash;100 based on rarity). Failed captures never use a snap.
+        </p>
       </div>
-    </section>
 
-    <section id="downloads" class="section">
-      <div class="container">
-        <div class="editorial-card editorial-card--tinted">
-          <div class="card-kicker">Portfolio Release</div>
-          <h2 class="section-title">Free APK Build &amp; Source Repository</h2>
-          <p class="section-sub" style="margin-bottom:18px;">
-            Auto Spotter is shared as an independent portfolio project (no ads, no Google Play Billing, and no open-source redistribution license).
-            Replace the placeholder release link below with your GitHub Releases tag before sharing publicly.
-          </p>
-          <div class="hero-actions" style="margin-bottom:0;">
-            <a class="btn btn-primary" href="https://github.com/your-username/auto-spotter/releases" rel="noopener noreferrer">
-              Download APK (GitHub Releases Placeholder)
-            </a>
-            <a class="btn btn-secondary" href="https://play.google.com/apps/testing/your.package.name" rel="noopener noreferrer">
-              Google Play Testing (Placeholder)
-            </a>
-            <a class="btn btn-secondary" href="privacy.html">Read Privacy Policy</a>
-            <a class="btn btn-secondary" href="terms.html">Read Terms of Use</a>
+      <div class="section-label" style="margin:18px 0 8px;">Extra Daily Snaps (Earned Coins)</div>
+      <div id="boosterPacksList" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <div class="info-banner-cobalt">
+        <div class="info-banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
+        </div>
+        <div>
+          <div style="font-family:var(--font-display); font-size:14px; font-weight:700; color:var(--ink-primary);">100% Free &mdash; Spot Coins Only</div>
+          <div style="font-size:11px; color:var(--ink-secondary); line-height:1.45; margin-top:3px;">
+            Auto Spotter is completely free to use with no ads or paid tiers. Daily scans refill automatically at midnight, and Spot Coins are earned solely by spotting cars.
           </div>
         </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <span>Auto Spotter &bull; Independent Free Portfolio Project</span>
-      <div class="footer-links">
-        <a href="privacy.html">Privacy Policy</a>
-        <a href="terms.html">Terms of Use</a>
-        <a href="mailto:[your-support-email]">Support ([your-support-email])</a>
-        <a href="https://github.com/your-username/auto-spotter" rel="noopener noreferrer">GitHub</a>
       </div>
     </div>
-  </footer>
+  </div>
 
-  <script>
-    (function () {
-      var tabs = document.querySelectorAll('.phone-tab[data-panel]');
-      var panels = document.querySelectorAll('.phone-panel');
-      tabs.forEach(function (tab) {
-        tab.addEventListener('click', function () {
-          var targetId = tab.getAttribute('data-panel');
-          tabs.forEach(function (t) {
-            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
-          });
-          panels.forEach(function (p) {
-            p.hidden = p.id !== targetId;
-          });
-        });
-      });
+  <!-- ==================== MODAL: CAR DETAIL SHEET ==================== -->
+  <div class="modal-backdrop" id="carDetailModal" role="dialog" aria-modal="true" aria-labelledby="detailCarTitle" hidden>
+    <div class="sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div id="carDetailBody"></div>
+    </div>
+  </div>
 
-      var filterBtns = document.querySelectorAll('.filter-pill[data-filter]');
-      var galleryCards = document.querySelectorAll('#garage-showcase .car-card[data-rarity]');
-      filterBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var filter = btn.getAttribute('data-filter');
-          filterBtns.forEach(function (b) {
-            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-          });
-          galleryCards.forEach(function (card) {
-            var rarity = card.getAttribute('data-rarity');
-            card.hidden = filter !== 'ALL' && rarity !== filter;
-          });
-        });
-      });
-    })();
-  </script>
+  <!-- ==================== MODAL: TROPHY REVEAL DIALOG ==================== -->
+  <div class="modal-backdrop center" id="trophyModal" role="dialog" aria-modal="true" aria-label="Trophy Unlocked" hidden>
+    <div class="dialog-panel" id="trophyDialogBody"></div>
+  </div>
+
+  <!-- ==================== MODAL: GARAGE BATTLE DIALOG ==================== -->
+  <div class="modal-backdrop center" id="battleModal" role="dialog" aria-modal="true" aria-label="Garage Battle" hidden>
+    <div class="dialog-panel" id="battleDialogBody"></div>
+  </div>
+
+  <!-- ==================== MODAL: DELETE ACCOUNT CONFIRM ==================== -->
+  <div class="modal-backdrop center" id="deleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" hidden>
+    <div class="dialog-panel">
+      <h2 class="sheet-title" id="deleteModalTitle">Delete Account?</h2>
+      <p style="font-size:13px; color:var(--ink-secondary); line-height:1.5; margin:10px 0 18px;">
+        In the real Android app, this permanently deletes your Auto Spotter account, garage vehicles, public Radar sightings, friend connections, and local photos. In this browser demo, it clears your local demo spots and resets the preview.
+      </p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-outline-pill" type="button" data-close-modal="deleteConfirmModal">Cancel</button>
+        <button class="btn-danger-solid" id="confirmDeleteBtn" type="button">Delete Forever</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SPOTTER PROFILE SHEET ==================== -->
+  <div class="modal-backdrop" id="spotterDetailModal" role="dialog" aria-modal="true" aria-label="Spotter Profile" hidden>
+    <div class="sheet-panel">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div id="spotterDetailBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js" defer></script>
 </body>
 </html>
