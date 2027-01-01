@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Suggest an improvement or idea for CarSpotter
+about: Suggest an improvement or idea for Auto Spotter
 title: "[Feature] "
 labels: enhancement
 assignees: ''
@@ -16,4 +16,4 @@ How would you like it to work?
 Any other approaches you thought about.
 
 **Additional context**
-Include references or sketches if helpful. Remember CarSpotter is a free-only app with no ads or paid tiers.
+Include references or sketches if helpful. Remember Auto Spotter is a free-only app with no ads or paid tiers.

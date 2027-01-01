@@ -1278,7 +1278,7 @@ private fun InteractiveStreetTileMap(
                             .diskCacheKey(url)
                             .memoryCachePolicy(CachePolicy.ENABLED)
                             .diskCachePolicy(CachePolicy.ENABLED)
-                            .addHeader("User-Agent", "CarSpotter/1.0 (Android)")
+                            .addHeader("User-Agent", "AutoSpotter/1.0 (Android)")
                             .build()
                         tileImageLoader.enqueue(req)
                     }
@@ -1367,7 +1367,7 @@ private fun InteractiveStreetTileMap(
                                 .diskCacheKey(tileUrl)
                                 .memoryCachePolicy(CachePolicy.ENABLED)
                                 .diskCachePolicy(CachePolicy.ENABLED)
-                                .addHeader("User-Agent", "CarSpotter/1.0 (Android)")
+                                .addHeader("User-Agent", "AutoSpotter/1.0 (Android)")
                                 .crossfade(false)
                                 .build()
                         }

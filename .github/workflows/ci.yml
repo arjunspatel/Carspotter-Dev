@@ -65,7 +65,7 @@ jobs:
       - name: Verify required static site files exist
         run: |
           set -euo pipefail
-          for f in netlify.toml website/index.html website/privacy.html website/terms.html website/styles.css; do
+          for f in netlify.toml website/index.html website/privacy.html website/terms.html website/styles.css website/assets/outfit.ttf website/assets/plus_jakarta_sans.ttf website/assets/auto_spotter_logo.jpg; do
             test -s "$f" || { echo "::error::Missing or empty $f"; exit 1; }
           done
           echo "All required Netlify companion site files are present."
@@ -106,7 +106,7 @@ jobs:
 
       - name: Run Unit Tests
         if: steps.firebase_cfg.outputs.configured == 'true'
-        run: ./gradlew :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" --tests "com.example.ai.CarRecognitionEngineTest" --no-daemon
+        run: ./gradlew :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" --tests "com.example.ExampleRobolectricTest" --tests "com.example.ai.CarRecognitionEngineTest" --no-daemon
 
       - name: Clean up temporary Firebase config
         if: always() && steps.firebase_cfg.outputs.configured == 'true'

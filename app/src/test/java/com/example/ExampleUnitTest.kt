@@ -41,12 +41,12 @@ class ExampleUnitTest {
         )
 
         val message = SocialShareUtil.createShareMessage(spot)
-        assertEquals("I just spotted a Porsche 911 GT3 RS with CarSpotter! #CarSpotter #CarSpotting", message)
+        assertEquals("I just spotted a Porsche 911 GT3 RS with Auto Spotter! #AutoSpotter #CarSpotting", message)
 
         val detailedMessage = SocialShareUtil.createDetailedShareMessage(spot)
         assertTrue(detailedMessage.contains("518 HP"))
         assertTrue(detailedMessage.contains("Angeles Crest, CA"))
-        assertTrue(detailedMessage.contains("#CarSpotter #CarSpotting"))
+        assertTrue(detailedMessage.contains("#AutoSpotter #CarSpotting"))
     }
 
     @Test

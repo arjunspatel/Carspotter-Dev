@@ -432,7 +432,7 @@ fun PassShopSheet(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "CarSpotter is completely free to use with no ads or paid tiers. Daily scans refill automatically at midnight, and Spot Coins are earned solely by spotting cars.",
+                            text = "Auto Spotter is completely free to use with no ads or paid tiers. Daily scans refill automatically at midnight, and Spot Coins are earned solely by spotting cars.",
                             color = InkSecondary,
                             fontSize = 11.sp,
                             lineHeight = 16.sp

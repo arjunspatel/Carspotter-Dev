@@ -16,16 +16,16 @@ object SocialShareUtil {
     private const val TAG = "SocialShareUtil"
 
     fun createShareMessage(car: CarSpot): String {
-        return "I just spotted a ${car.make} ${car.model} with CarSpotter! #CarSpotter #CarSpotting"
+        return "I just spotted a ${car.make} ${car.model} with Auto Spotter! #AutoSpotter #CarSpotting"
     }
 
     fun createDetailedShareMessage(car: CarSpot): String {
         return """
-            I just spotted a ${car.year} ${car.make} ${car.model} (${car.trim}) with CarSpotter!
+            I just spotted a ${car.year} ${car.make} ${car.model} (${car.trim}) with Auto Spotter!
             Rarity: ${car.rarityTier.label} (${car.rarityScore}/100)
             Est. Specs: ${car.horsepower} HP • 0-60 in ${car.zeroToSixtyMph}s • Top Speed ${car.topSpeedMph} MPH
             Spotted: ${car.locationName}
-            #CarSpotter #CarSpotting #${car.make.replace(" ", "")}
+            #AutoSpotter #CarSpotting #${car.make.replace(" ", "")}
         """.trimIndent()
     }
 
@@ -107,7 +107,7 @@ object SocialShareUtil {
             if (contentUri != null) {
                 type = "image/jpeg"
                 putExtra(Intent.EXTRA_STREAM, contentUri)
-                clipData = ClipData.newRawUri("CarSpotter photo", contentUri)
+                clipData = ClipData.newRawUri("Auto Spotter photo", contentUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             } else {
                 type = "text/plain"
@@ -131,15 +131,15 @@ object SocialShareUtil {
         val contentUri = resolveShareablePhotoUri(context, car.photoUri)
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = if (contentUri != null) "image/jpeg" else "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "CarSpotter: Spotted a ${car.make} ${car.model}!")
+            putExtra(Intent.EXTRA_SUBJECT, "Auto Spotter: Spotted a ${car.make} ${car.model}!")
             putExtra(Intent.EXTRA_TEXT, detailedText)
             if (contentUri != null) {
                 putExtra(Intent.EXTRA_STREAM, contentUri)
-                clipData = ClipData.newRawUri("CarSpotter photo", contentUri)
+                clipData = ClipData.newRawUri("Auto Spotter photo", contentUri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
         }
-        val chooser = Intent.createChooser(shareIntent, "Share with CarSpotters via")
+        val chooser = Intent.createChooser(shareIntent, "Share Auto Spotter find via")
         chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooser)
     }

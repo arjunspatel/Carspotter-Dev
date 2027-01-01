@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Report a crash, incorrect behavior, or UI issue in CarSpotter
+about: Report a crash, incorrect behavior, or UI issue in Auto Spotter
 title: "[Bug] "
 labels: bug
 assignees: ''
@@ -20,7 +20,7 @@ What you expected to happen.
 **Device & version**
 - Device model:
 - Android version:
-- CarSpotter version / APK release tag:
+- Auto Spotter version / APK release tag:
 
 **Additional context**
 Add screenshots or notes here. **Do not include personal emails, API keys, or private location coordinates.**

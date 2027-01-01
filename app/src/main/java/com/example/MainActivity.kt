@@ -299,7 +299,7 @@ fun AuthGateScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.carspotter_cartoon_car_logo_1794609260359),
-                    contentDescription = "CarSpotter Logo",
+                    contentDescription = "Auto Spotter Logo",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
@@ -336,7 +336,7 @@ fun AuthGateScreen(
             Spacer(modifier = Modifier.height(14.dp))
 
             Text(
-                text = "CarSpotter.",
+                text = "Auto Spotter.",
                 fontFamily = OutfitDisplayFont,
                 color = InkPrimary,
                 fontSize = 36.sp,
@@ -764,7 +764,7 @@ fun CarSpotterTopBar(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.carspotter_cartoon_car_logo_1794609260359),
-                        contentDescription = "CarSpotter Logo",
+                        contentDescription = "Auto Spotter Logo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -772,7 +772,7 @@ fun CarSpotterTopBar(
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
                     Text(
-                        text = "CarSpotter",
+                        text = "Auto Spotter",
                         fontFamily = OutfitDisplayFont,
                         color = InkPrimary,
                         fontSize = 19.sp,

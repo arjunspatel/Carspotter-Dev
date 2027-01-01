@@ -354,7 +354,7 @@ class CarRecognitionEngine(private val context: Context) {
                 val price = json.optCleanLong("estimatedPriceUsd", 55000L).coerceAtLeast(5000L)
                 val engineType = json.optCleanString("engineType", "Performance Powertrain")
                 val drivetrain = json.optCleanString("drivetrain", "RWD / AWD")
-                val trivia = json.optCleanString("trivia", "Authentic real-world $make $model spotted with CarSpotter.")
+                val trivia = json.optCleanString("trivia", "Authentic real-world $make $model spotted with Auto Spotter.")
 
                 val spot = CarSpot(
                     id = UUID.randomUUID().toString(),

@@ -501,7 +501,7 @@ fun CameraCaptureScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
-                        contentDescription = "Get more daily spots or upgrade",
+                        contentDescription = "Open Daily Snaps and Spot Coins",
                         tint = PureWhite,
                         modifier = Modifier.size(14.dp)
                     )
@@ -628,7 +628,7 @@ fun CameraCaptureScreen(
                                     .height(48.dp)
                                     .testTag("dock_open_pass_shop_button")
                             ) {
-                                Text("Pass & Coin Shop", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("Snaps & Coins", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

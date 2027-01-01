@@ -858,14 +858,10 @@ class FirestoreCollectionService(
             receivedReqs.documents.forEach { it.reference.delete().await() }
 
             // 5. Delete public spotter profile and private wallet doc
-            runCatching {
-                val sRef = spotterDoc(userId)
-                if (sRef.get().await().exists()) sRef.delete().await()
-            }
-            runCatching {
-                val wRef = userWalletDoc(userId)
-                if (wRef.get().await().exists()) wRef.delete().await()
-            }
+            val sRef = spotterDoc(userId)
+            if (sRef.get().await().exists()) sRef.delete().await()
+            val wRef = userWalletDoc(userId)
+            if (wRef.get().await().exists()) wRef.delete().await()
 
             backfilledUsers.remove(userId)
             Result.success(Unit)

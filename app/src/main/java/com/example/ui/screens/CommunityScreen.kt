@@ -540,7 +540,7 @@ fun CommunityScreen(
             },
             text = {
                 Text(
-                    text = "This permanently deletes your CarSpotter account, garage vehicles, public Radar sightings, friend connections, and local photos. This action cannot be undone.",
+                    text = "This permanently deletes your Auto Spotter account, garage vehicles, public Radar sightings, friend connections, and local photos. This action cannot be undone.",
                     color = InkSecondary,
                     fontSize = 13.sp,
                     lineHeight = 19.sp
@@ -1156,9 +1156,10 @@ private fun ProfileStatusCard(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Rounds new Radar pins to ~1.1 km neighborhood",
+                            text = "Rounds new Radar pins to ~1.1 km (existing pins keep saved coordinates unless deleted)",
                             color = InkMuted,
-                            fontSize = 10.sp
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp
                         )
                     }
                 }

@@ -541,7 +541,7 @@ private fun TrophySuccessContent(
                 .padding(10.dp)
         ) {
             Text(
-                text = "\"I just spotted a ${car.make} ${car.model} with CarSpotter! #CarSpotter #CarSpotting\"",
+                text = "\"I just spotted a ${car.make} ${car.model} with Auto Spotter! #AutoSpotter #CarSpotting\"",
                 color = InkSecondary,
                 fontSize = 11.sp,
                 fontStyle = FontStyle.Italic

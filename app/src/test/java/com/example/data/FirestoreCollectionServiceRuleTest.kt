@@ -487,6 +487,122 @@ class FirestoreCollectionServiceRuleTest : FirestoreEmulatorTestBase() {
         }
     }
 
+    @Test
+    fun publicSightings_approximateLocationRoundingEnabledByDefault_roundsToTwoDecimals() = runBlocking {
+        val aliceUid = signInTestUser(ALICE_EMAIL)
+        val service = FirestoreCollectionService(firestore)
+        val approxId = "approx_${UUID.randomUUID()}"
+        val exactId = "exact_${UUID.randomUUID()}"
+        val preciseCar = sampleCar(approxId).copy(latitude = 34.052235, longitude = -118.243683)
+
+        withTimeout(DEFAULT_TIMEOUT_MS) {
+            service.ensureSpotterProfile(aliceUid, "Alice Racer", null)
+            // Default approximatePublicLocation = true
+            service.saveCarSpotToFirestore(aliceUid, preciseCar, "Alice Racer", null)
+            // Explicit approximatePublicLocation = false
+            service.saveCarSpotToFirestore(
+                aliceUid,
+                preciseCar.copy(id = exactId),
+                "Alice Racer",
+                null,
+                approximatePublicLocation = false
+            )
+        }
+
+        val approxPubSnap = withTimeout(DEFAULT_TIMEOUT_MS) {
+            com.google.android.gms.tasks.Tasks.await(
+                firestore.collection("public_sightings").document(approxId).get()
+            )
+        }
+        assertEquals(34.05, approxPubSnap.getDouble("latitude") ?: 0.0, 0.0001)
+        assertEquals(-118.24, approxPubSnap.getDouble("longitude") ?: 0.0, 0.0001)
+
+        // Private garage retains full precision
+        val privateGarageSnap = withTimeout(DEFAULT_TIMEOUT_MS) {
+            com.google.android.gms.tasks.Tasks.await(
+                firestore.collection("users").document(aliceUid).collection("car_spots").document(approxId).get()
+            )
+        }
+        assertEquals(34.052235, privateGarageSnap.getDouble("latitude") ?: 0.0, 0.000001)
+
+        val exactPubSnap = withTimeout(DEFAULT_TIMEOUT_MS) {
+            com.google.android.gms.tasks.Tasks.await(
+                firestore.collection("public_sightings").document(exactId).get()
+            )
+        }
+        assertEquals(34.052235, exactPubSnap.getDouble("latitude") ?: 0.0, 0.000001)
+
+        withTimeout(DEFAULT_TIMEOUT_MS) {
+            service.deleteCarSpotFromFirestore(aliceUid, approxId, "Alice Racer", null)
+            service.deleteCarSpotFromFirestore(aliceUid, exactId, "Alice Racer", null)
+        }
+    }
+
+    @Test
+    fun deleteAllUserData_removesGaragePublicSightingsFriendLinksRequestsSpotterAndWallet() = runBlocking {
+        val bobUid = signInTestUser(BOB_EMAIL)
+        val service = FirestoreCollectionService(firestore)
+        withTimeout(DEFAULT_TIMEOUT_MS) {
+            service.ensureSpotterProfile(bobUid, "Bob Driver", null)
+        }
+        val bobHandle = FirestoreCollectionService.buildPublicHandle("Bob Driver", bobUid)
+
+        val aliceUid = signInTestUser(ALICE_EMAIL)
+        val spotId = "del_spot_${UUID.randomUUID()}"
+        withTimeout(DEFAULT_TIMEOUT_MS) {
+            service.ensureUserWallet(aliceUid).getOrThrow()
+            service.ensureSpotterProfile(aliceUid, "Alice Racer", null)
+            service.saveCarSpotToFirestore(aliceUid, sampleCar(spotId), "Alice Racer", null)
+            service.sendFriendRequest(aliceUid, bobUid, "Alice Racer", null, "Bob Driver", bobHandle, null)
+        }
+
+        // Bob accepts so mutual friend edges and friend request doc exist
+        signInTestUser(BOB_EMAIL)
+        val incoming = withTimeout(FLOW_TIMEOUT_MS) {
+            service.observeIncomingFriendRequests(bobUid).first { it.any { req -> req.senderId == aliceUid } }
+        }.first { it.senderId == aliceUid }
+        withTimeout(DEFAULT_TIMEOUT_MS) {
+            service.acceptFriendRequest(incoming.id, bobUid, aliceUid)
+        }
+
+        // Alice deletes all her account data
+        signInTestUser(ALICE_EMAIL)
+        val deleteResult = withTimeout(DEFAULT_TIMEOUT_MS) {
+            service.deleteAllUserData(aliceUid)
+        }
+        assertTrue(deleteResult.isSuccess)
+
+        val walletSnap = withTimeout(DEFAULT_TIMEOUT_MS) {
+            com.google.android.gms.tasks.Tasks.await(firestore.collection("users").document(aliceUid).get())
+        }
+        val spotterSnap = withTimeout(DEFAULT_TIMEOUT_MS) {
+            com.google.android.gms.tasks.Tasks.await(firestore.collection("spotters").document(aliceUid).get())
+        }
+        val garageSnap = withTimeout(DEFAULT_TIMEOUT_MS) {
+            com.google.android.gms.tasks.Tasks.await(
+                firestore.collection("users").document(aliceUid).collection("car_spots").get()
+            )
+        }
+        val pubSnap = withTimeout(DEFAULT_TIMEOUT_MS) {
+            com.google.android.gms.tasks.Tasks.await(firestore.collection("public_sightings").document(spotId).get())
+        }
+        val reqSnap = withTimeout(DEFAULT_TIMEOUT_MS) {
+            com.google.android.gms.tasks.Tasks.await(firestore.collection("friend_requests").document(incoming.id).get())
+        }
+
+        assertFalse(walletSnap.exists())
+        assertFalse(spotterSnap.exists())
+        assertTrue(garageSnap.isEmpty)
+        assertFalse(pubSnap.exists())
+        assertFalse(reqSnap.exists())
+
+        signInTestUser(BOB_EMAIL)
+        val bobFriends = withTimeout(FLOW_TIMEOUT_MS) {
+            service.observeFriendIds(bobUid).first()
+        }
+        assertFalse(bobFriends.contains(aliceUid))
+    }
+
     private companion object {
         const val ALICE_EMAIL = "alice_spotter@test.com"
         const val BOB_EMAIL = "bob_spotter@test.com"
