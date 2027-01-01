@@ -65,6 +65,7 @@ fun TactilePrimaryButton(
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
+            .pressScale(interactionSource)
             .padding(top = topOffset)
             .clip(RoundedCornerShape(6.dp))
             .background(activeLipColor)

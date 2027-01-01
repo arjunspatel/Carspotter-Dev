@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+  <canvas class="telemetry-bg-canvas" id="telemetryBgCanvas" aria-hidden="true"></canvas>
   <div class="app-shell" id="appShell">
 
     <!-- ==================== DESKTOP LEFT SIDEBAR NAV ==================== -->
@@ -290,13 +291,13 @@
             <span class="reticle-corner reticle-br"></span>
           </div>
 
-          <!-- Idle / Desktop Webcam Prompt (minimalist, single ghost upload action + clear camera status) -->
+          <!-- Idle / Live Camera Prompt (minimalist, single ghost upload action + clear camera status) -->
           <div class="spot-idle-state" id="spotIdleState">
             <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-            <h2 id="spotIdleTitle">Live Camera Ready</h2>
-            <p id="spotIdleDesc">Enable webcam access or upload/drop a real car photo to run Gemini vehicle identification.</p>
+            <h2 id="spotIdleTitle">Requesting Camera Access</h2>
+            <p id="spotIdleDesc">Allow camera permission in your browser to open the live viewfinder, or upload a car photo.</p>
             <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px;">
-              <button class="btn-ghost" id="spotEnableCamBtn" type="button" style="color:#FFFFFF;">Start Camera</button>
+              <button class="btn-ghost" id="spotEnableCamBtn" type="button" style="color:#FFFFFF;">Open Camera</button>
               <button class="btn-ghost" id="spotUploadInlineBtn" type="button" style="color:#D4D4D8;">Upload Photo</button>
             </div>
           </div>
@@ -481,12 +482,6 @@
       <div class="notice-box" id="controlsNoticeBox" hidden></div>
 
       <div class="field-group">
-        <label class="field-label" for="geminiKeyInput">Gemini API Key (Stored Only in Browser)</label>
-        <input class="text-input" id="geminiKeyInput" type="password" placeholder="Paste Google AI Studio key..." autocomplete="off">
-        <p class="field-hint">Required for live AI identification in this browser app. Saved strictly in local browser storage and sent directly to Gemini.</p>
-      </div>
-
-      <div class="field-group">
         <label class="field-label" for="cameraDeviceSelect">Camera Input</label>
         <select class="select-input" id="cameraDeviceSelect">
           <option value="">Default Camera</option>
@@ -503,13 +498,13 @@
         <input class="text-input" id="spotterNameInput" type="text" maxlength="28" placeholder="Spotter">
       </div>
 
-      <p class="field-hint">Point at a real car outdoors and tap the shutter, or upload any car photograph. Non-vehicles and screen photos are rejected without using a daily snap.</p>
+      <p class="field-hint">Point at a real car outdoors and tap the shutter, or drop any car photo directly onto the viewfinder.</p>
 
       <div class="modal-actions-stack">
         <button class="btn-primary-tactile" id="controlsSaveBtn" type="button" style="width:100%;">Save &amp; Resume Camera</button>
         <div class="modal-actions-row">
+          <button class="btn-ghost muted" id="modalResumeCameraBtn" type="button">Reset Live Camera</button>
           <button class="btn-ghost muted" id="modalOpenShopBtn" type="button">Daily Snaps &amp; Coins</button>
-          <button class="btn-ghost danger" id="modalClearKeyBtn" type="button">Clear API Key</button>
         </div>
       </div>
     </div>
@@ -566,12 +561,61 @@
     <div class="dialog-panel" id="trophyDialogBody"></div>
   </div>
 
+  <!-- ==================== MODAL: SAVE CAPTURED VEHICLE (KEY-FREE LOG) ==================== -->
+  <div class="modal-backdrop" id="captureLogModal" role="dialog" aria-modal="true" aria-labelledby="captureModalTitle" hidden>
+    <div class="dialog-panel">
+      <div class="sheet-header">
+        <div>
+          <div class="kicker">Captured Frame</div>
+          <h2 class="sheet-title" id="captureModalTitle">Log Spotted Vehicle</h2>
+        </div>
+        <button class="icon-btn" id="captureRetakeTopBtn" type="button" aria-label="Retake photo">
+          <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <img class="capture-preview-img" id="capturePreviewImg" src="./assets/auto_spotter_logo.jpg" alt="Captured vehicle snapshot">
+
+      <form id="captureLogForm" style="display:flex; flex-direction:column; gap:14px;">
+        <div class="capture-form-grid">
+          <div class="field-group">
+            <label class="field-label" for="captureYearInput">Year</label>
+            <input class="text-input tnum" id="captureYearInput" type="number" min="1900" max="2030" required>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="captureMakeInput">Make</label>
+            <input class="text-input" id="captureMakeInput" type="text" maxlength="32" placeholder="Porsche" required>
+          </div>
+        </div>
+
+        <div class="capture-form-grid" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <div class="field-group">
+            <label class="field-label" for="captureModelInput">Model</label>
+            <input class="text-input" id="captureModelInput" type="text" maxlength="40" placeholder="911 GT3" required>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="captureTrimInput">Trim (Optional)</label>
+            <input class="text-input" id="captureTrimInput" type="text" maxlength="40" placeholder="Touring">
+          </div>
+        </div>
+
+        <div class="modal-actions-stack">
+          <button class="btn-primary-tactile" id="captureSaveBtn" type="submit" style="width:100%;">Save to Garage</button>
+          <div class="modal-actions-row">
+            <button class="btn-ghost muted" id="captureDownloadBtn" type="button">Download Photo</button>
+            <button class="btn-ghost muted" id="captureRetakeBtn" type="button">Retake</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CLEAR LOCAL DATA CONFIRM ==================== -->
   <div class="modal-backdrop" id="deleteConfirmModal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle" hidden>
     <div class="dialog-panel">
       <h2 class="sheet-title" id="deleteModalTitle">Clear Local Data?</h2>
       <p class="field-hint" style="font-size:13px; color:var(--ink-secondary);">
-        This permanently removes your locally spotted cars, saved photos, Spot Coins, Radar pins, and optional browser Gemini API key.
+        This permanently removes your locally spotted cars, saved photos, Spot Coins, and Radar pins.
       </p>
       <div class="modal-actions-stack">
         <button class="btn-danger-solid" id="confirmDeleteBtn" type="button" style="width:100%;">Clear Everything</button>
@@ -581,6 +625,7 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="./telemetry.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>

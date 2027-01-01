@@ -65,7 +65,7 @@ jobs:
       - name: Verify required static site files exist
         run: |
           set -euo pipefail
-          for f in netlify.toml website/index.html website/privacy.html website/terms.html website/styles.css website/app.js website/assets/inter.ttf website/assets/auto_spotter_logo.jpg; do
+          for f in netlify.toml website/index.html website/privacy.html website/terms.html website/styles.css website/telemetry.js website/app.js website/assets/inter.ttf website/assets/auto_spotter_logo.jpg; do
             test -s "$f" || { echo "::error::Missing or empty $f"; exit 1; }
           done
           echo "All required Netlify companion site files are present."

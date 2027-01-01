@@ -52,12 +52,21 @@ html, body {
   margin: 0;
   padding: 0;
   height: 100%;
-  background: var(--surface);
+  background: var(--bg);
   color: var(--ink-primary);
   font-family: var(--font-sans);
   font-size: 13.5px;
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
+}
+
+.telemetry-bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
 }
 
 button, input, select, a {
@@ -122,8 +131,9 @@ select:focus-visible,
   height: 100vh;
   height: 100dvh;
   margin: 0 auto;
-  background: var(--bg);
+  background: transparent;
   position: relative;
+  z-index: 1;
   overflow: hidden;
 }
 
@@ -132,7 +142,8 @@ select:focus-visible,
   display: none;
   flex-direction: column;
   justify-content: space-between;
-  background: var(--card);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(6px);
   border-right: 1px solid var(--border);
   padding: 20px 14px;
   height: 100%;
@@ -167,12 +178,16 @@ select:focus-visible,
   font-weight: 600;
   text-decoration: none;
   text-align: left;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, transform 90ms ease;
 }
 
 .side-nav-item:hover {
   background: var(--surface);
   color: var(--ink-primary);
+}
+
+.side-nav-item:active {
+  transform: scale(0.97);
 }
 
 .side-nav-item.active {
@@ -398,11 +413,15 @@ select:focus-visible,
   font-size: 12.5px;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, transform 90ms ease;
 }
 
 .btn-ghost:hover:not(:disabled) {
   background: var(--accent-soft);
+}
+
+.btn-ghost:active:not(:disabled) {
+  transform: scale(0.95);
 }
 
 .btn-ghost.muted {
@@ -452,18 +471,22 @@ select:focus-visible,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: var(--radius-md);
   border: none;
   background: transparent;
   color: var(--ink-secondary);
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color 140ms ease, color 140ms ease, transform 90ms ease;
 }
 
 .icon-btn:hover {
   background: var(--surface);
   color: var(--ink-primary);
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
 }
 
 /* ==================== MAIN VIEWPORT & SCREENS ==================== */
@@ -473,7 +496,7 @@ select:focus-visible,
   min-width: 0;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--bg);
+  background: transparent;
 }
 
 .tab-screen {
@@ -750,10 +773,15 @@ select:focus-visible,
   color: var(--ink-secondary);
   font-size: 12px;
   font-weight: 600;
+  transition: background-color 140ms ease, color 140ms ease, transform 90ms ease;
 }
 
 .chip:hover {
   background: var(--surface);
+}
+
+.chip:active {
+  transform: scale(0.95);
 }
 
 .chip.active {
@@ -973,16 +1001,19 @@ select:focus-visible,
 .spot-viewport {
   position: relative;
   flex: 1 1 auto;
-  min-height: 460px;
+  min-height: 480px;
   width: 100%;
   background: #141417;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 76px 16px 108px;
 }
 
 .spot-video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1417,8 +1448,8 @@ select:focus-visible,
 }
 
 .map-ctrl-btn {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: var(--radius-md);
   background: rgba(255, 255, 255, 0.94);
   border: 1px solid var(--border);
@@ -1426,6 +1457,11 @@ select:focus-visible,
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition: background-color 140ms ease, color 140ms ease, transform 90ms ease;
+}
+
+.map-ctrl-btn:active {
+  transform: scale(0.95);
 }
 
 .map-ctrl-btn.active {
@@ -1919,7 +1955,23 @@ select:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
+}
+
+.capture-preview-img {
+  width: 100%;
+  height: 184px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.capture-form-grid {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 10px;
 }
 
 /* Spec grid inside detail/trophy modals */

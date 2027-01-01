@@ -5,7 +5,7 @@
     GARAGE: 'as_v2_garage',
     WALLET: 'as_v2_wallet',
     PROFILE: 'as_v2_profile',
-    GEMINI_KEY: 'as_v2_gemini_key'
+    LEGACY_GEMINI_KEY: 'as_v2_gemini_key'
   };
 
   const SCAN_COOLDOWN_MS = 6000;
@@ -82,6 +82,8 @@
     const storedGarage = safeParse(localStorage.getItem(STORAGE_KEYS.GARAGE), []);
     const garage = Array.isArray(storedGarage) ? storedGarage : [];
 
+    localStorage.removeItem(STORAGE_KEYS.LEGACY_GEMINI_KEY);
+
     return {
       activeTab: 'garage',
       garage,
@@ -91,7 +93,6 @@
       sortOrder: 'newest',
       wallet,
       profile,
-      geminiKey: localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '',
       radarMode: 'street',
       radarTier: null,
       radarZoom: 1,
@@ -104,6 +105,7 @@
       facingMode: 'environment',
       torchOn: false,
       pendingImageDataUrl: null,
+      capturedFrameDataUrl: null,
       shopMessage: null
     };
   }
@@ -115,11 +117,6 @@
       localStorage.setItem(STORAGE_KEYS.WALLET, JSON.stringify(state.wallet));
       localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(state.profile));
       localStorage.setItem(STORAGE_KEYS.GARAGE, JSON.stringify(state.garage));
-      if (state.geminiKey) {
-        localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, state.geminiKey);
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.GEMINI_KEY);
-      }
     } catch {
       showToast('Browser storage quota is nearly full. Consider removing older photos.');
     }
@@ -207,8 +204,10 @@
     }
 
     if (tab === 'spot') {
-      ensureCameraStarted();
+      document.getElementById('spotIdleTitle').textContent = 'Requesting Camera Access';
+      document.getElementById('spotIdleDesc').textContent = 'Allow camera permission in your browser to open the live viewfinder, or upload a car photo.';
       renderSpotTab();
+      ensureCameraStarted(false);
     } else {
       stopCamera();
     }
@@ -360,9 +359,10 @@
               <p class="car-trim">${escapeHtml(car.trim)}</p>
             </div>
             <div class="mini-specs">
-              <span class="mini-spec-item">${ICONS.bolt} ${car.horsepower} HP</span>
-              <span class="mini-spec-item">${ICONS.gauge} ${car.zeroToSixtyMph}s 0-60</span>
-              <span class="mini-spec-item">${car.topSpeedMph} MPH</span>
+              ${car.isManualCapture
+                ? `<span class="mini-spec-item">${ICONS.car} Photo Capture</span><span class="mini-spec-item">${ICONS.check} Local Spot</span>`
+                : `<span class="mini-spec-item">${ICONS.bolt} ${car.horsepower} HP</span><span class="mini-spec-item">${ICONS.gauge} ${car.zeroToSixtyMph}s 0-60</span><span class="mini-spec-item">${car.topSpeedMph} MPH</span>`
+              }
             </div>
             <div class="car-loc-row">${ICONS.pin}<span>${escapeHtml(car.locationName)}</span></div>
           </div>
@@ -448,36 +448,69 @@
     }
   }
 
-  async function ensureCameraStarted() {
-    if (state.cameraStream || state.pendingImageDataUrl) return;
+  async function ensureCameraStarted(forceRetry = false) {
+    if (state.cameraStream) return;
+    if (state.pendingImageDataUrl && !forceRetry) return;
+    if (forceRetry) state.pendingImageDataUrl = null;
+
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      renderSpotTab('Camera API unavailable in this browser context. Upload or drop a photo below.');
+      renderSpotTab('Camera API requires HTTPS or localhost. Upload or drop a car photo instead.');
       return;
     }
 
-    const constraints = {
+    const primaryConstraints = {
       video: state.selectedDeviceId
         ? { deviceId: { exact: state.selectedDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
         : { facingMode: { ideal: state.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: false
     };
 
+    let stream = null;
     try {
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      if (state.activeTab !== 'spot') {
-        stream.getTracks().forEach((t) => t.stop());
+      stream = await navigator.mediaDevices.getUserMedia(primaryConstraints);
+    } catch (firstErr) {
+      if (firstErr && (firstErr.name === 'OverconstrainedError' || firstErr.name === 'NotFoundError' || firstErr.name === 'ConstraintNotSatisfiedError')) {
+        state.selectedDeviceId = '';
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        } catch (fallbackErr) {
+          handleCameraError(fallbackErr);
+          return;
+        }
+      } else {
+        handleCameraError(firstErr);
         return;
       }
-      state.cameraStream = stream;
-      const videoEl = document.getElementById('spotVideo');
-      videoEl.srcObject = stream;
-      videoEl.classList.toggle('mirrored', state.facingMode === 'user' && !state.selectedDeviceId);
-      await videoEl.play().catch(() => {});
-      await populateCameraDevices();
-      renderSpotTab();
-    } catch {
-      renderSpotTab('Camera permission declined or no webcam found. Upload or drop a car photo to scan.');
     }
+
+    if (!stream) return;
+    if (state.activeTab !== 'spot') {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+
+    state.cameraStream = stream;
+    const videoEl = document.getElementById('spotVideo');
+    videoEl.srcObject = stream;
+    videoEl.classList.toggle('mirrored', state.facingMode === 'user' && !state.selectedDeviceId);
+    await videoEl.play().catch(() => {});
+    await populateCameraDevices();
+    renderSpotTab();
+  }
+
+  function handleCameraError(err) {
+    const name = err?.name || '';
+    let message = 'Allow camera permission in your browser or upload a car photo to capture.';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+      message = 'Camera permission is blocked. Allow camera access in your browser bar, then click Open Camera.';
+    } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      message = 'No camera detected on this device. Connect a webcam or upload a car photo below.';
+    } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+      message = 'Your camera is currently busy in another app. Close it and click Open Camera.';
+    } else if (name === 'SecurityError') {
+      message = 'Browser policy prevented live camera access here. Open over HTTPS or upload a car photo.';
+    }
+    renderSpotTab(message);
   }
 
   function stopCamera() {
@@ -602,64 +635,117 @@
     });
   }
 
-  // ==================== REAL GEMINI VEHICLE SCAN ====================
-  async function analyzeWithGemini(base64Jpeg, apiKey) {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const prompt = `Analyze this image for a real-world car spotting app. Return STRICT JSON only with keys:
-- isCar (boolean): true if a real motor vehicle is the main subject
-- isRealPhoto (boolean): true if photographed in the real world (false if screenshot, monitor, TV, print, toy/diecast, or CGI)
-- antiCheatVerdict (string): brief 3-6 word authenticity verdict
-- antiCheatDetails (string): brief 1 sentence authenticity reasoning
-- detectionFlags (array of strings): reasons if rejected, or empty array
-- make (string), model (string), year (integer), trim (string)
-- rarityScore (integer 1-100): rarity score based on exclusivity
-- horsepower (integer), zeroToSixtyMph (number), topSpeedMph (integer), estimatedPriceUsd (integer)
-- engineType (string), drivetrain (string), description (string, max 2 sentences), trivia (string, 1 sentence).`;
+  // ==================== KEY-FREE CAPTURE & OPTIONAL HOST SCAN ====================
+  async function tryOptionalHostScan(base64Jpeg) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch('/.netlify/functions/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageBase64: base64Jpeg, mimeType: 'image/jpeg' }),
+        signal: controller.signal
+      });
+      if (!res.ok) return null;
+      const parsed = await res.json().catch(() => null);
+      if (!parsed || typeof parsed !== 'object') return null;
 
-    const payload = {
-      contents: [{
-        parts: [
-          { text: prompt },
-          { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
-        ]
-      }],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.2
+      // Normalize response from Netlify scan.mjs (isRealCar / isScreenOrDisplay / isToyOrModel / EXOTIC)
+      const isCar = typeof parsed.isRealCar === 'boolean' ? parsed.isRealCar : Boolean(parsed.isCar);
+      const isCheatFlag = Boolean(parsed.isScreenOrDisplay || parsed.isToyOrModel);
+      const isRealPhoto = typeof parsed.isRealPhoto === 'boolean'
+        ? parsed.isRealPhoto
+        : !isCheatFlag;
+
+      const flags = Array.isArray(parsed.detectionFlags) ? [...parsed.detectionFlags] : [];
+      if (parsed.isScreenOrDisplay) flags.push('Screen or printed image detected');
+      if (parsed.isToyOrModel) flags.push('Toy or scale model detected');
+      if (!isCar && parsed.detectedSubject) flags.push(`Detected: ${parsed.detectedSubject}`);
+
+      let normalizedScore = Number(parsed.rarityScore);
+      if (!Number.isFinite(normalizedScore) || normalizedScore <= 0) {
+        const tierKey = String(parsed.rarityTier || '').toUpperCase();
+        normalizedScore = tierKey === 'LEGENDARY' ? 92
+          : (tierKey === 'EXOTIC' || tierKey === 'EPIC') ? 80
+          : tierKey === 'RARE' ? 62
+          : tierKey === 'UNCOMMON' ? 38 : 22;
       }
+
+      return {
+        ...parsed,
+        isCar,
+        isRealPhoto,
+        detectionFlags: flags,
+        rarityScore: Math.max(1, Math.min(100, Math.round(normalizedScore)))
+      };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function saveCarSpotRecord(fields, captureDataUrl, isManualCapture) {
+    const thumbImg = new Image();
+    await new Promise((res) => {
+      thumbImg.onload = res;
+      thumbImg.onerror = res;
+      thumbImg.src = captureDataUrl;
+    });
+    const storedPhotoUrl = thumbImg.naturalWidth > 0 ? resizeImageToJpeg(thumbImg, 640, 0.78) : captureDataUrl;
+    const coords = await getCurrentCoords();
+
+    const rarityScore = Math.max(1, Math.min(100, Number(fields.rarityScore) || (isManualCapture ? 35 : 35)));
+    const tier = tierForScore(rarityScore);
+    const coinsAwarded = isManualCapture ? 25 : coinsForScore(rarityScore);
+    const pointsAwarded = isManualCapture ? 250 : rarityScore * 12;
+
+    const car = {
+      id: `spot_${Date.now()}`,
+      make: String(fields.make || 'Unknown').trim(),
+      model: String(fields.model || 'Vehicle').trim(),
+      year: Math.max(1900, Math.min(2030, Number(fields.year) || new Date().getFullYear())),
+      trim: String(fields.trim || 'Base').trim() || 'Base',
+      rarityScore,
+      rarityTierKey: tier.key,
+      pointsAwarded,
+      isManualCapture: Boolean(isManualCapture),
+      horsepower: isManualCapture ? 0 : (Number(fields.horsepower) || 300),
+      zeroToSixtyMph: isManualCapture ? 0 : (Number(fields.zeroToSixtyMph) || 5.2),
+      topSpeedMph: isManualCapture ? 0 : (Number(fields.topSpeedMph) || 155),
+      estimatedPriceUsd: isManualCapture ? 0 : (Number(fields.estimatedPriceUsd) || 50000),
+      engineType: String(fields.engineType || (isManualCapture ? 'Logged via Live Camera' : 'Internal Combustion / Hybrid')),
+      drivetrain: String(fields.drivetrain || (isManualCapture ? 'Photo Capture' : 'AWD')),
+      description: String(fields.description || (isManualCapture ? 'Captured directly from Auto Spotter browser camera.' : 'Identified real-world sighting.')),
+      trivia: String(fields.trivia || 'Saved to local Garage & Radar.'),
+      antiCheatDetails: String(fields.antiCheatDetails || 'Captured directly in Auto Spotter.'),
+      locationName: coords.label,
+      lat: coords.lat || null,
+      lng: coords.lng || null,
+      timestamp: Date.now(),
+      imageDataUrl: storedPhotoUrl
     };
 
-    const backoffDelays = [1000, 2000];
-    let lastError = null;
-    for (let attempt = 0; attempt <= backoffDelays.length; attempt++) {
-      try {
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          const msg = errBody?.error?.message || `HTTP ${res.status}`;
-          if ((res.status === 429 || res.status >= 500) && attempt < backoffDelays.length) {
-            await new Promise((r) => setTimeout(r, backoffDelays[attempt]));
-            continue;
-          }
-          throw new Error(msg);
-        }
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        return JSON.parse(text);
-      } catch (err) {
-        lastError = err;
-        if (attempt < backoffDelays.length && String(err.message || '').includes('Failed to fetch')) {
-          await new Promise((r) => setTimeout(r, backoffDelays[attempt]));
-          continue;
-        }
-        throw err;
-      }
-    }
-    throw lastError || new Error('Gemini request failed');
+    state.wallet.snapsUsedToday += 1;
+    state.wallet.coinBalance += coinsAwarded;
+    state.garage.unshift(car);
+    state.pendingImageDataUrl = null;
+    state.capturedFrameDataUrl = null;
+    persistState();
+
+    renderAll();
+    renderTrophyDialog(car, coinsAwarded);
+  }
+
+  function openCaptureLogModal(captureDataUrl) {
+    state.capturedFrameDataUrl = captureDataUrl;
+    document.getElementById('capturePreviewImg').src = captureDataUrl;
+    document.getElementById('captureYearInput').value = String(new Date().getFullYear());
+    document.getElementById('captureMakeInput').value = '';
+    document.getElementById('captureModelInput').value = '';
+    document.getElementById('captureTrimInput').value = '';
+    openModal('captureLogModal');
+    setTimeout(() => document.getElementById('captureMakeInput').focus(), 40);
   }
 
   async function runRealCaptureScan() {
@@ -670,18 +756,13 @@
       return;
     }
 
-    if (!state.geminiKey.trim()) {
-      openControlsModal('Add your Google AI Studio Gemini API key to identify cars.');
-      return;
-    }
-
     let captureDataUrl = state.pendingImageDataUrl;
     if (!captureDataUrl) {
       const videoEl = document.getElementById('spotVideo');
       if (state.cameraStream && videoEl.videoWidth > 0) {
         captureDataUrl = resizeImageToJpeg(videoEl, 1080, 0.85);
       } else {
-        document.getElementById('carFileInput').click();
+        await ensureCameraStarted(true);
         return;
       }
     }
@@ -689,7 +770,7 @@
     const now = Date.now();
     if (now - state.lastScanAt < SCAN_COOLDOWN_MS) {
       const waitSec = Math.ceil((SCAN_COOLDOWN_MS - (now - state.lastScanAt)) / 1000);
-      showToast(`Cooldown active — wait ${waitSec}s before scanning again.`);
+      showToast(`Cooldown active — wait ${waitSec}s before capturing again.`);
       return;
     }
 
@@ -700,13 +781,19 @@
     const overlay = document.getElementById('spotAnalyzingOverlay');
     const caption = document.getElementById('spotAnalyzingText');
     overlay.hidden = false;
-    caption.textContent = 'Verifying authenticity & identifying vehicle...';
+    caption.textContent = 'Processing captured vehicle frame...';
 
     try {
       const base64 = captureDataUrl.split(',')[1];
-      const parsed = await analyzeWithGemini(base64, state.geminiKey.trim());
+      const parsed = await tryOptionalHostScan(base64);
       overlay.hidden = true;
       state.isAnalyzing = false;
+      renderSpotTab();
+
+      if (!parsed) {
+        openCaptureLogModal(captureDataUrl);
+        return;
+      }
 
       if (!parsed.isCar) {
         renderDiagnosticDialog('No Vehicle Detected', parsed.antiCheatDetails || 'Point your camera clearly at a car or upload a car photograph.', parsed.detectionFlags || ['No motor vehicle recognized']);
@@ -718,59 +805,12 @@
         return;
       }
 
-      // Create compact thumbnail for reliable localStorage persistence
-      const thumbImg = new Image();
-      await new Promise((res) => {
-        thumbImg.onload = res;
-        thumbImg.onerror = res;
-        thumbImg.src = captureDataUrl;
-      });
-      const storedPhotoUrl = thumbImg.naturalWidth > 0 ? resizeImageToJpeg(thumbImg, 640, 0.78) : captureDataUrl;
-      const coords = await getCurrentCoords();
-
-      const rarityScore = Math.max(1, Math.min(100, Number(parsed.rarityScore) || 35));
-      const tier = tierForScore(rarityScore);
-      const coinsAwarded = coinsForScore(rarityScore);
-      const pointsAwarded = rarityScore * 12;
-
-      const car = {
-        id: `spot_${Date.now()}`,
-        make: String(parsed.make || 'Unknown'),
-        model: String(parsed.model || 'Vehicle'),
-        year: Math.max(1900, Math.min(2030, Number(parsed.year) || new Date().getFullYear())),
-        trim: String(parsed.trim || 'Base'),
-        rarityScore,
-        rarityTierKey: tier.key,
-        pointsAwarded,
-        horsepower: Number(parsed.horsepower) || 300,
-        zeroToSixtyMph: Number(parsed.zeroToSixtyMph) || 5.2,
-        topSpeedMph: Number(parsed.topSpeedMph) || 155,
-        estimatedPriceUsd: Number(parsed.estimatedPriceUsd) || 50000,
-        engineType: String(parsed.engineType || 'Internal Combustion / Hybrid'),
-        drivetrain: String(parsed.drivetrain || 'AWD'),
-        description: String(parsed.description || 'Identified real-world sighting.'),
-        trivia: String(parsed.trivia || 'Performance figures are AI-estimated.'),
-        antiCheatDetails: String(parsed.antiCheatDetails || 'Real-world vehicle verified.'),
-        locationName: coords.label,
-        lat: coords.lat || null,
-        lng: coords.lng || null,
-        timestamp: Date.now(),
-        imageDataUrl: storedPhotoUrl
-      };
-
-      state.wallet.snapsUsedToday += 1;
-      state.wallet.coinBalance += coinsAwarded;
-      state.garage.unshift(car);
-      state.pendingImageDataUrl = null;
-      persistState();
-
-      renderAll();
-      renderTrophyDialog(car, coinsAwarded);
-    } catch (err) {
+      await saveCarSpotRecord(parsed, captureDataUrl, false);
+    } catch {
       overlay.hidden = true;
       state.isAnalyzing = false;
       renderSpotTab();
-      renderDiagnosticDialog('Scan Error', err?.message || 'Unable to reach Gemini API.', ['Check your Gemini API key in Camera & Settings and verify network connectivity.']);
+      openCaptureLogModal(captureDataUrl);
     }
   }
 
@@ -786,7 +826,6 @@
   }
 
   function openControlsModal(notice) {
-    document.getElementById('geminiKeyInput').value = state.geminiKey;
     document.getElementById('spotterNameInput').value = state.profile.username;
     const noticeBox = document.getElementById('controlsNoticeBox');
     if (notice) {
@@ -825,14 +864,29 @@
   function renderTrophyDialog(car, coinsAwarded) {
     const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
     const body = document.getElementById('trophyDialogBody');
+    const specsGrid = car.isManualCapture
+      ? `
+        <div class="spec-grid-2x2">
+          <div class="spec-cell"><div class="spec-cell-title">Capture Source</div><div class="spec-cell-value">Live Camera</div></div>
+          <div class="spec-cell"><div class="spec-cell-title">Spot Reward</div><div class="spec-cell-value">+${coinsAwarded} Coins</div></div>
+        </div>
+      `
+      : `
+        <div class="spec-grid-2x2">
+          <div class="spec-cell"><div class="spec-cell-title">Horsepower</div><div class="spec-cell-value">${car.horsepower} HP</div></div>
+          <div class="spec-cell"><div class="spec-cell-title">0-60 MPH</div><div class="spec-cell-value">${car.zeroToSixtyMph}s</div></div>
+          <div class="spec-cell"><div class="spec-cell-title">Top Speed</div><div class="spec-cell-value">${car.topSpeedMph} MPH</div></div>
+          <div class="spec-cell"><div class="spec-cell-title">Est. Price</div><div class="spec-cell-value">${formatUsd(car.estimatedPriceUsd)}</div></div>
+        </div>
+      `;
     body.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
         <div>
-          <div class="kicker">Trophy Unlocked</div>
+          <div class="kicker">${car.isManualCapture ? 'Spot Logged' : 'Trophy Unlocked'}</div>
           <div style="font-size:15px; font-weight:700; color:${tier.color};">${escapeHtml(tier.label.toUpperCase())}</div>
         </div>
         <div style="text-align:right;">
-          <div class="tnum" style="font-size:12px; font-weight:700;">${car.rarityScore}/100 &bull; +${car.pointsAwarded} PTS</div>
+          <div class="tnum" style="font-size:12px; font-weight:700;">+${car.pointsAwarded} PTS</div>
           <div class="tnum" style="font-size:11.5px; font-weight:700; color:var(--accent);">+${coinsAwarded} COINS</div>
         </div>
       </div>
@@ -842,13 +896,8 @@
         <h2 class="sheet-title">${escapeHtml(car.year)} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
         <p class="field-hint">${escapeHtml(car.trim)} &bull; ${escapeHtml(car.antiCheatDetails)}</p>
       </div>
-      <div class="spec-grid-2x2">
-        <div class="spec-cell"><div class="spec-cell-title">Horsepower</div><div class="spec-cell-value">${car.horsepower} HP</div></div>
-        <div class="spec-cell"><div class="spec-cell-title">0-60 MPH</div><div class="spec-cell-value">${car.zeroToSixtyMph}s</div></div>
-        <div class="spec-cell"><div class="spec-cell-title">Top Speed</div><div class="spec-cell-value">${car.topSpeedMph} MPH</div></div>
-        <div class="spec-cell"><div class="spec-cell-title">Est. Price</div><div class="spec-cell-value">${formatUsd(car.estimatedPriceUsd)}</div></div>
-      </div>
-      <p class="field-hint">${escapeHtml(car.description)} (${escapeHtml(car.locationName)}. Specs are AI-estimated.)</p>
+      ${specsGrid}
+      <p class="field-hint">${escapeHtml(car.description)} (${escapeHtml(car.locationName)}${car.isManualCapture ? '' : '. Specs are AI-estimated.'})</p>
       <button class="btn-primary-tactile" id="collectTrophyBtn" type="button" style="width:100%;">Add to Trophy Garage</button>
     `;
     document.getElementById('collectTrophyBtn').addEventListener('click', () => {
@@ -863,6 +912,21 @@
     if (!car) return;
     const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
     const body = document.getElementById('carDetailBody');
+    const detailSpecs = car.isManualCapture
+      ? `
+        <div class="spec-grid-2x2">
+          <div class="spec-cell"><div class="spec-cell-title">Capture Mode</div><div class="spec-cell-value">Camera Spot</div></div>
+          <div class="spec-cell"><div class="spec-cell-title">Location</div><div class="spec-cell-value">${escapeHtml(car.locationName)}</div></div>
+        </div>
+      `
+      : `
+        <div class="spec-grid-2x2">
+          <div class="spec-cell"><div class="spec-cell-title">Horsepower</div><div class="spec-cell-value">${car.horsepower} HP</div></div>
+          <div class="spec-cell"><div class="spec-cell-title">0-60 MPH</div><div class="spec-cell-value">${car.zeroToSixtyMph}s</div></div>
+          <div class="spec-cell"><div class="spec-cell-title">Top Speed</div><div class="spec-cell-value">${car.topSpeedMph} MPH</div></div>
+          <div class="spec-cell"><div class="spec-cell-title">Est. MSRP</div><div class="spec-cell-value">${formatUsd(car.estimatedPriceUsd)}</div></div>
+        </div>
+      `;
     body.innerHTML = `
       <div class="sheet-header">
         <div>
@@ -876,15 +940,10 @@
         <h2 class="sheet-title" id="detailCarTitle">${escapeHtml(car.year)} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
         <p class="field-hint">${escapeHtml(car.trim)} &bull; ${escapeHtml(car.locationName)}</p>
       </div>
-      <div class="spec-grid-2x2">
-        <div class="spec-cell"><div class="spec-cell-title">Horsepower</div><div class="spec-cell-value">${car.horsepower} HP</div></div>
-        <div class="spec-cell"><div class="spec-cell-title">0-60 MPH</div><div class="spec-cell-value">${car.zeroToSixtyMph}s</div></div>
-        <div class="spec-cell"><div class="spec-cell-title">Top Speed</div><div class="spec-cell-value">${car.topSpeedMph} MPH</div></div>
-        <div class="spec-cell"><div class="spec-cell-title">Est. MSRP</div><div class="spec-cell-value">${formatUsd(car.estimatedPriceUsd)}</div></div>
-      </div>
+      ${detailSpecs}
       <div class="card-divider"></div>
       <div>
-        <div class="section-label">Engine Specification</div>
+        <div class="section-label">${car.isManualCapture ? 'Capture Notes' : 'Engine Specification'}</div>
         <p style="margin:6px 0 0; font-size:13px; font-weight:600;">${escapeHtml(car.engineType)} &bull; ${escapeHtml(car.drivetrain)}</p>
         <p class="field-hint" style="margin-top:6px;">${escapeHtml(car.description)}</p>
       </div>
@@ -894,7 +953,7 @@
       </div>
     `;
     document.getElementById('detailShareBtn').addEventListener('click', () => {
-      const shareText = `I spotted a ${car.year} ${car.make} ${car.model} (${car.horsepower} HP) with Auto Spotter!`;
+      const shareText = `I spotted a ${car.year} ${car.make} ${car.model} with Auto Spotter!`;
       if (navigator.share) {
         navigator.share({ title: 'Auto Spotter', text: shareText }).catch(() => {});
       } else if (navigator.clipboard) {
@@ -1094,8 +1153,7 @@
 
     // Camera & Photo Upload controls
     document.getElementById('spotEnableCamBtn').addEventListener('click', () => {
-      state.pendingImageDataUrl = null;
-      ensureCameraStarted();
+      ensureCameraStarted(true);
     });
     document.getElementById('spotUploadInlineBtn').addEventListener('click', () => document.getElementById('carFileInput').click());
     document.getElementById('modalUploadBtn').addEventListener('click', () => {
@@ -1121,12 +1179,18 @@
       state.selectedDeviceId = '';
       state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
       stopCamera();
-      if (state.activeTab === 'spot') ensureCameraStarted();
+      if (state.activeTab === 'spot') ensureCameraStarted(true);
       showToast(`Switched camera to ${state.facingMode === 'environment' ? 'rear' : 'front'}.`);
     });
 
+    document.getElementById('modalResumeCameraBtn').addEventListener('click', () => {
+      closeModal('controlsModal');
+      switchTab('spot');
+      stopCamera();
+      ensureCameraStarted(true);
+    });
+
     document.getElementById('controlsSaveBtn').addEventListener('click', () => {
-      state.geminiKey = document.getElementById('geminiKeyInput').value.trim();
       state.profile.username = document.getElementById('spotterNameInput').value.trim() || 'Spotter';
       const chosenDevice = document.getElementById('cameraDeviceSelect').value;
       if (chosenDevice !== state.selectedDeviceId) {
@@ -1137,15 +1201,41 @@
       renderTopWalletAndProfile();
       renderCommunity();
       closeModal('controlsModal');
-      if (state.activeTab === 'spot') ensureCameraStarted();
-      showToast('Settings saved locally.');
+      if (state.activeTab === 'spot') ensureCameraStarted(true);
+      showToast('Settings saved.');
     });
 
-    document.getElementById('modalClearKeyBtn').addEventListener('click', () => {
-      state.geminiKey = '';
-      document.getElementById('geminiKeyInput').value = '';
-      persistState();
-      showToast('Gemini API key cleared from browser storage.');
+    // Capture Log Form (Key-free logging of live snapshot / uploaded photo)
+    const closeCaptureRetake = () => {
+      state.capturedFrameDataUrl = null;
+      state.pendingImageDataUrl = null;
+      closeModal('captureLogModal');
+      if (state.activeTab === 'spot') ensureCameraStarted(true);
+      renderSpotTab();
+    };
+    document.getElementById('captureRetakeBtn').addEventListener('click', closeCaptureRetake);
+    document.getElementById('captureRetakeTopBtn').addEventListener('click', closeCaptureRetake);
+    document.getElementById('captureDownloadBtn').addEventListener('click', () => {
+      if (!state.capturedFrameDataUrl) return;
+      const a = document.createElement('a');
+      a.href = state.capturedFrameDataUrl;
+      a.download = `auto-spotter-${Date.now()}.jpg`;
+      a.click();
+    });
+    document.getElementById('captureLogForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!state.capturedFrameDataUrl) return;
+      const year = Number(document.getElementById('captureYearInput').value) || new Date().getFullYear();
+      const make = document.getElementById('captureMakeInput').value.trim();
+      const model = document.getElementById('captureModelInput').value.trim();
+      const trim = document.getElementById('captureTrimInput').value.trim();
+      if (!make || !model) {
+        showToast('Enter both vehicle make and model.');
+        return;
+      }
+      const dataUrl = state.capturedFrameDataUrl;
+      closeModal('captureLogModal');
+      await saveCarSpotRecord({ year, make, model, trim }, dataUrl, true);
     });
 
     // Radar controls
@@ -1185,7 +1275,6 @@
     document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
       Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
       state.garage = [];
-      state.geminiKey = '';
       state.wallet = {
         baseDailyLimit: DEFAULT_BASE_LIMIT,
         extraSnapsToday: 0,
@@ -1196,6 +1285,7 @@
       state.profile = { username: 'Spotter', approxLocation: true };
       state.selectedRadarId = null;
       state.pendingImageDataUrl = null;
+      state.capturedFrameDataUrl = null;
       closeModal('deleteConfirmModal');
       renderAll();
       showToast('All local data cleared.');

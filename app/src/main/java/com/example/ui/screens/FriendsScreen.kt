@@ -136,21 +136,12 @@ fun FriendsScreen(
                         color = InkMuted
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(PorcelainSurface)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.People,
-                        contentDescription = "Friends",
-                        tint = InkPrimary,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
+                Icon(
+                    imageVector = Icons.Default.People,
+                    contentDescription = "Friends",
+                    tint = InkMuted,
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
 
@@ -194,21 +185,12 @@ fun FriendsScreen(
                                 .padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(PorcelainSurface)
-                                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.MarkEmailUnread,
-                                    contentDescription = null,
-                                    tint = CobaltAccent,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
+                            Icon(
+                                imageVector = Icons.Default.MarkEmailUnread,
+                                contentDescription = null,
+                                tint = InkMuted,
+                                modifier = Modifier.size(24.dp)
+                            )
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = "No pending incoming requests",

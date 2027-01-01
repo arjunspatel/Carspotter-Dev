@@ -94,6 +94,7 @@ import com.example.ui.TabDestination
 import com.example.ui.components.CarDetailSheet
 import com.example.ui.components.PassShopSheet
 import com.example.ui.components.SkeletonBox
+import com.example.ui.components.TactilePrimaryButton
 import com.example.ui.components.TrophyRevealDialog
 import com.example.ui.screens.CameraCaptureScreen
 import com.example.ui.screens.CollectionScreen
@@ -292,22 +293,18 @@ fun AuthGateScreen(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(CardSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.CloudSync,
                     contentDescription = null,
                     tint = CobaltAccent,
-                    modifier = Modifier.size(13.dp)
+                    modifier = Modifier.size(14.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "ACCOUNT-SYNCED GARAGE",
-                    color = InkSecondary,
+                    color = InkMuted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 0.8.sp
@@ -367,16 +364,10 @@ fun AuthGateScreen(
                     cornerRadius = 6.dp
                 )
             } else {
-                Button(
+                TactilePrimaryButton(
                     onClick = onSignInClick,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CobaltAccent,
-                        contentColor = CardSurface
-                    ),
-                    shape = RoundedCornerShape(6.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
                         .testTag("google_signin_button")
                 ) {
                     Icon(
@@ -822,8 +813,7 @@ fun CarSpotterTopBar(
                             modifier = Modifier
                                 .size(22.dp)
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(CobaltSoft)
-                                .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(4.dp)),
+                                .background(CobaltSoft),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(

@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.MistSurface
-import com.example.ui.theme.PorcelainSurface
 
 val RadiusMd = 6.dp
 val RadiusLg = 8.dp
@@ -138,8 +137,7 @@ fun SpotAnalysisSkeletonCard(
             SkeletonBox(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(110.dp)
-                    .background(PorcelainSurface),
+                    .height(110.dp),
                 cornerRadius = RadiusMd
             )
             Row(
