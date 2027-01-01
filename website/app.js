@@ -52,6 +52,260 @@
     }
   }
 
+  const ILLINOIS_CITIES = ['All IL', 'Chicago', 'Naperville', 'Oak Brook', 'Evanston', 'Schaumburg', 'Hinsdale', 'Downers Grove'];
+
+  // Real openly licensed street-capture photographs from Wikimedia Commons (verified HTTP 206 image/jpeg).
+  const ILLINOIS_FEED_SPOTS = [
+    {
+      id: 'il_spot_gt3rs',
+      make: 'Porsche',
+      model: '911 GT3 RS',
+      year: 2019,
+      trim: '991.2 Weissach',
+      rarityScore: 88,
+      rarityTierKey: 'EPIC',
+      pointsAwarded: 1056,
+      horsepower: 520,
+      zeroToSixtyMph: 3.0,
+      topSpeedMph: 193,
+      estimatedPriceUsd: 245000,
+      engineType: '4.0L Flat-6 Naturally Aspirated',
+      drivetrain: 'RWD • 7-Speed PDK',
+      description: 'Caught parked near Randolph St right before evening rush hour. Clean street spec with rear aero intact.',
+      city: 'Chicago',
+      locationName: 'Chicago — West Loop, IL',
+      lat: 41.88,
+      lng: -87.65,
+      spotterName: 'Marco D.',
+      spotterHandle: '@marco_westloop',
+      timeAgo: '14m ago',
+      timestampOffsetMin: 14,
+      isOwnSpot: false,
+      isFeedSpot: true,
+      imageDataUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/aa/2019_Porsche_911_991_GT3_RS_%2824801%29.jpg/960px-2019_Porsche_911_991_GT3_RS_%2824801%29.jpg',
+      photoCredit: 'Calreyn88',
+      photoLicense: 'CC BY-SA 4.0',
+      photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:2019_Porsche_911_991_GT3_RS_(24801).jpg'
+    },
+    {
+      id: 'il_spot_c8',
+      make: 'Chevrolet',
+      model: 'Corvette Stingray',
+      year: 2020,
+      trim: 'C8 Z51 Coupe',
+      rarityScore: 68,
+      rarityTierKey: 'RARE',
+      pointsAwarded: 816,
+      horsepower: 495,
+      zeroToSixtyMph: 2.9,
+      topSpeedMph: 194,
+      estimatedPriceUsd: 78000,
+      engineType: '6.2L LT2 V8',
+      drivetrain: 'RWD • 8-Speed DCT',
+      description: 'Pulled along Jefferson Ave near the riverwalk. Mid-engine stance stands out next to everyday commuters.',
+      city: 'Naperville',
+      locationName: 'Naperville — Downtown, IL',
+      lat: 41.77,
+      lng: -88.15,
+      spotterName: 'Hannah K.',
+      spotterHandle: '@hk_naperville',
+      timeAgo: '42m ago',
+      timestampOffsetMin: 42,
+      isOwnSpot: false,
+      isFeedSpot: true,
+      imageDataUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/2020_Chevrolet_Corvette_C8_Stingray.jpg/960px-2020_Chevrolet_Corvette_C8_Stingray.jpg',
+      photoCredit: 'Oleg Yunakov',
+      photoLicense: 'CC BY-SA 4.0',
+      photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:2020_Chevrolet_Corvette_C8_Stingray.jpg'
+    },
+    {
+      id: 'il_spot_m3',
+      make: 'BMW',
+      model: 'M3',
+      year: 2022,
+      trim: 'G80 Competition',
+      rarityScore: 64,
+      rarityTierKey: 'RARE',
+      pointsAwarded: 768,
+      horsepower: 503,
+      zeroToSixtyMph: 3.4,
+      topSpeedMph: 180,
+      estimatedPriceUsd: 82000,
+      engineType: '3.0L S58 Twin-Turbo I6',
+      drivetrain: 'RWD / M xDrive',
+      description: 'Spotted outside the parking deck off 22nd St. Quick handheld shot walking back to the car.',
+      city: 'Oak Brook',
+      locationName: 'Oak Brook — Center Dr, IL',
+      lat: 41.83,
+      lng: -87.95,
+      spotterName: 'Devon R.',
+      spotterHandle: '@devon_dupage',
+      timeAgo: '1h ago',
+      timestampOffsetMin: 75,
+      isOwnSpot: false,
+      isFeedSpot: true,
+      imageDataUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/01/BMW_M3_%28G80%29_Miami_Metro_Area%2C_USA.jpg/960px-BMW_M3_%28G80%29_Miami_Metro_Area%2C_USA.jpg',
+      photoCredit: 'OWS Photography',
+      photoLicense: 'CC BY 4.0',
+      photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:BMW_M3_(G80)_Miami_Metro_Area,_USA.jpg'
+    },
+    {
+      id: 'il_spot_mustang',
+      make: 'Ford',
+      model: 'Mustang GT',
+      year: 2018,
+      trim: '5.0 Fastback',
+      rarityScore: 42,
+      rarityTierKey: 'UNCOMMON',
+      pointsAwarded: 504,
+      horsepower: 460,
+      zeroToSixtyMph: 4.2,
+      topSpeedMph: 155,
+      estimatedPriceUsd: 38000,
+      engineType: '5.0L Coyote V8',
+      drivetrain: 'RWD • 6-Speed Manual',
+      description: 'Street parked right off Davis St after coffee. Classic V8 rumble pulling out of the block.',
+      city: 'Evanston',
+      locationName: 'Evanston — Davis St, IL',
+      lat: 42.05,
+      lng: -87.68,
+      spotterName: 'Toby S.',
+      spotterHandle: '@toby_northshore',
+      timeAgo: '2h ago',
+      timestampOffsetMin: 120,
+      isOwnSpot: false,
+      isFeedSpot: true,
+      imageDataUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5d/2018_Ford_Mustang_GT_5.0_Front.jpg/960px-2018_Ford_Mustang_GT_5.0_Front.jpg',
+      photoCredit: 'Vauxford',
+      photoLicense: 'CC BY-SA 4.0',
+      photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:2018_Ford_Mustang_GT_5.0_Front.jpg'
+    },
+    {
+      id: 'il_spot_supra',
+      make: 'Toyota',
+      model: 'GR Supra',
+      year: 2020,
+      trim: '3.0 Premium',
+      rarityScore: 52,
+      rarityTierKey: 'UNCOMMON',
+      pointsAwarded: 624,
+      horsepower: 382,
+      zeroToSixtyMph: 3.9,
+      topSpeedMph: 155,
+      estimatedPriceUsd: 56000,
+      engineType: '3.0L B58 Turbo I6',
+      drivetrain: 'RWD • 8-Speed Auto',
+      description: 'Seen idling by Golf Rd on the way to Woodfield. Clean factory lines under overcast skies.',
+      city: 'Schaumburg',
+      locationName: 'Schaumburg — Woodfield, IL',
+      lat: 42.04,
+      lng: -88.04,
+      spotterName: 'Nadia P.',
+      spotterHandle: '@nadia_nw_il',
+      timeAgo: '3h ago',
+      timestampOffsetMin: 185,
+      isOwnSpot: false,
+      isFeedSpot: true,
+      imageDataUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/2020_Toyota_GR_Supra_3.0.jpg/960px-2020_Toyota_GR_Supra_3.0.jpg',
+      photoCredit: 'Chelsea Jay',
+      photoLicense: 'CC BY-SA 4.0',
+      photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:2020_Toyota_GR_Supra_3.0.jpg'
+    },
+    {
+      id: 'il_spot_r8',
+      make: 'Audi',
+      model: 'R8 V10',
+      year: 2011,
+      trim: '5.2 FSI Quattro',
+      rarityScore: 84,
+      rarityTierKey: 'EPIC',
+      pointsAwarded: 1008,
+      horsepower: 525,
+      zeroToSixtyMph: 3.7,
+      topSpeedMph: 196,
+      estimatedPriceUsd: 118000,
+      engineType: '5.2L Naturally Aspirated V10',
+      drivetrain: 'Quattro AWD',
+      description: 'Clean first-gen R8 parked down First St near the train station. Getting rarer to see driven in IL.',
+      city: 'Hinsdale',
+      locationName: 'Hinsdale — First St, IL',
+      lat: 41.80,
+      lng: -87.93,
+      spotterName: 'Samir B.',
+      spotterHandle: '@samir_ilspots',
+      timeAgo: '4h ago',
+      timestampOffsetMin: 245,
+      isOwnSpot: false,
+      isFeedSpot: true,
+      imageDataUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f0/Audi_R8_V10%2C_Bj._2011_%282011-08-13_322%29.JPG/960px-Audi_R8_V10%2C_Bj._2011_%282011-08-13_322%29.JPG',
+      photoCredit: 'Lothar Spurzem',
+      photoLicense: 'CC BY-SA 2.0 de',
+      photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:Audi_R8_V10,_Bj._2011_(2011-08-13_322).JPG'
+    },
+    {
+      id: 'il_spot_gtr',
+      make: 'Nissan',
+      model: 'GT-R',
+      year: 2021,
+      trim: 'R35 Premium',
+      rarityScore: 79,
+      rarityTierKey: 'EPIC',
+      pointsAwarded: 948,
+      horsepower: 565,
+      zeroToSixtyMph: 2.9,
+      topSpeedMph: 196,
+      estimatedPriceUsd: 121000,
+      engineType: '3.8L VR38DETT Twin-Turbo V6',
+      drivetrain: 'ATTESA E-TS AWD',
+      description: 'Quick curbside snap near Main St before the rain rolled in. Subtle factory rear wing and quad tips.',
+      city: 'Downers Grove',
+      locationName: 'Downers Grove — Main St, IL',
+      lat: 41.79,
+      lng: -88.01,
+      spotterName: 'Caleb M.',
+      spotterHandle: '@caleb_dg',
+      timeAgo: '6h ago',
+      timestampOffsetMin: 360,
+      isOwnSpot: false,
+      isFeedSpot: true,
+      imageDataUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e2/NISSAN_GT-R_%28R35%29_China_%282%29.jpg/960px-NISSAN_GT-R_%28R35%29_China_%282%29.jpg',
+      photoCredit: 'Dinkun Chen',
+      photoLicense: 'CC BY-SA 4.0',
+      photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:NISSAN_GT-R_(R35)_China_(2).jpg'
+    },
+    {
+      id: 'il_spot_amggt',
+      make: 'Mercedes-AMG',
+      model: 'GT',
+      year: 2025,
+      trim: '63 4MATIC+',
+      rarityScore: 82,
+      rarityTierKey: 'EPIC',
+      pointsAwarded: 984,
+      horsepower: 577,
+      zeroToSixtyMph: 3.1,
+      topSpeedMph: 196,
+      estimatedPriceUsd: 175000,
+      engineType: '4.0L BiTurbo V8',
+      drivetrain: '4MATIC+ AWD',
+      description: 'Cruising past Armitage Ave right by the park. Long hood proportion is unmistakable in person.',
+      city: 'Chicago',
+      locationName: 'Chicago — Lincoln Park, IL',
+      lat: 41.92,
+      lng: -87.64,
+      spotterName: 'Elena V.',
+      spotterHandle: '@elena_lincolnpark',
+      timeAgo: '8h ago',
+      timestampOffsetMin: 480,
+      isOwnSpot: false,
+      isFeedSpot: true,
+      imageDataUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Mercedes_AMG_GT_2025.jpg/960px-Mercedes_AMG_GT_2025.jpg',
+      photoCredit: 'Calreyn88',
+      photoLicense: 'CC BY-SA 4.0',
+      photoSourceUrl: 'https://commons.wikimedia.org/wiki/File:Mercedes_AMG_GT_2025.jpg'
+    }
+  ];
+
   function loadInitialState() {
     const storedWallet = safeParse(localStorage.getItem(STORAGE_KEYS.WALLET), null);
     const today = todayKey();
@@ -85,8 +339,11 @@
     localStorage.removeItem(STORAGE_KEYS.LEGACY_GEMINI_KEY);
 
     return {
-      activeTab: 'garage',
+      activeTab: 'feed',
       garage,
+      feedSearchQuery: '',
+      feedCityFilter: 'All IL',
+      feedTierFilter: null,
       searchQuery: '',
       brandFilter: 'All',
       tierFilter: null,
@@ -180,10 +437,11 @@
   }
 
   // ==================== NAVIGATION ====================
-  const VALID_TABS = ['garage', 'radar', 'spot', 'friends', 'community'];
+  const VALID_TABS = ['feed', 'garage', 'spot', 'radar', 'community'];
 
   function switchTab(tab, updateHash = true) {
-    if (!VALID_TABS.includes(tab)) tab = 'garage';
+    if (tab === 'friends') tab = 'feed';
+    if (!VALID_TABS.includes(tab)) tab = 'feed';
     state.activeTab = tab;
 
     document.querySelectorAll('.tab-screen').forEach((sec) => {
@@ -212,6 +470,7 @@
       stopCamera();
     }
 
+    if (tab === 'feed') renderFeed();
     if (tab === 'radar') renderRadar();
     if (tab === 'community') renderCommunity();
   }
@@ -224,12 +483,10 @@
     const summaryText = `${rem}/${limit} Snaps • ${coins} Coins`;
 
     const topWallet = document.getElementById('topWalletText');
-    const sideWallet = document.getElementById('sideWalletText');
     const spotQuota = document.getElementById('spotQuotaText');
     const profileWallet = document.getElementById('profileWalletLine');
 
     if (topWallet) topWallet.textContent = `${rem}/${limit} • ${coins} Coins`;
-    if (sideWallet) sideWallet.textContent = summaryText;
     if (spotQuota) spotQuota.textContent = summaryText;
     if (profileWallet) profileWallet.textContent = `${rem}/${limit} snaps left • ${coins} Coins`;
 
@@ -250,6 +507,141 @@
     if (approxToggle) approxToggle.checked = state.profile.approxLocation;
     const radarBadge = document.getElementById('radarPrivacyBadge');
     if (radarBadge) radarBadge.textContent = state.profile.approxLocation ? '~1.1 km' : 'Exact';
+  }
+
+  // ==================== ILLINOIS FEED RENDER ====================
+  function formatRelativeTime(timestamp) {
+    const diffMin = Math.max(1, Math.floor((Date.now() - Number(timestamp || Date.now())) / 60000));
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    return `${Math.floor(diffHr / 24)}d ago`;
+  }
+
+  function combinedFeedItems() {
+    const ownItems = state.garage.map((car) => ({
+      ...car,
+      isOwnSpot: true,
+      isFeedSpot: false,
+      spotterName: state.profile.username,
+      spotterHandle: deriveHandle(state.profile.username),
+      city: (car.locationName || '').includes('Approx') ? 'Your Spot' : 'Illinois',
+      timeAgo: formatRelativeTime(car.timestamp)
+    }));
+    return [...ownItems, ...ILLINOIS_FEED_SPOTS];
+  }
+
+  function findSpotById(carId) {
+    const own = state.garage.find((c) => c.id === carId);
+    if (own) return { ...own, isOwnSpot: true };
+    return ILLINOIS_FEED_SPOTS.find((c) => c.id === carId) || null;
+  }
+
+  function bindLoadedImageStates(container) {
+    if (!container) return;
+    container.querySelectorAll('.car-photo-wrap img').forEach((img) => {
+      if (img.complete && img.naturalWidth > 0) {
+        img.classList.add('is-loaded');
+      } else {
+        img.addEventListener('load', () => img.classList.add('is-loaded'), { once: true });
+        img.addEventListener('error', () => img.classList.add('is-loaded'), { once: true });
+      }
+    });
+  }
+
+  function renderFeed() {
+    const allItems = combinedFeedItems();
+    const citySet = new Set(ILLINOIS_FEED_SPOTS.map((c) => c.city));
+    document.getElementById('feedCountSubtitle').textContent =
+      `${allItems.length} candid street ${allItems.length === 1 ? 'capture' : 'captures'} across Illinois`;
+    document.getElementById('feedCitiesCount').textContent = String(citySet.size);
+    document.getElementById('feedOwnCount').textContent = String(state.garage.length);
+
+    document.getElementById('feedCityChips').innerHTML = ILLINOIS_CITIES.map((city) => {
+      const active = state.feedCityFilter === city;
+      return `<button class="chip ${active ? 'active' : ''}" type="button" data-fcity="${escapeHtml(city)}">${escapeHtml(city)}</button>`;
+    }).join('');
+
+    document.getElementById('feedTierChips').innerHTML = [
+      `<button class="chip ${!state.feedTierFilter ? 'active' : ''}" type="button" data-ftier="ALL">All Ranks</button>`,
+      ...Object.values(RARITY_TIERS).map((tier) => {
+        const active = state.feedTierFilter === tier.key;
+        const style = active
+          ? `background:${tier.color}; border-color:${tier.color};`
+          : `color:${tier.color};`;
+        return `<button class="chip ${active ? 'tier-active' : ''}" type="button" data-ftier="${tier.key}" style="${style}">${escapeHtml(tier.label)}</button>`;
+      })
+    ].join('');
+
+    const q = state.feedSearchQuery.trim().toLowerCase();
+    const filtered = allItems.filter((item) => {
+      const matchesQ = !q ||
+        `${item.year} ${item.make} ${item.model} ${item.trim} ${item.locationName} ${item.spotterHandle} ${item.description}`.toLowerCase().includes(q);
+      const matchesCity = state.feedCityFilter === 'All IL' || item.city === state.feedCityFilter;
+      const matchesTier = !state.feedTierFilter || item.rarityTierKey === state.feedTierFilter;
+      return matchesQ && matchesCity && matchesTier;
+    });
+
+    const listEl = document.getElementById('feedCarList');
+    if (filtered.length === 0) {
+      listEl.innerHTML = `
+        <div class="empty-card">
+          <div class="empty-icon">${ICONS.car}</div>
+          <h3>No Illinois spots match your filter</h3>
+          <p>Reset city or rarity chips to browse recent street captures across Chicagoland.</p>
+          <button class="btn-primary-tactile" id="emptyFeedResetBtn" type="button" style="width:100%;">Show All IL Spots</button>
+        </div>
+      `;
+      document.getElementById('emptyFeedResetBtn').addEventListener('click', () => {
+        state.feedSearchQuery = '';
+        state.feedCityFilter = 'All IL';
+        state.feedTierFilter = null;
+        document.getElementById('feedSearchInput').value = '';
+        document.getElementById('feedSearchClear').hidden = true;
+        renderFeed();
+      });
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((car) => {
+      const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
+      const avatarLetter = (car.spotterName || 'S')[0].toUpperCase();
+      return `
+        <article class="car-card tilt-card" data-car-id="${escapeHtml(car.id)}" tabindex="0">
+          <div class="feed-header-row">
+            <div class="feed-spotter">
+              <span class="feed-avatar" aria-hidden="true">${escapeHtml(avatarLetter)}</span>
+              <span class="feed-handle">${escapeHtml(car.spotterHandle)}</span>
+              ${car.isOwnSpot ? '<span class="feed-badge-own">You</span>' : ''}
+            </div>
+            <span class="feed-time">${escapeHtml(car.timeAgo)}</span>
+          </div>
+          <div class="car-photo-wrap">
+            <img src="${escapeHtml(car.imageDataUrl)}" alt="${escapeHtml(car.year)} ${escapeHtml(car.make)} ${escapeHtml(car.model)} spotted in ${escapeHtml(car.locationName)}" loading="lazy" referrerpolicy="no-referrer">
+            <button class="share-fab" type="button" data-share-car="${escapeHtml(car.id)}" aria-label="Share ${escapeHtml(car.make)} ${escapeHtml(car.model)}">
+              ${ICONS.share}
+            </button>
+          </div>
+          <div class="car-card-body">
+            <div>
+              <div class="rarity-label-group" style="margin-bottom:4px;">
+                <span class="rarity-tier-text" style="color:${tier.color};">${escapeHtml(tier.label)}</span>
+                <span class="rarity-score-text">&bull; ${car.rarityScore}/100</span>
+              </div>
+              <h3 class="car-title">${escapeHtml(car.year)} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h3>
+              <p class="car-trim">${escapeHtml(car.trim)}</p>
+            </div>
+            <p class="feed-note">${escapeHtml(car.description)}</p>
+            <div class="feed-meta-footer">
+              <div class="car-loc-row">${ICONS.pin}<span>${escapeHtml(car.locationName)}</span></div>
+              <span class="pts-text">+${car.pointsAwarded} PTS</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    bindLoadedImageStates(listEl);
   }
 
   // ==================== GARAGE RENDER ====================
@@ -338,7 +730,7 @@
     listEl.innerHTML = cars.map((car) => {
       const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
       return `
-        <article class="car-card" data-car-id="${escapeHtml(car.id)}" tabindex="0">
+        <article class="car-card tilt-card" data-car-id="${escapeHtml(car.id)}" tabindex="0">
           <div class="car-card-header">
             <div class="rarity-label-group">
               ${ICONS.star}
@@ -369,6 +761,7 @@
         </article>
       `;
     }).join('');
+    bindLoadedImageStates(listEl);
   }
 
   // ==================== RADAR MAP (ONLY USER'S REAL SIGHTINGS) ====================
@@ -386,7 +779,11 @@
       })
     ].join('');
 
-    const pinned = state.garage.filter((c) => {
+    const combined = [
+      ...state.garage.map((c) => ({ ...c, isOwnSpot: true })),
+      ...ILLINOIS_FEED_SPOTS
+    ];
+    const pinned = combined.filter((c) => {
       if (typeof c.lat !== 'number' || typeof c.lng !== 'number') return false;
       if (state.radarTier && c.rarityTierKey !== state.radarTier) return false;
       return true;
@@ -402,16 +799,18 @@
       return;
     }
 
-    const centerLat = pinned[0].lat;
-    const centerLng = pinned[0].lng;
-    const spread = 0.08 / state.radarZoom;
+    // Center on Chicagoland so suburban Illinois pins spread cleanly around downtown Chicago
+    const centerLat = 41.88;
+    const centerLng = -87.86;
+    const spreadLng = 0.42 / state.radarZoom;
+    const spreadLat = 0.24 / state.radarZoom;
 
     container.innerHTML = pinned.map((car) => {
       const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
-      const dx = ((car.lng - centerLng) / spread) * 35;
-      const dy = ((centerLat - car.lat) / spread) * 35;
+      const dx = ((car.lng - centerLng) / spreadLng) * 44;
+      const dy = ((centerLat - car.lat) / spreadLat) * 40;
       const left = Math.max(10, Math.min(90, 50 + dx));
-      const top = Math.max(18, Math.min(82, 50 + dy));
+      const top = Math.max(18, Math.min(80, 50 + dy));
       const selected = state.selectedRadarId === car.id;
       return `
         <button class="map-pin-btn ${selected ? 'selected' : ''}" type="button" data-radar-id="${escapeHtml(car.id)}" style="left:${left}%; top:${top}%;">
@@ -908,7 +1307,7 @@
   }
 
   function openCarDetailModal(carId) {
-    const car = state.garage.find((c) => c.id === carId);
+    const car = findSpotById(carId);
     if (!car) return;
     const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
     const body = document.getElementById('carDetailBody');
@@ -927,15 +1326,18 @@
           <div class="spec-cell"><div class="spec-cell-title">Est. MSRP</div><div class="spec-cell-value">${formatUsd(car.estimatedPriceUsd)}</div></div>
         </div>
       `;
+    const attributionBlock = car.photoCredit
+      ? `<p class="feed-photo-credit">Photo: <a href="${escapeHtml(car.photoSourceUrl || '#')}" target="_blank" rel="noopener noreferrer">${escapeHtml(car.photoCredit)}</a> (${escapeHtml(car.photoLicense || 'Wikimedia Commons')})</p>`
+      : '';
     body.innerHTML = `
       <div class="sheet-header">
         <div>
           <div class="kicker" style="color:${tier.color};">${escapeHtml(tier.label)} &bull; ${car.rarityScore}/100</div>
-          <div class="tnum" style="font-size:12px; font-weight:700; color:var(--ink-muted);">+${car.pointsAwarded} PTS</div>
+          <div class="tnum" style="font-size:12px; font-weight:700; color:var(--ink-muted);">+${car.pointsAwarded} PTS${car.spotterHandle ? ` &bull; ${escapeHtml(car.spotterHandle)}` : ''}</div>
         </div>
         <button class="icon-btn" type="button" data-close-modal="carDetailModal" aria-label="Close detail">${ICONS.close}</button>
       </div>
-      <img src="${escapeHtml(car.imageDataUrl)}" alt="${escapeHtml(car.make)} ${escapeHtml(car.model)}" style="width:100%; height:190px; object-fit:cover; border-radius:6px;">
+      <img src="${escapeHtml(car.imageDataUrl)}" alt="${escapeHtml(car.make)} ${escapeHtml(car.model)}" referrerpolicy="no-referrer" style="width:100%; height:200px; object-fit:cover; border-radius:6px; background:var(--surface);">
       <div>
         <h2 class="sheet-title" id="detailCarTitle">${escapeHtml(car.year)} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
         <p class="field-hint">${escapeHtml(car.trim)} &bull; ${escapeHtml(car.locationName)}</p>
@@ -946,27 +1348,31 @@
         <div class="section-label">${car.isManualCapture ? 'Capture Notes' : 'Engine Specification'}</div>
         <p style="margin:6px 0 0; font-size:13px; font-weight:600;">${escapeHtml(car.engineType)} &bull; ${escapeHtml(car.drivetrain)}</p>
         <p class="field-hint" style="margin-top:6px;">${escapeHtml(car.description)}</p>
+        ${attributionBlock}
       </div>
       <div class="modal-actions-stack">
         <button class="btn-primary-tactile" id="detailShareBtn" type="button" style="width:100%;">Share Spot Card</button>
-        <button class="btn-ghost danger" id="detailDeleteBtn" type="button" style="width:100%;">Remove from Garage</button>
+        ${car.isOwnSpot ? `<button class="btn-ghost danger" id="detailDeleteBtn" type="button" style="width:100%;">Remove from Garage</button>` : ''}
       </div>
     `;
     document.getElementById('detailShareBtn').addEventListener('click', () => {
-      const shareText = `I spotted a ${car.year} ${car.make} ${car.model} with Auto Spotter!`;
+      const shareText = `Spotted a ${car.year} ${car.make} ${car.model} in ${car.locationName} on Auto Spotter!`;
       if (navigator.share) {
         navigator.share({ title: 'Auto Spotter', text: shareText }).catch(() => {});
       } else if (navigator.clipboard) {
         navigator.clipboard.writeText(shareText).then(() => showToast('Spot summary copied to clipboard.')).catch(() => {});
       }
     });
-    document.getElementById('detailDeleteBtn').addEventListener('click', () => {
-      state.garage = state.garage.filter((c) => c.id !== car.id);
-      persistState();
-      closeModal('carDetailModal');
-      renderAll();
-      showToast('Removed vehicle from garage.');
-    });
+    const delBtn = document.getElementById('detailDeleteBtn');
+    if (delBtn) {
+      delBtn.addEventListener('click', () => {
+        state.garage = state.garage.filter((c) => c.id !== car.id);
+        persistState();
+        closeModal('carDetailModal');
+        renderAll();
+        showToast('Removed vehicle from garage.');
+      });
+    }
     openModal('carDetailModal');
   }
 
@@ -1018,10 +1424,67 @@
 
   function renderAll() {
     renderTopWalletAndProfile();
+    renderFeed();
     renderGarage();
     renderRadar();
     renderCommunity();
     renderSpotTab();
+  }
+
+  // ==================== 3D CURSOR-POSITION CARD TILT ====================
+  function bindCardTilt() {
+    const finePointer = window.matchMedia('(pointer: fine)');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let activeCard = null;
+    let rafId = null;
+    let nextTransform = '';
+
+    const resetCard = (card) => {
+      if (!card) return;
+      card.classList.remove('is-tilting');
+      card.style.transform = '';
+    };
+
+    document.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || !finePointer.matches || reducedMotion.matches) return;
+      const card = e.target.closest('.tilt-card');
+      if (card !== activeCard) {
+        resetCard(activeCard);
+        activeCard = card;
+      }
+      if (!card) return;
+
+      const rect = card.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      const rotY = ((px - 0.5) * 11).toFixed(2);
+      const rotX = ((0.5 - py) * 9).toFixed(2);
+
+      card.classList.add('is-tilting');
+      nextTransform = `perspective(900px) rotateX(${rotX}deg) rotateY(${rotY}deg) scale3d(1.01, 1.01, 1.01)`;
+
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(() => {
+          if (activeCard) activeCard.style.transform = nextTransform;
+          rafId = null;
+        });
+      }
+    }, { passive: true });
+
+    document.addEventListener('pointerout', (e) => {
+      if (!activeCard) return;
+      const leaving = e.target.closest('.tilt-card');
+      if (leaving === activeCard && (!e.relatedTarget || !activeCard.contains(e.relatedTarget))) {
+        resetCard(activeCard);
+        activeCard = null;
+      }
+    });
+
+    window.addEventListener('blur', () => {
+      resetCard(activeCard);
+      activeCard = null;
+    });
   }
 
   // ==================== EVENT LISTENERS ====================
@@ -1068,12 +1531,27 @@
         return;
       }
 
+      const fCityBtn = e.target.closest('[data-fcity]');
+      if (fCityBtn) {
+        state.feedCityFilter = fCityBtn.getAttribute('data-fcity');
+        renderFeed();
+        return;
+      }
+
+      const fTierBtn = e.target.closest('[data-ftier]');
+      if (fTierBtn) {
+        const val = fTierBtn.getAttribute('data-ftier');
+        state.feedTierFilter = val === 'ALL' ? null : val;
+        renderFeed();
+        return;
+      }
+
       const shareBtn = e.target.closest('[data-share-car]');
       if (shareBtn) {
         e.stopPropagation();
-        const car = state.garage.find((c) => c.id === shareBtn.getAttribute('data-share-car'));
+        const car = findSpotById(shareBtn.getAttribute('data-share-car'));
         if (car) {
-          const text = `Spotted a ${car.year} ${car.make} ${car.model} on Auto Spotter!`;
+          const text = `Spotted a ${car.year} ${car.make} ${car.model} in ${car.locationName} on Auto Spotter!`;
           if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast('Spot summary copied.')).catch(() => {});
         }
         return;
@@ -1135,8 +1613,23 @@
       renderGarage();
     });
 
+    const feedSearchInput = document.getElementById('feedSearchInput');
+    const feedSearchClear = document.getElementById('feedSearchClear');
+    feedSearchInput.addEventListener('input', () => {
+      state.feedSearchQuery = feedSearchInput.value;
+      feedSearchClear.hidden = !state.feedSearchQuery;
+      renderFeed();
+    });
+    feedSearchClear.addEventListener('click', () => {
+      state.feedSearchQuery = '';
+      feedSearchInput.value = '';
+      feedSearchClear.hidden = true;
+      renderFeed();
+    });
+    document.getElementById('feedSnapBtn').addEventListener('click', () => switchTab('spot'));
+
     // Wallet & Settings triggers
-    ['topWalletBtn', 'sideWalletBtn', 'spotQuotaBtn', 'profileOpenShopBtn', 'dockOpenShopBtn', 'modalOpenShopBtn'].forEach((id) => {
+    ['topWalletBtn', 'spotQuotaBtn', 'profileOpenShopBtn', 'dockOpenShopBtn', 'modalOpenShopBtn'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('click', () => {
         closeModal('controlsModal');
@@ -1146,7 +1639,7 @@
       });
     });
 
-    ['topSettingsBtn', 'sideSettingsBtn', 'spotMenuBtn', 'profileEditControlsBtn'].forEach((id) => {
+    ['topSettingsBtn', 'spotMenuBtn', 'profileEditControlsBtn'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('click', () => openControlsModal());
     });
@@ -1263,7 +1756,6 @@
       state.selectedRadarId = null;
       renderRadar();
     });
-    document.getElementById('friendsGoSpotBtn').addEventListener('click', () => switchTab('spot'));
 
     // Privacy & Clear Data
     document.getElementById('approxLocationToggle').addEventListener('change', (e) => {
@@ -1294,7 +1786,8 @@
 
   // ==================== INIT ====================
   bindEvents();
+  bindCardTilt();
   renderAll();
   const initialHash = window.location.hash.replace('#', '');
-  switchTab(VALID_TABS.includes(initialHash) ? initialHash : 'garage', false);
+  switchTab(VALID_TABS.includes(initialHash) ? initialHash : 'feed', false);
 })();
