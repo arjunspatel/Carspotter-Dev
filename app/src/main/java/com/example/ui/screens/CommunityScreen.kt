@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,7 +40,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stars
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,9 +56,17 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material.icons.filled.PrivacyTip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +77,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -86,6 +97,7 @@ import com.example.model.UserProfile
 import com.example.model.UserWallet
 import com.example.ui.CarSpotterViewModel
 import com.example.ui.CommunitySection
+import com.example.util.AppLinks
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.CobaltSoft
 import com.example.ui.theme.HairlineBorder
@@ -108,24 +120,28 @@ import com.google.firebase.auth.FirebaseUser
 fun CommunityScreen(
     viewModel: CarSpotterViewModel,
     authUser: FirebaseUser,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onDeleteAccount: () -> Unit = {}
 ) {
-    val leaderboard by viewModel.leaderboard.collectAsState()
-    val leaderboardCategory by viewModel.leaderboardCategory.collectAsState()
-    val leaderboardTimeframe by viewModel.leaderboardTimeframe.collectAsState()
-    val userProfile by viewModel.userProfile.collectAsState()
-    val userWallet by viewModel.userWallet.collectAsState()
-    val searchQuery by viewModel.playerSearchQuery.collectAsState()
-    val searchResults by viewModel.searchResults.collectAsState()
-    val communitySection by viewModel.communitySection.collectAsState()
-    val isCommunityLoading by viewModel.isCommunityLoading.collectAsState()
-    val publicSpotters by viewModel.publicSpotters.collectAsState()
-    val friendIds by viewModel.friendIds.collectAsState()
-    val incomingRequests by viewModel.incomingFriendRequests.collectAsState()
-    val outgoingRequests by viewModel.outgoingFriendRequests.collectAsState()
-    val radarSightings by viewModel.radarSightings.collectAsState()
+    val leaderboard by viewModel.leaderboard.collectAsStateWithLifecycle()
+    val leaderboardCategory by viewModel.leaderboardCategory.collectAsStateWithLifecycle()
+    val leaderboardTimeframe by viewModel.leaderboardTimeframe.collectAsStateWithLifecycle()
+    val userProfile by viewModel.userProfile.collectAsStateWithLifecycle()
+    val userWallet by viewModel.userWallet.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.playerSearchQuery.collectAsStateWithLifecycle()
+    val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
+    val communitySection by viewModel.communitySection.collectAsStateWithLifecycle()
+    val isCommunityLoading by viewModel.isCommunityLoading.collectAsStateWithLifecycle()
+    val publicSpotters by viewModel.publicSpotters.collectAsStateWithLifecycle()
+    val friendIds by viewModel.friendIds.collectAsStateWithLifecycle()
+    val incomingRequests by viewModel.incomingFriendRequests.collectAsStateWithLifecycle()
+    val outgoingRequests by viewModel.outgoingFriendRequests.collectAsStateWithLifecycle()
+    val radarSightings by viewModel.radarSightings.collectAsStateWithLifecycle()
+    val approximateLocation by viewModel.approximatePublicLocation.collectAsStateWithLifecycle()
+    val isDeletingAccount by viewModel.isDeletingAccount.collectAsStateWithLifecycle()
 
     var selectedSpotterId by remember { mutableStateOf<String?>(null) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.refreshCommunity()
@@ -373,6 +389,10 @@ fun CommunityScreen(
                     userProfile = userProfile,
                     userWallet = userWallet,
                     authUser = authUser,
+                    approximateLocation = approximateLocation,
+                    isDeletingAccount = isDeletingAccount,
+                    onToggleApproximateLocation = { viewModel.setApproximatePublicLocation(it) },
+                    onRequestDeleteAccount = { showDeleteConfirm = true },
                     onOpenPassShop = { viewModel.openPassShop() },
                     onSignOut = onSignOut
                 )
@@ -503,6 +523,53 @@ fun CommunityScreen(
                 viewModel.inspectSighting(sighting)
             },
             onDismiss = { selectedSpotterId = null }
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { if (!isDeletingAccount) showDeleteConfirm = false },
+            containerColor = PureWhite,
+            title = {
+                Text(
+                    text = "Delete Account?",
+                    fontFamily = OutfitDisplayFont,
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = "This permanently deletes your CarSpotter account, garage vehicles, public Radar sightings, friend connections, and local photos. This action cannot be undone.",
+                    color = InkSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteConfirm = false
+                        onDeleteAccount()
+                    },
+                    enabled = !isDeletingAccount,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = RacingRed,
+                        contentColor = PureWhite
+                    ),
+                    modifier = Modifier.testTag("confirm_delete_account_button")
+                ) {
+                    Text("Delete Forever", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteConfirm = false },
+                    enabled = !isDeletingAccount
+                ) {
+                    Text("Cancel", color = InkSecondary)
+                }
+            }
         )
     }
 }
@@ -870,6 +937,10 @@ private fun ProfileStatusCard(
     userProfile: UserProfile,
     userWallet: UserWallet,
     authUser: FirebaseUser,
+    approximateLocation: Boolean,
+    isDeletingAccount: Boolean,
+    onToggleApproximateLocation: (Boolean) -> Unit,
+    onRequestDeleteAccount: () -> Unit,
     onOpenPassShop: () -> Unit,
     onSignOut: () -> Unit
 ) {
@@ -981,15 +1052,15 @@ private fun ProfileStatusCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = if (userWallet.isPremium) Icons.Default.WorkspacePremium else Icons.Default.Stars,
+                            imageVector = Icons.Default.Stars,
                             contentDescription = null,
-                            tint = if (userWallet.isPremium) WarmGold else CobaltAccent,
+                            tint = CobaltAccent,
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = if (userWallet.isPremium) "APEX PRO" else "FREE TIER",
-                            color = if (userWallet.isPremium) WarmGoldDark else InkPrimary,
+                            text = "FREE TIER",
+                            color = InkPrimary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.6.sp
@@ -1007,8 +1078,8 @@ private fun ProfileStatusCard(
                 Button(
                     onClick = onOpenPassShop,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (userWallet.isPremium) WarmGoldSoft else InkPrimary,
-                        contentColor = if (userWallet.isPremium) WarmGoldDark else PureWhite
+                        containerColor = InkPrimary,
+                        contentColor = PureWhite
                     ),
                     shape = RoundedCornerShape(999.dp),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
@@ -1017,7 +1088,7 @@ private fun ProfileStatusCard(
                         .testTag("profile_open_shop_button")
                 ) {
                     Text(
-                        text = "Pass & Coins",
+                        text = "Snaps & Coins",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1055,6 +1126,129 @@ private fun ProfileStatusCard(
                 color = CobaltAccent,
                 trackColor = MistSurface
             )
+
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Privacy & Account Controls
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PrivacyTip,
+                        contentDescription = null,
+                        tint = CobaltAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "Approximate Public Location",
+                            color = InkPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = "Rounds new Radar pins to ~1.1 km neighborhood",
+                            color = InkMuted,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+                Switch(
+                    checked = approximateLocation,
+                    onCheckedChange = onToggleApproximateLocation,
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = PureWhite,
+                        checkedTrackColor = CobaltAccent
+                    ),
+                    modifier = Modifier.testTag("approximate_location_switch")
+                )
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            val legalContext = LocalContext.current
+            fun openExternalLink(url: String) {
+                runCatching {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    legalContext.startActivity(intent)
+                }.onFailure {
+                    Toast.makeText(legalContext, "No browser available to open link.", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(
+                        onClick = { openExternalLink(AppLinks.PRIVACY_POLICY_URL) },
+                        modifier = Modifier.testTag("privacy_policy_link_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Description,
+                            contentDescription = null,
+                            tint = CobaltAccent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Privacy",
+                            color = CobaltAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    TextButton(
+                        onClick = { openExternalLink(AppLinks.TERMS_OF_USE_URL) },
+                        modifier = Modifier.testTag("terms_of_use_link_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Gavel,
+                            contentDescription = null,
+                            tint = CobaltAccent,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "Terms",
+                            color = CobaltAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                TextButton(
+                    onClick = onRequestDeleteAccount,
+                    enabled = !isDeletingAccount,
+                    modifier = Modifier.testTag("delete_account_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteForever,
+                        contentDescription = null,
+                        tint = RacingRed,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = if (isDeletingAccount) "Deleting Account..." else "Delete Account",
+                        color = RacingRed,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
     }
 }

@@ -2,6 +2,7 @@ package com.example.data
 
 import android.content.Context
 import android.util.Log
+import com.example.BuildConfig
 import com.example.R
 import com.example.model.CarSpot
 import com.example.model.FriendRequest
@@ -33,6 +34,10 @@ data class SnapConsumeOutcome(
     val wallet: UserWallet,
     val coinsEarned: Int
 )
+
+class DailySnapLimitReachedException(
+    message: String = "Daily snap limit reached! Unlock extra snaps with earned Spot Coins or come back tomorrow."
+) : IllegalStateException(message)
 
 private const val TAG = "FirestoreService"
 
@@ -160,7 +165,10 @@ class FirestoreCollectionService(
                 } else {
                     UserWallet(userId = userId, quotaDate = today)
                 }
-                val coinsEarned = SpotEconomyConfig.computeCoinsForSpot(rarityTier, baseWallet.isPremium)
+                if (baseWallet.dailySnapsUsed >= baseWallet.totalDailyLimit) {
+                    throw DailySnapLimitReachedException()
+                }
+                val coinsEarned = SpotEconomyConfig.computeCoinsForSpot(rarityTier)
                 val updated = baseWallet.copy(
                     coinBalance = (baseWallet.coinBalance + coinsEarned).coerceIn(0, 10_000_000),
                     dailySnapsUsed = (baseWallet.dailySnapsUsed + 1).coerceIn(0, 1000),
@@ -246,93 +254,18 @@ class FirestoreCollectionService(
         }
     }
 
-    suspend fun applyInAppPurchaseGrant(
-        userId: String,
-        productId: String,
-        purchaseToken: String? = null
-    ): Result<UserWallet> {
-        if (userId.isBlank()) return Result.failure(IllegalArgumentException("Authenticated userId required"))
-        val offer = SpotEconomyConfig.allIapOffers.firstOrNull { it.productId == productId }
-            ?: return Result.failure(IllegalArgumentException("Unknown product: $productId"))
-        val safeToken = purchaseToken?.trim()?.takeIf { it.isNotEmpty() }?.take(512)
-            ?: return Result.failure(IllegalArgumentException("Verified Google Play purchase token required"))
-        if (safeToken.startsWith("sandbox_", ignoreCase = true)) {
-            return Result.failure(IllegalArgumentException("Simulated purchase tokens are not accepted"))
-        }
-        val path = "users/$userId"
-        return try {
-            val today = SpotEconomyConfig.currentQuotaDate()
-            val ref = userWalletDoc(userId)
-            val updatedWallet = firestore.runTransaction { tx ->
-                val snap = tx.get(ref)
-                val current = if (snap.exists() && snap.getTimestamp("createdAt") != null && snap.getString("userId") == userId) {
-                    snap.toUserWalletOrDefault(userId).normalizedForDate(today)
-                } else {
-                    UserWallet(userId = userId, quotaDate = today)
-                }
-                if (current.lastPurchaseToken == safeToken) {
-                    return@runTransaction current
-                }
-                if (offer.grantsPremium && current.isPremium) {
-                    return@runTransaction current
-                }
-                val newTier = if (offer.grantsPremium) MembershipTier.PREMIUM else current.tier
-                val newPremiumSince = if (offer.grantsPremium && current.premiumSinceMs <= 0L) {
-                    System.currentTimeMillis()
-                } else {
-                    current.premiumSinceMs
-                }
-                val updated = current.copy(
-                    tier = newTier,
-                    coinBalance = (current.coinBalance + offer.coinsGranted).coerceIn(0, 10_000_000),
-                    premiumSinceMs = newPremiumSince,
-                    lastPurchaseToken = safeToken,
-                    quotaDate = today
-                )
-                if (!snap.exists() || snap.getTimestamp("createdAt") == null || snap.getString("userId") != userId) {
-                    tx.set(ref, buildWalletCreatePayload(updated))
-                } else {
-                    val updateMap = mutableMapOf<String, Any?>(
-                        "tier" to updated.tier.name,
-                        "coinBalance" to updated.coinBalance,
-                        "dailySnapsUsed" to updated.dailySnapsUsed,
-                        "bonusSnapsToday" to updated.bonusSnapsToday,
-                        "quotaDate" to today,
-                        "premiumSinceMs" to updated.premiumSinceMs,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                    if (updated.lastPurchaseToken != null) {
-                        updateMap["lastPurchaseToken"] = updated.lastPurchaseToken
-                    }
-                    tx.update(ref, updateMap)
-                }
-                updated
-            }.await()
-            Result.success(updatedWallet)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (e is FirebaseFirestoreException) {
-                handleFirestoreError(e, OperationType.WRITE, path, userId)
-            }
-            Log.e(TAG, "applyInAppPurchaseGrant failed: ${e.message}", e)
-            Result.failure(e)
-        }
-    }
-
     private fun buildWalletCreatePayload(wallet: UserWallet): Map<String, Any> {
-        return mutableMapOf<String, Any?>(
+        return mapOf(
             "userId" to wallet.userId,
-            "tier" to wallet.tier.name,
+            "tier" to MembershipTier.FREE.name,
             "coinBalance" to wallet.coinBalance.coerceIn(0, 10_000_000),
             "dailySnapsUsed" to wallet.dailySnapsUsed.coerceIn(0, 1000),
             "bonusSnapsToday" to wallet.bonusSnapsToday.coerceIn(0, 1000),
             "quotaDate" to wallet.quotaDate.ifBlank { SpotEconomyConfig.currentQuotaDate() }.take(16),
-            "premiumSinceMs" to wallet.premiumSinceMs.coerceAtLeast(0L),
-            "lastPurchaseToken" to wallet.lastPurchaseToken?.takeIf { it.isNotBlank() }?.take(512),
+            "premiumSinceMs" to 0L,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
-        ).filterValues { it != null }.mapValues { it.value!! }
+        )
     }
 
     /**
@@ -571,7 +504,8 @@ class FirestoreCollectionService(
         userId: String,
         car: CarSpot,
         displayName: String? = null,
-        avatarUrl: String? = null
+        avatarUrl: String? = null,
+        approximatePublicLocation: Boolean = true
     ) {
         require(userId.isNotBlank()) { "Authenticated userId required to save car spot" }
         val path = "users/$userId/car_spots/${car.id}"
@@ -623,9 +557,18 @@ class FirestoreCollectionService(
             val cleanName = sanitizeDisplayName(displayName)
             val cleanHandle = buildPublicHandle(cleanName, userId)
             val cleanAvatar = avatarUrl?.takeIf { it.isNotBlank() }?.take(512)
-            publishSightingInternal(userId, cleanName, cleanHandle, cleanAvatar, car)
+            publishSightingInternal(
+                userId = userId,
+                spotterName = cleanName,
+                spotterHandle = cleanHandle,
+                spotterAvatarUrl = cleanAvatar,
+                car = car,
+                approximateLocation = approximatePublicLocation
+            )
 
-            Log.d(TAG, "Saved car spot ${car.id} to $path and published public sighting")
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Saved car spot ${car.id} to $path and published public sighting")
+            }
             syncSpotterFromGarage(userId, displayName, avatarUrl)
         } catch (e: Exception) {
             if (e is FirebaseFirestoreException) {
@@ -653,12 +596,39 @@ class FirestoreCollectionService(
                 .document(spotId)
                 .delete()
                 .await()
-            runCatching {
-                val pubRef = publicSightingDoc(spotId)
-                if (pubRef.get().await().exists()) {
-                    pubRef.delete().await()
+
+            // Remove public Radar pin with one retry; surface non-NOT_FOUND errors instead of swallowing them
+            val pubRef = publicSightingDoc(spotId)
+            var lastPublicDeleteError: Exception? = null
+            for (attempt in 1..2) {
+                try {
+                    val pubSnap = pubRef.get().await()
+                    if (pubSnap.exists()) {
+                        pubRef.delete().await()
+                    }
+                    lastPublicDeleteError = null
+                    break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: FirebaseFirestoreException) {
+                    if (e.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                        lastPublicDeleteError = null
+                        break
+                    }
+                    lastPublicDeleteError = e
+                    Log.w(TAG, "Failed deleting public sighting $spotId (attempt $attempt): ${e.code} - ${e.message}")
+                } catch (e: Exception) {
+                    lastPublicDeleteError = e
+                    Log.w(TAG, "Failed deleting public sighting $spotId (attempt $attempt): ${e.message}")
                 }
             }
+            if (lastPublicDeleteError != null) {
+                if (lastPublicDeleteError is FirebaseFirestoreException) {
+                    handleFirestoreError(lastPublicDeleteError, OperationType.DELETE, "public_sightings/$spotId", userId)
+                }
+                throw lastPublicDeleteError
+            }
+
             syncSpotterFromGarage(userId, displayName, avatarUrl)
         } catch (e: Exception) {
             if (e is FirebaseFirestoreException) {
@@ -687,15 +657,6 @@ class FirestoreCollectionService(
             }
 
             val reqRef = friendRequestDoc(requestId)
-            val existing = reqRef.get().await()
-            if (existing.exists()) {
-                val status = existing.getString("status")
-                if (status == FriendRequestStatus.PENDING.rawValue) {
-                    return
-                }
-                reqRef.delete().await()
-            }
-
             val cleanSenderName = sanitizeDisplayName(senderName)
             val cleanSenderHandle = buildPublicHandle(cleanSenderName, senderId)
             val cleanReceiverName = sanitizeDisplayName(receiverName)
@@ -719,7 +680,18 @@ class FirestoreCollectionService(
                 "updatedAt" to FieldValue.serverTimestamp()
             ).filterValues { it != null }
 
-            reqRef.set(payload).await()
+            firestore.runTransaction { tx ->
+                val existing = tx.get(reqRef)
+                if (existing.exists()) {
+                    val status = existing.getString("status")
+                    if (status == FriendRequestStatus.PENDING.rawValue) {
+                        return@runTransaction
+                    }
+                    // Overwrite/recreate atomically inside the transaction
+                    tx.delete(reqRef)
+                }
+                tx.set(reqRef, payload)
+            }.await()
         } catch (e: Exception) {
             if (e is FirebaseFirestoreException) {
                 handleFirestoreError(e, OperationType.CREATE, path, senderId)
@@ -842,17 +814,89 @@ class FirestoreCollectionService(
         }
     }
 
+    /**
+     * Permanently removes all Firestore documents owned by the user:
+     * public sightings, private garage car spots, mutual friend links, sent/received friend requests,
+     * public spotter profile, and private wallet doc.
+     */
+    suspend fun deleteAllUserData(userId: String): Result<Unit> {
+        if (userId.isBlank()) return Result.failure(IllegalArgumentException("Authenticated userId required"))
+        return try {
+            // 1. Delete public sightings owned by user (query includes isPublic==true to match rules)
+            val publicSnap = firestore.collection("public_sightings")
+                .whereEqualTo("userId", userId)
+                .whereEqualTo("isPublic", true)
+                .get()
+                .await()
+            publicSnap.documents.forEach { doc -> doc.reference.delete().await() }
+
+            // 2. Delete private garage car spots (+ any matching public_sightings doc by ID)
+            val garageSnap = userGarageCollection(userId).get().await()
+            garageSnap.documents.forEach { doc ->
+                runCatching {
+                    val pubRef = publicSightingDoc(doc.id)
+                    if (pubRef.get().await().exists()) pubRef.delete().await()
+                }
+                doc.reference.delete().await()
+            }
+
+            // 3. Delete mutual friend links
+            val friendsSnap = userFriendsCollection(userId).get().await()
+            friendsSnap.documents.forEach { doc ->
+                val friendId = doc.id
+                runCatching {
+                    val reverseRef = userFriendsCollection(friendId).document(userId)
+                    if (reverseRef.get().await().exists()) reverseRef.delete().await()
+                }
+                doc.reference.delete().await()
+            }
+
+            // 4. Delete sent and received friend requests
+            val sentReqs = friendRequestsCollection().whereEqualTo("senderId", userId).get().await()
+            sentReqs.documents.forEach { it.reference.delete().await() }
+            val receivedReqs = friendRequestsCollection().whereEqualTo("receiverId", userId).get().await()
+            receivedReqs.documents.forEach { it.reference.delete().await() }
+
+            // 5. Delete public spotter profile and private wallet doc
+            runCatching {
+                val sRef = spotterDoc(userId)
+                if (sRef.get().await().exists()) sRef.delete().await()
+            }
+            runCatching {
+                val wRef = userWalletDoc(userId)
+                if (wRef.get().await().exists()) wRef.delete().await()
+            }
+
+            backfilledUsers.remove(userId)
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (e is FirebaseFirestoreException) {
+                handleFirestoreError(e, OperationType.DELETE, "users/$userId", userId)
+            }
+            Log.e(TAG, "deleteAllUserData failed for $userId: ${e.message}", e)
+            Result.failure(e)
+        }
+    }
+
     private suspend fun publishSightingInternal(
         userId: String,
         spotterName: String,
         spotterHandle: String,
         spotterAvatarUrl: String?,
-        car: CarSpot
+        car: CarSpot,
+        approximateLocation: Boolean = true
     ) {
         val docRef = publicSightingDoc(car.id)
         val existing = runCatching { docRef.get().await() }.getOrNull()
         val cleanZeroToSixty = if (car.zeroToSixtyMph.isFinite()) car.zeroToSixtyMph.coerceIn(0.0, 100.0) else 0.0
         val cleanConfidence = if (car.antiCheatConfidence.isFinite()) car.antiCheatConfidence.toDouble().coerceIn(0.0, 1.0) else 1.0
+        val rawLat = if (car.latitude.isFinite()) car.latitude.coerceIn(-90.0, 90.0) else 0.0
+        val rawLng = if (car.longitude.isFinite()) car.longitude.coerceIn(-180.0, 180.0) else 0.0
+        // Round to 2 decimal places (~1.1 km neighborhood precision) when privacy rounding is enabled
+        val publicLat = if (approximateLocation && (rawLat != 0.0 || rawLng != 0.0)) kotlin.math.round(rawLat * 100.0) / 100.0 else rawLat
+        val publicLng = if (approximateLocation && (rawLat != 0.0 || rawLng != 0.0)) kotlin.math.round(rawLng * 100.0) / 100.0 else rawLng
         val mutableFields = mutableMapOf<String, Any?>(
             "spotterName" to spotterName.take(60),
             "spotterHandle" to spotterHandle.take(60),
@@ -873,8 +917,8 @@ class FirestoreCollectionService(
             "description" to car.description.take(1500),
             "trivia" to car.trivia.take(1500),
             "locationName" to car.locationName.take(200),
-            "latitude" to (if (car.latitude.isFinite()) car.latitude.coerceIn(-90.0, 90.0) else 0.0),
-            "longitude" to (if (car.longitude.isFinite()) car.longitude.coerceIn(-180.0, 180.0) else 0.0),
+            "latitude" to publicLat,
+            "longitude" to publicLng,
             "timestamp" to car.timestamp.coerceAtLeast(0L),
             "isAuthentic" to car.isAuthentic,
             "antiCheatConfidence" to cleanConfidence,
@@ -1315,16 +1359,13 @@ private fun DocumentSnapshot.toSpotterProfileOrNull(): SpotterProfile? {
 }
 
 private fun DocumentSnapshot.toUserWalletOrDefault(expectedUserId: String): UserWallet {
-    val tierStr = getString("tier") ?: MembershipTier.FREE.name
-    val tier = MembershipTier.entries.firstOrNull { it.name == tierStr } ?: MembershipTier.FREE
     return UserWallet(
         userId = getString("userId") ?: expectedUserId,
-        tier = tier,
+        tier = MembershipTier.FREE,
         coinBalance = (getLong("coinBalance") ?: SpotEconomyConfig.INITIAL_WELCOME_COINS.toLong()).toInt().coerceAtLeast(0),
         dailySnapsUsed = (getLong("dailySnapsUsed") ?: 0L).toInt().coerceAtLeast(0),
         bonusSnapsToday = (getLong("bonusSnapsToday") ?: 0L).toInt().coerceAtLeast(0),
         quotaDate = getString("quotaDate") ?: SpotEconomyConfig.currentQuotaDate(),
-        premiumSinceMs = (getLong("premiumSinceMs") ?: 0L).coerceAtLeast(0L),
-        lastPurchaseToken = getString("lastPurchaseToken")
+        premiumSinceMs = 0L
     )
 }

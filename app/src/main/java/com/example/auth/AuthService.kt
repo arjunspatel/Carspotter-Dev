@@ -8,6 +8,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
+import com.example.BuildConfig
 import com.example.R
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -106,7 +107,9 @@ class AuthService(private val context: Context) {
             val authCredential = GoogleAuthProvider.getCredential(googleIdToken.idToken, null)
             val authResult = auth.signInWithCredential(authCredential).await()
             val user = authResult.user ?: throw IllegalStateException("Firebase user is null after sign in")
-            Log.d(TAG, "Google Sign-In successful for user: ${user.uid}")
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Google Sign-In successful for user: ${user.uid}")
+            }
             Result.success(user)
         } else {
             Result.failure(IllegalStateException("Unexpected credential type: ${credential.type}"))
@@ -126,10 +129,39 @@ class AuthService(private val context: Context) {
             }
             try {
                 auth.signOut()
-                Log.d(TAG, "User signed out successfully")
+                if (BuildConfig.DEBUG) {
+                    Log.d(TAG, "User signed out successfully")
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Error signing out: ${e.message}", e)
             }
+        }
+    }
+
+    /**
+     * Permanently deletes the currently authenticated Firebase Auth user and clears Credential Manager state.
+     * Call after removing all Firestore records and local user files.
+     */
+    suspend fun deleteCurrentUser(): Result<Unit> {
+        val user = auth.currentUser ?: return Result.failure(IllegalStateException("No signed-in user"))
+        return try {
+            withContext(NonCancellable) {
+                user.delete().await()
+                try {
+                    credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                } catch (e: Exception) {
+                    Log.w(TAG, "Failed clearing Credential Manager state after deletion: ${e.message}")
+                }
+            }
+            Result.success(Unit)
+        } catch (e: com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException) {
+            Log.w(TAG, "Account deletion requires recent sign-in", e)
+            Result.failure(
+                IllegalStateException("For security, please sign out and sign back in with Google before deleting your account.")
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Account deletion failed: ${e.message}", e)
+            Result.failure(e)
         }
     }
 }

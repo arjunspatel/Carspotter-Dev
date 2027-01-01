@@ -39,7 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,12 +88,12 @@ private data class BattleOpponent(
 fun FriendsScreen(
     viewModel: CarSpotterViewModel
 ) {
-    val addedFriends by viewModel.addedFriends.collectAsState()
-    val friendsFeed by viewModel.friendsFeed.collectAsState()
-    val incomingRequests by viewModel.incomingFriendRequests.collectAsState()
-    val outgoingRequests by viewModel.outgoingFriendRequests.collectAsState()
-    val friendsSection by viewModel.friendsSection.collectAsState()
-    val allSpots by viewModel.allSpots.collectAsState()
+    val addedFriends by viewModel.addedFriends.collectAsStateWithLifecycle()
+    val friendsFeed by viewModel.friendsFeed.collectAsStateWithLifecycle()
+    val incomingRequests by viewModel.incomingFriendRequests.collectAsStateWithLifecycle()
+    val outgoingRequests by viewModel.outgoingFriendRequests.collectAsStateWithLifecycle()
+    val friendsSection by viewModel.friendsSection.collectAsStateWithLifecycle()
+    val allSpots by viewModel.allSpots.collectAsStateWithLifecycle()
     var battleOpponent by remember { mutableStateOf<BattleOpponent?>(null) }
 
     LazyColumn(

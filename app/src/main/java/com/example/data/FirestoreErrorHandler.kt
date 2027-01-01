@@ -1,6 +1,7 @@
 package com.example.data
 
 import android.util.Log
+import com.example.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
@@ -34,19 +35,20 @@ fun handleFirestoreError(
         null
     }
 
-    val providerInfoList = currentUser?.providerData?.map { provider ->
-        JSONObject().apply {
-            put("providerId", provider.providerId)
-            put("email", provider.email)
-        }
-    } ?: emptyList()
-
     val authInfoJson = JSONObject().apply {
         put("userId", userIdOverride ?: currentUser?.uid)
-        put("email", currentUser?.email)
-        put("emailVerified", currentUser?.isEmailVerified)
-        put("tenantId", currentUser?.tenantId)
-        put("providerInfo", JSONArray(providerInfoList))
+        if (BuildConfig.DEBUG) {
+            val providerInfoList = currentUser?.providerData?.map { provider ->
+                JSONObject().apply {
+                    put("providerId", provider.providerId)
+                    put("email", provider.email)
+                }
+            } ?: emptyList()
+            put("email", currentUser?.email)
+            put("emailVerified", currentUser?.isEmailVerified)
+            put("tenantId", currentUser?.tenantId)
+            put("providerInfo", JSONArray(providerInfoList))
+        }
     }
 
     val errorInfoJson = JSONObject().apply {

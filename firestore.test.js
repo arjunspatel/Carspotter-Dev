@@ -568,7 +568,7 @@ test("User wallet: owner-only read/create/update, prevents negative coins, ghost
   await assertSucceeds(aliceWallet.set(validWalletPayload(ALICE_UID)));
   await assertSucceeds(aliceWallet.get());
 
-  // Valid partial updates: spend coins for bonus snap & upgrade to PREMIUM
+  // Valid partial update: spend free earned coins for a bonus snap
   await assertSucceeds(
     aliceWallet.update({
       coinBalance: 100,
@@ -576,11 +576,16 @@ test("User wallet: owner-only read/create/update, prevents negative coins, ghost
       updatedAt: new Date(Date.now() - 1000),
     })
   );
-  await assertSucceeds(
+
+  // Free-only release: upgrading to PREMIUM or injecting purchase tokens must be rejected
+  await assertFails(
     aliceWallet.update({
       tier: "PREMIUM",
-      coinBalance: 600,
-      premiumSinceMs: Date.now(),
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    aliceWallet.update({
       lastPurchaseToken: "play_tok_abc",
       updatedAt: new Date(Date.now() - 1000),
     })

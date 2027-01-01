@@ -1,6 +1,5 @@
 package com.example
 
-import android.app.Activity
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -43,7 +42,6 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Stars
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocationOn
@@ -66,7 +64,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -233,6 +230,20 @@ fun CarSpotterRoot() {
                     activityScope.launch {
                         authService.signOut()
                     }
+                },
+                onDeleteAccount = { onError ->
+                    viewModel.deleteAccountData(
+                        onReadyForAuthDeletion = {
+                            activityScope.launch {
+                                val res = authService.deleteCurrentUser()
+                                viewModel.finishAccountDeletionAttempt()
+                                if (res.isFailure) {
+                                    onError(res.exceptionOrNull()?.localizedMessage ?: "Failed deleting account login")
+                                }
+                            }
+                        },
+                        onError = { msg -> onError(msg) }
+                    )
                 }
             )
         }
@@ -412,24 +423,22 @@ fun AuthGateScreen(
 fun CarSpotterApp(
     viewModel: CarSpotterViewModel,
     authUser: FirebaseUser,
-    onSignOut: () -> Unit
+    onSignOut: () -> Unit,
+    onDeleteAccount: ((String) -> Unit) -> Unit = {}
 ) {
-    val currentTab by viewModel.currentTab.collectAsState()
-    val showTrophyDialog by viewModel.showTrophyRevealDialog.collectAsState()
-    val latestResult by viewModel.latestRecognitionResult.collectAsState()
-    val inspectedSighting by viewModel.inspectedSighting.collectAsState()
-    val latestCapturedBitmap by viewModel.latestCapturedBitmap.collectAsState()
-    val incomingRequests by viewModel.incomingFriendRequests.collectAsState()
-    val syncError by viewModel.syncError.collectAsState()
-    val userWallet by viewModel.userWallet.collectAsState()
-    val showPassShopSheet by viewModel.showPassShopSheet.collectAsState()
-    val storeListings by viewModel.storeListings.collectAsState()
-    val isBillingConnected by viewModel.isBillingConnected.collectAsState()
-    val isCatalogLoading by viewModel.isCatalogLoading.collectAsState()
-    val shopActionBusy by viewModel.shopActionBusy.collectAsState()
-    val shopMessage by viewModel.shopMessage.collectAsState()
-    val activity = LocalContext.current as? Activity
+    val currentTab by viewModel.currentTab.collectAsStateWithLifecycle()
+    val showTrophyDialog by viewModel.showTrophyRevealDialog.collectAsStateWithLifecycle()
+    val latestResult by viewModel.latestRecognitionResult.collectAsStateWithLifecycle()
+    val inspectedSighting by viewModel.inspectedSighting.collectAsStateWithLifecycle()
+    val latestCapturedBitmap by viewModel.latestCapturedBitmap.collectAsStateWithLifecycle()
+    val incomingRequests by viewModel.incomingFriendRequests.collectAsStateWithLifecycle()
+    val syncError by viewModel.syncError.collectAsStateWithLifecycle()
+    val userWallet by viewModel.userWallet.collectAsStateWithLifecycle()
+    val showPassShopSheet by viewModel.showPassShopSheet.collectAsStateWithLifecycle()
+    val shopActionBusy by viewModel.shopActionBusy.collectAsStateWithLifecycle()
+    val shopMessage by viewModel.shopMessage.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val appScope = rememberCoroutineScope()
 
     LaunchedEffect(syncError) {
         val msg = syncError
@@ -491,7 +500,14 @@ fun CarSpotterApp(
                 TabDestination.COMMUNITY -> CommunityScreen(
                     viewModel = viewModel,
                     authUser = authUser,
-                    onSignOut = onSignOut
+                    onSignOut = onSignOut,
+                    onDeleteAccount = {
+                        onDeleteAccount { errMsg ->
+                            appScope.launch {
+                                snackbarHostState.showSnackbar(errMsg)
+                            }
+                        }
+                    }
                 )
             }
         }
@@ -524,15 +540,9 @@ fun CarSpotterApp(
     if (showPassShopSheet) {
         PassShopSheet(
             userWallet = userWallet,
-            storeListings = storeListings,
-            isBillingConnected = isBillingConnected,
-            isCatalogLoading = isCatalogLoading,
             isBusy = shopActionBusy,
             shopMessage = shopMessage,
             onBuyBooster = { pack -> viewModel.buySnapBoosterWithCoins(pack) },
-            onBuyIap = { productId -> viewModel.startIapPurchase(activity, productId) },
-            onRetryBilling = { viewModel.retryBillingConnection() },
-            onRestorePurchases = { viewModel.restorePurchases() },
             onDismissMessage = { viewModel.clearShopMessage() },
             onDismiss = { viewModel.dismissPassShop() }
         )
@@ -774,12 +784,12 @@ fun CarSpotterTopBar(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(if (userWallet.isPremium) WarmGold else RacingRed)
+                                .background(RacingRed)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = if (userWallet.isPremium) "APEX PRO" else "GARAGE EDITION",
-                            color = if (userWallet.isPremium) WarmGoldDark else InkMuted,
+                            text = "GARAGE EDITION",
+                            color = InkMuted,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.2.sp
@@ -804,7 +814,7 @@ fun CarSpotterTopBar(
                         .testTag("topbar_wallet_pill")
                 ) {
                     Icon(
-                        imageVector = if (userWallet.isPremium) Icons.Default.WorkspacePremium else Icons.Default.Stars,
+                        imageVector = Icons.Default.Stars,
                         contentDescription = "Spot Coins and Daily Snaps",
                         tint = WarmGold,
                         modifier = Modifier.size(15.dp)

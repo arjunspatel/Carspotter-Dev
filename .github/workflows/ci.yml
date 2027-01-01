@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Secret, Rules & Free-Build Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify sensitive files are not tracked
+        run: |
+          set -euo pipefail
+          FORBIDDEN=$(git ls-files | grep -E '(^|/)(google-services\.json|\.env|debug\.keystore\.base64)$|\.(jks|keystore)$' | grep -vE '(^|/)debug\.keystore$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "::error::Forbidden secret or keystore files are tracked in git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          echo "No forbidden secret or keystore files are tracked."
+
+      - name: Scan source and website files for common secret patterns
+        run: |
+          set -euo pipefail
+          MATCHES=$(grep -rnIE 'AIza[0-9A-Za-z\-_]{35}|ghp_[0-9A-Za-z]{36}|sk-[0-9A-Za-z]{20,}|xoxb-[0-9A-Za-z\-]+' \
+            app/src/ website/ .github/ build.gradle.kts app/build.gradle.kts settings.gradle.kts 2>/dev/null || true)
+          if [ -n "$MATCHES" ]; then
+            echo "::error::Potential hardcoded API key or token detected!"
+            exit 1
+          fi
+          echo "No common secret patterns detected."
+
+      - name: Verify Firestore rules contain no permissive wildcards
+        run: |
+          set -euo pipefail
+          if grep -nE 'allow[[:space:]]+(read|write|read,[[:space:]]*write)[[:space:]]*:[[:space:]]*if[[:space:]]+true' firestore.rules; then
+            echo "::error::Permissive 'if true' rule found in firestore.rules!"
+            exit 1
+          fi
+          echo "Firestore rules check passed (no unconditional 'if true' rules)."
+
+      - name: Verify Google Play Billing stays removed
+        run: |
+          set -euo pipefail
+          if grep -rnE 'com\.android\.billingclient|com\.android\.vending\.BILLING' app/src/ app/build.gradle.kts gradle/libs.versions.toml; then
+            echo "::error::Google Play Billing dependency or permission detected in free-only release!"
+            exit 1
+          fi
+          echo "Free-only check passed (no billing SDK or permission)."
+
+  website:
+    name: Companion Website Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required static site files exist
+        run: |
+          set -euo pipefail
+          for f in netlify.toml website/index.html website/privacy.html website/terms.html website/styles.css; do
+            test -s "$f" || { echo "::error::Missing or empty $f"; exit 1; }
+          done
+          echo "All required Netlify companion site files are present."
+
+  android:
+    name: Compile Debug Kotlin & Unit Tests
+    needs: hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Check for Firebase config secret
+        id: firebase_cfg
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GOOGLE_SERVICES_JSON secret is not set. Add it in GitHub repository Secrets to enable Android Gradle compilation and unit tests on CI."
+          fi
+
+      - name: Compile Debug Kotlin
+        if: steps.firebase_cfg.outputs.configured == 'true'
+        run: ./gradlew :app:compileDebugKotlin --no-daemon
+
+      - name: Run Unit Tests
+        if: steps.firebase_cfg.outputs.configured == 'true'
+        run: ./gradlew :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" --tests "com.example.ai.CarRecognitionEngineTest" --no-daemon
+
+      - name: Clean up temporary Firebase config
+        if: always() && steps.firebase_cfg.outputs.configured == 'true'
+        run: rm -f app/google-services.json

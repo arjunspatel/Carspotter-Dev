@@ -76,10 +76,10 @@ class ExampleUnitTest {
         assertEquals(0, rolledOver.bonusSnapsToday)
         assertEquals(5, rolledOver.remainingSnapsToday)
 
-        assertEquals(10, SpotEconomyConfig.computeCoinsForSpot(RarityTier.COMMON, isPremium = false))
-        assertEquals(15, SpotEconomyConfig.computeCoinsForSpot(RarityTier.COMMON, isPremium = true))
-        assertEquals(60, SpotEconomyConfig.computeCoinsForSpot(RarityTier.EXOTIC, isPremium = false))
-        assertEquals(90, SpotEconomyConfig.computeCoinsForSpot(RarityTier.EXOTIC, isPremium = true))
-        assertEquals(150, SpotEconomyConfig.computeCoinsForSpot(RarityTier.LEGENDARY, isPremium = true))
+        assertEquals(10, SpotEconomyConfig.computeCoinsForSpot(RarityTier.COMMON))
+        assertEquals(20, SpotEconomyConfig.computeCoinsForSpot(RarityTier.UNCOMMON))
+        assertEquals(35, SpotEconomyConfig.computeCoinsForSpot(RarityTier.RARE))
+        assertEquals(60, SpotEconomyConfig.computeCoinsForSpot(RarityTier.EXOTIC))
+        assertEquals(100, SpotEconomyConfig.computeCoinsForSpot(RarityTier.LEGENDARY))
     }
 }

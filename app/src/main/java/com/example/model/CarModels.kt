@@ -185,8 +185,7 @@ enum class MembershipTier(
     val dailySnapLimit: Int,
     val coinMultiplier: Double
 ) {
-    FREE("Free Tier", 5, 1.0),
-    PREMIUM("Apex Pro", 25, 1.5)
+    FREE("Free Tier", 5, 1.0)
 }
 
 data class UserWallet(
@@ -196,10 +195,8 @@ data class UserWallet(
     val dailySnapsUsed: Int = 0,
     val bonusSnapsToday: Int = 0,
     val quotaDate: String = "",
-    val premiumSinceMs: Long = 0L,
-    val lastPurchaseToken: String? = null
+    val premiumSinceMs: Long = 0L
 ) {
-    val isPremium: Boolean get() = tier == MembershipTier.PREMIUM
     val baseDailyLimit: Int get() = tier.dailySnapLimit
     val totalDailyLimit: Int get() = baseDailyLimit + bonusSnapsToday
     val remainingSnapsToday: Int get() = (totalDailyLimit - dailySnapsUsed).coerceAtLeast(0)
@@ -226,26 +223,9 @@ data class SnapBoosterPack(
     val badge: String? = null
 )
 
-data class IapOffer(
-    val productId: String,
-    val title: String,
-    val subtitle: String,
-    val fallbackPrice: String,
-    val coinsGranted: Int,
-    val grantsPremium: Boolean,
-    val badge: String? = null
-)
-
 object SpotEconomyConfig {
     const val INITIAL_WELCOME_COINS = 150
     const val FREE_DAILY_SNAPS = 5
-    const val PREMIUM_DAILY_SNAPS = 25
-    const val APEX_PRO_BONUS_COINS = 500
-
-    const val PRODUCT_APEX_PRO = "apex_pro_pass"
-    const val PRODUCT_COINS_300 = "coins_300"
-    const val PRODUCT_COINS_750 = "coins_750"
-    const val PRODUCT_COINS_2000 = "coins_2000"
 
     val snapBoosterPacks = listOf(
         SnapBoosterPack(
@@ -273,47 +253,6 @@ object SpotEconomyConfig {
         )
     )
 
-    val apexProOffer = IapOffer(
-        productId = PRODUCT_APEX_PRO,
-        title = "Apex Pro Pass",
-        subtitle = "25 daily snaps, 1.5x coins per spot & +500 bonus coins",
-        fallbackPrice = "$4.99",
-        coinsGranted = APEX_PRO_BONUS_COINS,
-        grantsPremium = true,
-        badge = "PREMIUM"
-    )
-
-    val coinPackOffers = listOf(
-        IapOffer(
-            productId = PRODUCT_COINS_300,
-            title = "300 Spot Coins",
-            subtitle = "Unlocks up to 6 extra daily spots",
-            fallbackPrice = "$0.99",
-            coinsGranted = 300,
-            grantsPremium = false
-        ),
-        IapOffer(
-            productId = PRODUCT_COINS_750,
-            title = "750 Spot Coins",
-            subtitle = "Best for weekend rallies (+25% bonus)",
-            fallbackPrice = "$2.99",
-            coinsGranted = 750,
-            grantsPremium = false,
-            badge = "POPULAR"
-        ),
-        IapOffer(
-            productId = PRODUCT_COINS_2000,
-            title = "2,000 Spot Coins",
-            subtitle = "Pro collector vault (+40% bonus)",
-            fallbackPrice = "$6.99",
-            coinsGranted = 2000,
-            grantsPremium = false,
-            badge = "BEST VALUE"
-        )
-    )
-
-    val allIapOffers: List<IapOffer> = listOf(apexProOffer) + coinPackOffers
-
     fun currentQuotaDate(nowMillis: Long = System.currentTimeMillis()): String {
         val cal = java.util.Calendar.getInstance().apply { timeInMillis = nowMillis }
         val year = cal.get(java.util.Calendar.YEAR)
@@ -322,15 +261,14 @@ object SpotEconomyConfig {
         return String.format(java.util.Locale.US, "%04d-%02d-%02d", year, month, day)
     }
 
-    fun computeCoinsForSpot(rarityTier: RarityTier, isPremium: Boolean): Int {
-        val base = when (rarityTier) {
+    fun computeCoinsForSpot(rarityTier: RarityTier): Int {
+        return when (rarityTier) {
             RarityTier.COMMON -> 10
             RarityTier.UNCOMMON -> 20
             RarityTier.RARE -> 35
             RarityTier.EXOTIC -> 60
             RarityTier.LEGENDARY -> 100
         }
-        return if (isPremium) kotlin.math.round(base * MembershipTier.PREMIUM.coinMultiplier).toInt() else base
     }
 }
 

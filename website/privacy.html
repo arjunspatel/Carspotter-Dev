@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — CarSpotter</title>
+  <meta name="description" content="Plain-language Privacy Policy for the CarSpotter Android portfolio app.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="CarSpotter Home">
+        <span class="brand-mark" aria-hidden="true">CS</span>
+        <span>CarSpotter<span class="brand-dot" aria-hidden="true"></span></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="index.html">Home</a>
+        <a href="privacy.html" aria-current="page">Privacy Policy</a>
+        <a href="terms.html">Terms</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="legal-header">
+      <div class="container">
+        <h1>Privacy Policy</h1>
+        <p>Last updated: December 2026 &bull; CarSpotter (Free Portfolio Edition)</p>
+      </div>
+    </section>
+
+    <article class="container prose">
+      <p>
+        CarSpotter is an independent, free Android portfolio app with no ads and no data brokers. All features run on daily free scans and earned in-app Spot Coins. This page explains in plain language what data the app collects, why it is needed, and how you can delete it at any time.
+      </p>
+
+      <h2>1. Account &amp; Authentication (Google Sign-In / Firebase Auth)</h2>
+      <p>
+        To save your garage and use social features, you sign in with Google via Android Credential Manager and Firebase Authentication. We receive your Firebase user ID, display name, and optional profile photo URL from Google. We do not collect passwords, and release builds do not log email addresses or user IDs to device logs.
+      </p>
+
+      <h2>2. Camera &amp; On-Device Photo Storage</h2>
+      <ul>
+        <li>CarSpotter uses the Android camera only when you open the Spot tab and capture a vehicle photo.</li>
+        <li>Full captured photos are stored locally inside the app's private storage directory (<code>filesDir</code>) on your device and are <strong>not</strong> uploaded to cloud photo storage.</li>
+        <li>Photos rejected by validation or deleted from your garage are automatically removed from your device storage.</li>
+      </ul>
+
+      <h2>3. AI Image Analysis (Gemini via Firebase AI Logic)</h2>
+      <p>
+        When you capture a vehicle, a resized, compressed JPEG copy of that image is sent securely through Firebase AI Logic to Google's Gemini AI service solely to identify the vehicle, perform basic photo validity checks, and return AI-estimated specifications and trivia. Please avoid capturing faces, license plates, or private property you do not wish to analyze.
+      </p>
+
+      <h2>4. Location &amp; Approximate Public Sightings</h2>
+      <ul>
+        <li>GPS location is optional. If granted, CarSpotter attaches coordinates to your saved garage entry so it can appear on the Radar map.</li>
+        <li><strong>Approximate Public Location is ON by default.</strong> When enabled, coordinates published to the shared <code>public_sightings</code> Radar collection are rounded to 2 decimal places (roughly 1.1 km neighborhood precision).</li>
+        <li>You can toggle Approximate Public Location in the Community profile card, or disable location permission completely in Android Settings (spots will still save to your private garage without a Radar pin).</li>
+      </ul>
+
+      <h2>5. Cloud Database &amp; Security (Firestore &amp; App Check)</h2>
+      <ul>
+        <li><strong>Private data:</strong> Your car garage metadata (make, model, year, estimated specs, timestamp, coordinates) and daily snap/coin wallet are stored under your own authenticated user document in Cloud Firestore and are readable/writable only by you.</li>
+        <li><strong>Public profile &amp; sightings:</strong> Your Spotter display name, handle, avatar URL, aggregate stats, friend relationships, and public Radar sightings (rounded by default) are visible to other signed-in users.</li>
+        <li><strong>Abuse prevention:</strong> Firebase App Check verifies that requests originate from the genuine CarSpotter app rather than automated scripts.</li>
+      </ul>
+
+      <h2>6. Map Tiles</h2>
+      <p>
+        The Radar map loads basemap tiles directly from Esri ArcGIS (with OpenStreetMap fallback). Standard network metadata (such as your IP address and map viewport area) is processed by those tile providers when loading the map.
+      </p>
+
+      <h2>7. Deleting Your Account &amp; Data</h2>
+      <div class="callout">
+        <strong>Instant In-App Deletion:</strong> Open <strong>Community &rarr; Profile</strong> and tap <strong>Delete Account</strong>. After confirming, CarSpotter removes your Firestore garage, wallet, public profile, public Radar sightings, friend requests/links, local captured photos, and your Firebase Authentication user account.
+      </div>
+      <p>
+        For security, Firebase may ask you to sign out and sign back in with Google if your session is old before completing account deletion.
+      </p>
+
+      <h2>8. Children's Privacy</h2>
+      <p>
+        CarSpotter is not directed to children under 13 and does not knowingly collect personal information from children.
+      </p>
+
+      <h2>9. Changes &amp; Contact</h2>
+      <p>
+        If this policy changes, the updated version will be posted at this URL. For privacy questions or manual deletion inquiries, contact: <strong>[your-support-email]</strong>.
+      </p>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>CarSpotter &bull; Privacy Policy</span>
+      <nav class="footer-links" aria-label="Footer Links">
+        <a href="index.html">Home</a>
+        <a href="terms.html">Terms of Use</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

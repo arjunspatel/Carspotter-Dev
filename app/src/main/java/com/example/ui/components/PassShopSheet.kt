@@ -23,24 +23,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MonetizationOn
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Stars
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -51,7 +45,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.billing.StoreListing
 import com.example.model.SnapBoosterPack
 import com.example.model.SpotEconomyConfig
 import com.example.model.UserWallet
@@ -74,20 +67,13 @@ import com.example.ui.theme.WarmGoldSoft
 @Composable
 fun PassShopSheet(
     userWallet: UserWallet,
-    storeListings: Map<String, StoreListing>,
-    isBillingConnected: Boolean,
-    isCatalogLoading: Boolean,
     isBusy: Boolean,
     shopMessage: String?,
     onBuyBooster: (SnapBoosterPack) -> Unit,
-    onBuyIap: (String) -> Unit,
-    onRetryBilling: () -> Unit,
-    onRestorePurchases: () -> Unit,
     onDismissMessage: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val playStoreCatalogReady = isBillingConnected && storeListings.values.any { it.isPlayStoreReady }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -113,7 +99,7 @@ fun PassShopSheet(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "PASSES & SPOT COINS",
+                        text = "FREE PORTFOLIO EDITION",
                         color = CobaltAccent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
@@ -121,7 +107,7 @@ fun PassShopSheet(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Spotter Pass & Shop.",
+                        text = "Daily Snaps & Coins.",
                         fontFamily = OutfitDisplayFont,
                         color = InkPrimary,
                         fontSize = 24.sp,
@@ -141,7 +127,7 @@ fun PassShopSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Close Pass & Shop",
+                        contentDescription = "Close Daily Snaps and Coins",
                         tint = InkPrimary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -214,29 +200,21 @@ fun PassShopSheet(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(999.dp))
-                                .background(if (userWallet.isPremium) WarmGoldSoft else PureWhite)
-                                .border(
-                                    1.dp,
-                                    if (userWallet.isPremium) WarmGold.copy(alpha = 0.45f) else HairlineBorder,
-                                    RoundedCornerShape(999.dp)
-                                )
+                                .background(PureWhite)
+                                .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = if (userWallet.isPremium) Icons.Default.WorkspacePremium else Icons.Default.CameraAlt,
+                                    imageVector = Icons.Default.CameraAlt,
                                     contentDescription = null,
-                                    tint = if (userWallet.isPremium) WarmGold else CobaltAccent,
+                                    tint = CobaltAccent,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = if (userWallet.isPremium) {
-                                        "APEX PRO • 25/DAY"
-                                    } else {
-                                        "FREE TIER • 5/DAY"
-                                    },
-                                    color = if (userWallet.isPremium) WarmGoldDark else InkPrimary,
+                                    text = "FREE TIER • ${userWallet.baseDailyLimit}/DAY",
+                                    color = InkPrimary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.7.sp
@@ -308,11 +286,7 @@ fun PassShopSheet(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = if (userWallet.isPremium) {
-                            "Pro perks active: 25 daily snaps, 1.5x Spot Coins per verified car, and midnight refills."
-                        } else {
-                            "Every verified car spot awards Spot Coins (10–100 based on rarity). Failed captures never use a snap."
-                        },
+                        text = "Every identified car spot awards free Spot Coins (10–100 based on rarity). Failed captures never use a snap.",
                         color = InkSecondary,
                         fontSize = 11.sp,
                         lineHeight = 16.sp
@@ -322,9 +296,9 @@ fun PassShopSheet(
 
             Spacer(modifier = Modifier.height(18.dp))
 
-            // Section 1: Spend Spot Coins for Extra Daily Snaps
+            // Spend Earned Free Spot Coins for Extra Daily Snaps
             Text(
-                text = "EXTRA DAILY SNAPS (SPOT COINS)",
+                text = "EXTRA DAILY SNAPS (EARNED COINS)",
                 color = InkMuted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
@@ -417,328 +391,52 @@ fun PassShopSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-            // Section 2: Apex Pro Membership Pass (Google Play In-App Purchase)
-            val apexOffer = SpotEconomyConfig.apexProOffer
-            val apexListing = storeListings[apexOffer.productId]
-            val apexLive = isBillingConnected && apexListing?.isPlayStoreReady == true
-            val apexPriceLabel = if (apexLive) apexListing.formattedPrice else apexOffer.fallbackPrice
-
+            // Free Portfolio Release Notice
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = WarmGoldSoft),
-                border = BorderStroke(1.2.dp, WarmGold.copy(alpha = 0.45f))
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("free_edition_info_card"),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = CobaltSoft),
+                border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.25f))
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .clip(CircleShape)
-                                    .background(PureWhite)
-                                    .border(1.dp, WarmGold.copy(alpha = 0.45f), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.WorkspacePremium,
-                                    contentDescription = null,
-                                    tint = WarmGold,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = "PREMIUM MEMBERSHIP",
-                                    color = WarmGoldDark,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.sp
-                                )
-                                Text(
-                                    text = apexOffer.title,
-                                    fontFamily = OutfitDisplayFont,
-                                    color = InkPrimary,
-                                    fontSize = 19.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(PureWhite)
-                                .border(1.dp, WarmGold.copy(alpha = 0.4f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
-                        ) {
-                            Text(
-                                text = if (userWallet.isPremium) "ACTIVE" else "5X DAILY SNAPS",
-                                color = WarmGoldDark,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text(
-                        text = "• 25 car snaps every day (up from 5)\n• 1.5x Spot Coins on every verified vehicle\n• +500 instant Spot Coins bonus",
-                        color = InkPrimary,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Button(
-                        onClick = { onBuyIap(apexOffer.productId) },
-                        enabled = !userWallet.isPremium && !isBusy && apexLive,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = InkPrimary,
-                            contentColor = PureWhite,
-                            disabledContainerColor = PureWhite,
-                            disabledContentColor = if (userWallet.isPremium) WarmGoldDark else InkMuted
-                        ),
-                        shape = RoundedCornerShape(999.dp),
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("buy_iap_${apexOffer.productId}")
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .background(PureWhite)
+                            .border(1.dp, CobaltAccent.copy(alpha = 0.25f), CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
-                        if (isBusy || isCatalogLoading) {
-                            CircularProgressIndicator(
-                                color = if (apexLive) PureWhite else InkMuted,
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else if (userWallet.isPremium) {
-                            Icon(
-                                imageVector = Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = WarmGoldDark,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Apex Pro Pass Active", fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        } else if (apexLive) {
-                            Text(
-                                text = "Upgrade to Apex Pro • $apexPriceLabel",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        } else {
-                            Text(
-                                text = "Play Store Setup Pending • $apexPriceLabel",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 12.sp
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Shield,
+                            contentDescription = null,
+                            tint = CobaltAccent,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Section 3: Coin Vault Google Play In-App Purchases
-            Text(
-                text = "SPOT COIN PACKS (GOOGLE PLAY)",
-                color = InkMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.1.sp
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SpotEconomyConfig.coinPackOffers.forEach { offer ->
-                    val listing = storeListings[offer.productId]
-                    val isLive = isBillingConnected && listing?.isPlayStoreReady == true
-                    val priceLabel = if (isLive) listing.formattedPrice else offer.fallbackPrice
-
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = PureWhite),
-                        border = BorderStroke(1.dp, HairlineBorder)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(38.dp)
-                                        .clip(CircleShape)
-                                        .background(WarmGoldSoft),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.MonetizationOn,
-                                        contentDescription = null,
-                                        tint = WarmGold,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = offer.title,
-                                            fontFamily = OutfitDisplayFont,
-                                            color = InkPrimary,
-                                            fontSize = 15.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                        if (!offer.badge.isNullOrBlank()) {
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Box(
-                                                modifier = Modifier
-                                                    .clip(RoundedCornerShape(999.dp))
-                                                    .background(WarmGoldSoft)
-                                                    .padding(horizontal = 7.dp, vertical = 2.dp)
-                                            ) {
-                                                Text(
-                                                    text = offer.badge,
-                                                    color = WarmGoldDark,
-                                                    fontSize = 9.sp,
-                                                    fontWeight = FontWeight.Bold
-                                                )
-                                            }
-                                        }
-                                    }
-                                    Spacer(modifier = Modifier.height(2.dp))
-                                    Text(
-                                        text = offer.subtitle,
-                                        color = InkSecondary,
-                                        fontSize = 11.sp
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.width(10.dp))
-
-                            OutlinedButton(
-                                onClick = { onBuyIap(offer.productId) },
-                                enabled = !isBusy && isLive,
-                                shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(
-                                    1.dp,
-                                    if (isLive) CobaltAccent else HairlineBorder
-                                ),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("buy_iap_${offer.productId}")
-                            ) {
-                                Text(
-                                    text = if (isLive) priceLabel else "Pending",
-                                    color = if (isLive) CobaltAccent else InkMuted,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Real Google Play Billing Status & Restore Controls
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-                border = BorderStroke(1.dp, HairlineBorder)
-            ) {
-                Column(modifier = Modifier.padding(14.dp)) {
-                    Text(
-                        text = when {
-                            isCatalogLoading -> "Connecting to Google Play Store..."
-                            playStoreCatalogReady ->
-                                "Google Play Billing is live. All purchases are processed securely through Google Play and synced to your account."
-                            isBillingConnected ->
-                                "Connected to Google Play, but these in-app products are not yet published in Play Console. Activate the product IDs in Play Console to accept real payments."
-                            else ->
-                                "Google Play Store is not connected on this device. Check your Google Play sign-in and network, then tap Retry."
-                        },
-                        color = InkSecondary,
-                        fontSize = 11.sp,
-                        lineHeight = 16.sp
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onRestorePurchases,
-                            enabled = !isBusy && !isCatalogLoading,
-                            shape = RoundedCornerShape(999.dp),
-                            border = BorderStroke(1.dp, HairlineBorder),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("restore_purchases_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Restore,
-                                contentDescription = null,
-                                tint = InkPrimary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Restore Purchases",
-                                color = InkPrimary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-
-                        if (!playStoreCatalogReady) {
-                            OutlinedButton(
-                                onClick = onRetryBilling,
-                                enabled = !isCatalogLoading,
-                                shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(1.dp, CobaltAccent),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
-                                modifier = Modifier
-                                    .heightIn(min = 48.dp)
-                                    .testTag("retry_billing_button")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = null,
-                                    tint = CobaltAccent,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Retry",
-                                    color = CobaltAccent,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = "100% Free — Spot Coins Only",
+                            fontFamily = OutfitDisplayFont,
+                            color = InkPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "CarSpotter is completely free to use with no ads or paid tiers. Daily scans refill automatically at midnight, and Spot Coins are earned solely by spotting cars.",
+                            color = InkSecondary,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp
+                        )
                     }
                 }
             }

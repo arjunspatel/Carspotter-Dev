@@ -45,7 +45,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -89,12 +89,12 @@ fun CollectionScreen(
     viewModel: CarSpotterViewModel
 ) {
     val context = LocalContext.current
-    val allSpots by viewModel.allSpots.collectAsState()
-    val filteredSpots by viewModel.filteredSpots.collectAsState()
-    val searchQuery by viewModel.searchQuery.collectAsState()
-    val selectedBrand by viewModel.selectedBrandFilter.collectAsState()
-    val selectedTier by viewModel.selectedTierFilter.collectAsState()
-    val selectedSort by viewModel.selectedSortOrder.collectAsState()
+    val allSpots by viewModel.allSpots.collectAsStateWithLifecycle()
+    val filteredSpots by viewModel.filteredSpots.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val selectedBrand by viewModel.selectedBrandFilter.collectAsStateWithLifecycle()
+    val selectedTier by viewModel.selectedTierFilter.collectAsStateWithLifecycle()
+    val selectedSort by viewModel.selectedSortOrder.collectAsStateWithLifecycle()
 
     var showSortMenu by remember { mutableStateOf(false) }
 

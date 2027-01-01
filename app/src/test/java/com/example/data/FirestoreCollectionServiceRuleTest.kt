@@ -385,7 +385,7 @@ class FirestoreCollectionServiceRuleTest : FirestoreEmulatorTestBase() {
     }
 
     @Test
-    fun wallet_quotaCoinsBoosterAndPremiumPass_enforcesRulesAndIsolation() = runBlocking {
+    fun wallet_quotaCoinsBoosterAndIsolation_enforcesRulesAndIsolation() = runBlocking {
         val aliceUid = signInTestUser(ALICE_EMAIL)
         val service = FirestoreCollectionService(firestore)
 
@@ -407,7 +407,7 @@ class FirestoreCollectionServiceRuleTest : FirestoreEmulatorTestBase() {
         assertEquals(1, outcome.wallet.dailySnapsUsed)
         assertEquals(SpotEconomyConfig.FREE_DAILY_SNAPS - 1, outcome.wallet.remainingSnapsToday)
 
-        // Buy +1 Spot Today booster (50 coins)
+        // Redeem +1 Spot Today booster using free earned Spot Coins (50 coins)
         val pack = SpotEconomyConfig.snapBoosterPacks.first()
         val boosterResult = withTimeout(DEFAULT_TIMEOUT_MS) {
             service.purchaseSnapBoosterWithCoins(aliceUid, pack)
@@ -417,38 +417,11 @@ class FirestoreCollectionServiceRuleTest : FirestoreEmulatorTestBase() {
         assertEquals(SpotEconomyConfig.INITIAL_WELCOME_COINS + 60 - pack.coinCost, afterBooster.coinBalance)
         assertEquals(pack.extraSnaps, afterBooster.bonusSnapsToday)
 
-        // Reject blank and simulated sandbox tokens so only real Play Billing tokens are accepted
-        val blankRejected = withTimeout(DEFAULT_TIMEOUT_MS) {
-            service.applyInAppPurchaseGrant(aliceUid, SpotEconomyConfig.PRODUCT_APEX_PRO, "   ")
-        }
-        assertTrue(blankRejected.isFailure)
-        val sandboxRejected = withTimeout(DEFAULT_TIMEOUT_MS) {
-            service.applyInAppPurchaseGrant(aliceUid, SpotEconomyConfig.PRODUCT_COINS_300, "sandbox_123456")
-        }
-        assertTrue(sandboxRejected.isFailure)
-
-        // Upgrade to Apex Pro IAP (+500 bonus coins, 25 daily limit, 1.5x coin multiplier)
-        val proResult = withTimeout(DEFAULT_TIMEOUT_MS) {
-            service.applyInAppPurchaseGrant(aliceUid, SpotEconomyConfig.PRODUCT_APEX_PRO, "tok_pro_1")
-        }
-        assertTrue(proResult.isSuccess)
-        val proWallet = proResult.getOrThrow()
-        assertEquals(MembershipTier.PREMIUM, proWallet.tier)
-        val expectedAfterPro = SpotEconomyConfig.INITIAL_WELCOME_COINS + 60 - pack.coinCost + SpotEconomyConfig.APEX_PRO_BONUS_COINS
-        assertEquals(expectedAfterPro, proWallet.coinBalance)
-
-        // Replaying the same real Play token must be idempotent (no double grant)
-        val replayResult = withTimeout(DEFAULT_TIMEOUT_MS) {
-            service.applyInAppPurchaseGrant(aliceUid, SpotEconomyConfig.PRODUCT_APEX_PRO, "tok_pro_1")
-        }
-        assertTrue(replayResult.isSuccess)
-        assertEquals(expectedAfterPro, replayResult.getOrThrow().coinBalance)
-
-        // Spot a LEGENDARY car on Apex Pro -> awards 150 coins
-        val proSpotOutcome = withTimeout(DEFAULT_TIMEOUT_MS) {
+        // Spot a LEGENDARY car -> awards 100 free Spot Coins
+        val legendaryOutcome = withTimeout(DEFAULT_TIMEOUT_MS) {
             service.consumeSnapAndAwardCoins(aliceUid, RarityTier.LEGENDARY).getOrThrow()
         }
-        assertEquals(150, proSpotOutcome.coinsEarned)
+        assertEquals(100, legendaryOutcome.coinsEarned)
 
         // Cross-user read on Alice's wallet must be denied
         signInTestUser(BOB_EMAIL)

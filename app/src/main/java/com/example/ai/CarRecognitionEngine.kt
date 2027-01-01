@@ -9,6 +9,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.util.Log
+import com.example.BuildConfig
 import com.example.model.AntiCheatResult
 import com.example.model.CarSpot
 import com.example.model.RarityTier
@@ -52,7 +53,8 @@ data class RecognitionResult(
     val isSuccess: Boolean,
     val status: RecognitionStatus = if (isSuccess) RecognitionStatus.SUCCESS else RecognitionStatus.REJECTED_CHEAT,
     val errorMessage: String? = null,
-    val coinsAwarded: Int = 0
+    val coinsAwarded: Int = 0,
+    val saveWarningMessage: String? = null
 )
 
 class CarRecognitionEngine(private val context: Context) {
@@ -185,7 +187,9 @@ class CarRecognitionEngine(private val context: Context) {
             val baos = ByteArrayOutputStream()
             scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 75, baos)
             val jpegBytes = baos.toByteArray()
-            Log.d(TAG, "Prepared JPEG payload: ${scaledBitmap.width}x${scaledBitmap.height}, ${jpegBytes.size} bytes")
+            if (BuildConfig.DEBUG) {
+                Log.d(TAG, "Prepared JPEG payload: ${scaledBitmap.width}x${scaledBitmap.height}, ${jpegBytes.size} bytes")
+            }
             PreparedFrame.Ready(jpegBytes)
         }
 
@@ -335,7 +339,7 @@ class CarRecognitionEngine(private val context: Context) {
                 // Authentic sighting verified by Gemini AI
                 val make = json.optCleanString("make", "Identified Car")
                 val model = json.optCleanString("model", "Vehicle")
-                val year = json.optCleanInt("year", 2024).coerceIn(1920, 2027)
+                val year = json.optCleanInt("year", 2024).coerceIn(1885, 2100)
                 val trim = json.optCleanString("trim", "Standard")
                 val tierStr = json.optCleanString("rarityTier", "RARE").uppercase()
                 val tier = try {
@@ -367,16 +371,16 @@ class CarRecognitionEngine(private val context: Context) {
                     estimatedPriceUsd = price,
                     engineType = engineType,
                     drivetrain = drivetrain,
-                    description = "An authentic spotted $year $make $model ($trim) captured in the wild.",
+                    description = "Spotted $year $make $model ($trim). Specs and pricing are AI-estimated.",
                     trivia = trivia,
                     photoUri = photoUri,
-                    locationName = "Local Sighting",
-                    latitude = 34.0522,
-                    longitude = -118.2437,
+                    locationName = "Pending GPS",
+                    latitude = 0.0,
+                    longitude = 0.0,
                     timestamp = System.currentTimeMillis(),
                     isAuthentic = true,
                     antiCheatConfidence = 0.99f,
-                    antiCheatDetails = details.ifBlank { "Verified authentic physical $make $model sighting by Gemini AI." },
+                    antiCheatDetails = details.ifBlank { "AI-screened physical $make $model sighting. Performance specs are AI-estimated." },
                     isFirstDiscovery = true
                 )
 
@@ -385,9 +389,9 @@ class CarRecognitionEngine(private val context: Context) {
                     antiCheatResult = AntiCheatResult(
                         isAuthentic = true,
                         confidence = 0.99f,
-                        verdict = verdict.ifBlank { "VERIFIED SIGHTING: $make $model" },
-                        details = "Gemini AI confirmed authentic physical $make $model ($hp HP, $speed MPH).",
-                        detectionFlags = listOf("Gemini AI Authenticity Pass", "Physical Reality Match")
+                        verdict = verdict.ifBlank { "AI-IDENTIFIED: $make $model" },
+                        details = "Gemini AI identified a $make $model (est. $hp HP, est. $speed MPH). Specs are AI-estimated.",
+                        detectionFlags = listOf("Gemini AI Photo Screen", "AI-Estimated Specs")
                     ),
                     isSuccess = true,
                     status = RecognitionStatus.SUCCESS
@@ -534,7 +538,9 @@ class CarRecognitionEngine(private val context: Context) {
         }
         val avgGradient = if (count > 0) gradientSum / count else 0.0
 
-        Log.d(TAG, "Computer vision surface check: mean=$mean, stdDev=$stdDev, avgGradient=$avgGradient")
+        if (BuildConfig.DEBUG) {
+            Log.d(TAG, "Computer vision surface check: mean=$mean, stdDev=$stdDev, avgGradient=$avgGradient")
+        }
 
         if (stdDev < 10.0 || avgGradient < 3.5) {
             val surfaceName = when {

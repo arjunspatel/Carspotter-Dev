@@ -215,17 +215,16 @@
     },
     "UserWallet": {
       "title": "UserWallet",
-      "description": "Authenticated user's subscription tier, in-game coin balance, and daily car snap quota",
+      "description": "Authenticated user's free-tier in-game Spot Coin balance and daily car snap quota",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
-        "tier": { "type": "string", "enum": ["FREE", "PREMIUM"] },
+        "tier": { "type": "string", "enum": ["FREE"] },
         "coinBalance": { "type": "integer" },
         "dailySnapsUsed": { "type": "integer" },
         "bonusSnapsToday": { "type": "integer" },
         "quotaDate": { "type": "string" },
         "premiumSinceMs": { "type": "integer" },
-        "lastPurchaseToken": { "type": "string" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

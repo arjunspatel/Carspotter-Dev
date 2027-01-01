@@ -1,6 +1,5 @@
 package com.example.ui
 
-import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
@@ -9,9 +8,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.ai.CarRecognitionEngine
 import com.example.ai.RecognitionResult
 import com.example.ai.RecognitionStatus
-import com.example.billing.BillingManager
-import com.example.billing.StoreListing
+import com.example.data.DailySnapLimitReachedException
 import com.example.data.FirestoreCollectionService
+import java.io.File
 import com.example.model.AntiCheatResult
 import com.example.model.CarSpot
 import com.example.model.FriendActivity
@@ -76,6 +75,9 @@ enum class SortOrder(val label: String) {
 }
 
 private const val TAG = "CarSpotterViewModel"
+private const val CAPTURE_COOLDOWN_MS = 6_000L
+private const val AI_BACKOFF_BASE_MS = 5_000L
+private const val AI_BACKOFF_MAX_MS = 60_000L
 
 class CarSpotterViewModel(
     private val appContext: Context,
@@ -83,8 +85,7 @@ class CarSpotterViewModel(
     private val firestoreService: FirestoreCollectionService,
     val currentUserId: String,
     val userDisplayName: String?,
-    val userAvatarUrl: String?,
-    private val billingManager: BillingManager = BillingManager(appContext)
+    val userAvatarUrl: String?
 ) : ViewModel() {
 
     private val _syncError = MutableStateFlow<String?>(null)
@@ -99,9 +100,22 @@ class CarSpotterViewModel(
     private val _shopMessage = MutableStateFlow<String?>(null)
     val shopMessage: StateFlow<String?> = _shopMessage.asStateFlow()
 
-    val storeListings: StateFlow<Map<String, StoreListing>> = billingManager.listings
-    val isBillingConnected: StateFlow<Boolean> = billingManager.isBillingConnected
-    val isCatalogLoading: StateFlow<Boolean> = billingManager.isCatalogLoading
+    // Privacy preference: round public sighting coordinates to ~1.1 km neighborhood precision (ON by default)
+    private val privacyPrefs = appContext.getSharedPreferences("carspotter_privacy_prefs", Context.MODE_PRIVATE)
+    private val _approximatePublicLocation = MutableStateFlow(
+        privacyPrefs.getBoolean("approximate_public_location_$currentUserId", true)
+    )
+    val approximatePublicLocation: StateFlow<Boolean> = _approximatePublicLocation.asStateFlow()
+
+    private val _isDeletingAccount = MutableStateFlow(false)
+    val isDeletingAccount: StateFlow<Boolean> = _isDeletingAccount.asStateFlow()
+
+    fun setApproximatePublicLocation(enabled: Boolean) {
+        _approximatePublicLocation.value = enabled
+        privacyPrefs.edit()
+            .putBoolean("approximate_public_location_$currentUserId", enabled)
+            .apply()
+    }
 
     // Live GPS coordinates for current user's Radar position and geotagging new spots
     private val _currentUserLocation = MutableStateFlow<SpotCoordinates?>(null)
@@ -175,7 +189,7 @@ class CarSpotterViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Live Public Sightings across ALL accounts for the Google Maps Radar
+    // Live Public Sightings across ALL accounts for the Esri ArcGIS / OSM Radar
     private val publicSightings: StateFlow<List<RadarSighting>> = firestoreService.observePublicSightings(currentUserId)
         .retryTransient()
         .catch { e ->
@@ -606,45 +620,10 @@ class CarSpotterViewModel(
             delay(400L)
             warmUpAi()
             refreshUserLocation()
-            delay(800L)
-            billingManager.connect()
         }
-        viewModelScope.launch {
-            billingManager.verifiedPurchases.collect { event ->
-                val result = firestoreService.applyInAppPurchaseGrant(
-                    userId = currentUserId,
-                    productId = event.productId,
-                    purchaseToken = event.purchaseToken
-                )
-                result.onSuccess {
-                    val offer = SpotEconomyConfig.allIapOffers.firstOrNull { it.productId == event.productId }
-                    _shopMessage.value = when {
-                        offer?.grantsPremium == true -> "Welcome to Apex Pro! 25 daily snaps + 500 bonus coins unlocked."
-                        offer != null -> "Added +${offer.coinsGranted} Spot Coins to your wallet!"
-                        else -> "Purchase applied!"
-                    }
-                }.onFailure { e ->
-                    _shopMessage.value = e.localizedMessage ?: "Failed applying purchase"
-                }
-            }
-        }
-        viewModelScope.launch {
-            billingManager.billingNotice.collect { notice ->
-                if (!notice.isNullOrBlank()) {
-                    _shopMessage.value = notice
-                    billingManager.clearNotice()
-                }
-            }
-        }
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        billingManager.release()
     }
 
     fun openPassShop() {
-        billingManager.connect()
         _showPassShopSheet.value = true
     }
 
@@ -654,14 +633,6 @@ class CarSpotterViewModel(
 
     fun clearShopMessage() {
         _shopMessage.value = null
-    }
-
-    fun retryBillingConnection() {
-        billingManager.connect(notifyOnFailure = true)
-    }
-
-    fun restorePurchases() {
-        billingManager.restorePurchases()
     }
 
     fun buySnapBoosterWithCoins(pack: SnapBoosterPack) {
@@ -676,14 +647,6 @@ class CarSpotterViewModel(
                 _shopMessage.value = e.localizedMessage ?: "Not enough Spot Coins"
             }
         }
-    }
-
-    fun startIapPurchase(activity: Activity?, productId: String) {
-        if (productId == SpotEconomyConfig.PRODUCT_APEX_PRO && userWallet.value.isPremium) {
-            _shopMessage.value = "Apex Pro Pass is already active on your account!"
-            return
-        }
-        billingManager.launchPurchase(activity, productId)
     }
 
     fun refreshCommunity() {
@@ -928,7 +891,62 @@ class CarSpotterViewModel(
         _inspectedSighting.value = sighting
     }
 
+    private fun deleteLocalPhotoIfInternal(photoUri: String?) {
+        if (photoUri.isNullOrBlank() || photoUri.startsWith("res:") || photoUri.startsWith("content://")) return
+        try {
+            val rawPath = if (photoUri.startsWith("file://")) android.net.Uri.parse(photoUri).path else photoUri
+            if (rawPath.isNullOrBlank()) return
+            val file = File(rawPath).canonicalFile
+            val internalDir = appContext.filesDir.canonicalFile
+            if (file.path.startsWith(internalDir.path + File.separator) &&
+                file.name.startsWith("carspot_") &&
+                file.name.endsWith(".jpg") &&
+                file.exists()
+            ) {
+                file.delete()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed deleting local photo file: ${e.message}")
+        }
+    }
+
+    private fun deleteAllLocalCarPhotos() {
+        try {
+            appContext.filesDir.listFiles()?.forEach { file ->
+                if (file.isFile && file.name.startsWith("carspot_") && file.name.endsWith(".jpg")) {
+                    file.delete()
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed cleaning local car photos: ${e.message}")
+        }
+    }
+
+    fun deleteAccountData(onReadyForAuthDeletion: () -> Unit, onError: (String) -> Unit) {
+        if (_isDeletingAccount.value) return
+        _isDeletingAccount.value = true
+        viewModelScope.launch {
+            val result = firestoreService.deleteAllUserData(currentUserId)
+            deleteAllLocalCarPhotos()
+            _isDeletingAccount.value = false
+            result
+                .onSuccess { onReadyForAuthDeletion() }
+                .onFailure { e ->
+                    onError(e.localizedMessage ?: "Failed deleting cloud account data")
+                }
+        }
+    }
+
+    fun finishAccountDeletionAttempt() {
+        _isDeletingAccount.value = false
+    }
+
     fun dismissTrophyDialog() {
+        val lastResult = _latestRecognitionResult.value
+        val lastUri = latestCapturedPhotoUri
+        if (lastResult != null && !lastResult.isSuccess) {
+            deleteLocalPhotoIfInternal(lastUri)
+        }
         _showTrophyRevealDialog.value = false
         _latestRecognitionResult.value = null
         _latestCapturedBitmap.value = null
@@ -944,6 +962,8 @@ class CarSpotterViewModel(
                     displayName = userDisplayName,
                     avatarUrl = userAvatarUrl
                 )
+            }.onSuccess {
+                deleteLocalPhotoIfInternal(car.photoUri)
             }.onFailure { e ->
                 Log.e(TAG, "Failed deleting car ${car.id}: ${e.message}", e)
                 _syncError.value = e.localizedMessage ?: "Failed removing vehicle"
@@ -955,6 +975,23 @@ class CarSpotterViewModel(
     }
 
     private var isCaptureInProgress = false
+    private var lastCaptureAttemptMs: Long = 0L
+    private var consecutiveAiFailures: Int = 0
+    private var aiBackoffUntilMs: Long = 0L
+
+    private fun checkScanRateLimit(): String? {
+        val now = System.currentTimeMillis()
+        if (now < aiBackoffUntilMs) {
+            val secondsLeft = ((aiBackoffUntilMs - now) + 999L) / 1000L
+            return "Service busy — please wait ${secondsLeft}s before scanning again."
+        }
+        val cooldownRemaining = (lastCaptureAttemptMs + CAPTURE_COOLDOWN_MS) - now
+        if (lastCaptureAttemptMs > 0L && cooldownRemaining > 0L) {
+            val secondsLeft = (cooldownRemaining + 999L) / 1000L
+            return "Please wait ${secondsLeft}s before scanning another car."
+        }
+        return null
+    }
 
     fun warmUpAi() {
         viewModelScope.launch {
@@ -964,8 +1001,13 @@ class CarSpotterViewModel(
 
     fun beginCapture(): Boolean {
         if (isCaptureInProgress || _isAnalyzing.value) return false
+        val rateLimitMsg = checkScanRateLimit()
+        if (rateLimitMsg != null) {
+            _syncError.value = rateLimitMsg
+            return false
+        }
         if (userWallet.value.remainingSnapsToday <= 0) {
-            _shopMessage.value = "Daily snap limit reached! Unlock more spots with Spot Coins or upgrade to Apex Pro."
+            _shopMessage.value = "Daily snap limit reached! Unlock extra snaps with earned Spot Coins or come back tomorrow."
             _showPassShopSheet.value = true
             return false
         }
@@ -980,7 +1022,7 @@ class CarSpotterViewModel(
         isCaptureInProgress = false
         if (captureError == null && userWallet.value.remainingSnapsToday <= 0) {
             _isAnalyzing.value = false
-            _shopMessage.value = "Daily snap limit reached! Unlock more spots with Spot Coins or upgrade to Apex Pro."
+            _shopMessage.value = "Daily snap limit reached! Unlock extra snaps with earned Spot Coins or come back tomorrow."
             _showPassShopSheet.value = true
             return
         }
@@ -1012,6 +1054,11 @@ class CarSpotterViewModel(
 
     fun retryLastAnalysis() {
         if (_isAnalyzing.value) return
+        val rateLimitMsg = checkScanRateLimit()
+        if (rateLimitMsg != null) {
+            _syncError.value = rateLimitMsg
+            return
+        }
         if (userWallet.value.remainingSnapsToday <= 0) {
             _showPassShopSheet.value = true
             return
@@ -1029,6 +1076,7 @@ class CarSpotterViewModel(
     }
 
     private suspend fun runVehicleAnalysis(photoUri: String?, bitmap: Bitmap?) {
+        lastCaptureAttemptMs = System.currentTimeMillis()
         _isAnalyzing.value = true
         _scanningStepText.value = "Identifying vehicle with Gemini AI..."
 
@@ -1057,12 +1105,14 @@ class CarSpotterViewModel(
             _currentUserLocation.value = coords
         }
 
-        val baseResult = if (rawResult.isSuccess && rawResult.carSpot != null) {
-            val enrichedSpot = if (coords != null) {
+        val validCoords = coords?.takeIf { it.latitude != 0.0 || it.longitude != 0.0 }
+        val hasGpsCoords = validCoords != null
+        val spotToSave = if (rawResult.isSuccess && rawResult.carSpot != null) {
+            if (validCoords != null) {
                 rawResult.carSpot.copy(
-                    latitude = coords.latitude,
-                    longitude = coords.longitude,
-                    locationName = coords.locationName
+                    latitude = validCoords.latitude,
+                    longitude = validCoords.longitude,
+                    locationName = validCoords.locationName
                 )
             } else {
                 rawResult.carSpot.copy(
@@ -1071,40 +1121,88 @@ class CarSpotterViewModel(
                     locationName = if (LocationHelper.hasLocationPermission(appContext)) "GPS Unavailable" else "Location Off"
                 )
             }
-            val expectedCoins = SpotEconomyConfig.computeCoinsForSpot(
-                rarityTier = enrichedSpot.rarityTier,
-                isPremium = userWallet.value.isPremium
-            )
-            rawResult.copy(carSpot = enrichedSpot, coinsAwarded = expectedCoins)
         } else {
-            rawResult
+            null
         }
 
-        _latestRecognitionResult.value = baseResult
-        _isAnalyzing.value = false
-        _showTrophyRevealDialog.value = true
-
-        val spotToSave = baseResult.carSpot
-        if (baseResult.isSuccess && spotToSave != null) {
-            firestoreService.consumeSnapAndAwardCoins(currentUserId, spotToSave.rarityTier)
-                .onSuccess { outcome ->
-                    _latestRecognitionResult.value = baseResult.copy(coinsAwarded = outcome.coinsEarned)
+        if (rawResult.isSuccess && spotToSave != null) {
+            consecutiveAiFailures = 0
+            aiBackoffUntilMs = 0L
+            _scanningStepText.value = "Saving spot & updating rewards..."
+            val consumeOutcome = firestoreService.consumeSnapAndAwardCoins(currentUserId, spotToSave.rarityTier)
+            if (consumeOutcome.isFailure) {
+                val err = consumeOutcome.exceptionOrNull()
+                _isAnalyzing.value = false
+                if (err is DailySnapLimitReachedException) {
+                    deleteLocalPhotoIfInternal(photoUri)
+                    latestCapturedPhotoUri = null
+                    _latestCapturedBitmap.value = null
+                    _shopMessage.value = err.message
+                    _showPassShopSheet.value = true
+                    return
                 }
-                .onFailure { e ->
-                    Log.e(TAG, "Failed updating snap quota & coins: ${e.message}", e)
-                }
+                Log.e(TAG, "Failed updating snap quota & coins: ${err?.message}", err)
+                val warnMsg = "Could not sync snap quota or coins right now. Check your connection and retry."
+                _syncError.value = warnMsg
+                _latestRecognitionResult.value = rawResult.copy(
+                    carSpot = spotToSave,
+                    coinsAwarded = 0,
+                    saveWarningMessage = warnMsg
+                )
+                _showTrophyRevealDialog.value = true
+                return
+            }
 
-            runCatching {
+            val earnedCoins = consumeOutcome.getOrThrow().coinsEarned
+            var saveWarning: String? = null
+            val saveResult = runCatching {
                 firestoreService.saveCarSpotToFirestore(
                     userId = currentUserId,
                     car = spotToSave,
                     displayName = userDisplayName,
-                    avatarUrl = userAvatarUrl
+                    avatarUrl = userAvatarUrl,
+                    approximatePublicLocation = _approximatePublicLocation.value
                 )
-            }.onFailure { e ->
-                Log.e(TAG, "Failed saving spotted car to user garage: ${e.message}", e)
-                _syncError.value = e.localizedMessage ?: "Failed syncing vehicle to cloud garage"
             }
+            if (saveResult.isFailure) {
+                val saveErr = saveResult.exceptionOrNull()
+                Log.e(TAG, "Failed saving spotted car to user garage: ${saveErr?.message}", saveErr)
+                saveWarning = "Snap recorded, but syncing to your cloud garage failed: ${saveErr?.localizedMessage ?: "Network error"}."
+                _syncError.value = saveWarning
+            } else if (!hasGpsCoords) {
+                saveWarning = "Saved to your Garage without GPS — this spot won't appear on the Radar map until location is enabled."
+                _syncError.value = saveWarning
+            }
+
+            _latestRecognitionResult.value = rawResult.copy(
+                carSpot = spotToSave,
+                coinsAwarded = earnedCoins,
+                saveWarningMessage = saveWarning
+            )
+            _isAnalyzing.value = false
+            _showTrophyRevealDialog.value = true
+        } else {
+            if (rawResult.status == RecognitionStatus.NETWORK_OR_TIMEOUT ||
+                rawResult.status == RecognitionStatus.AI_SERVICE_ERROR
+            ) {
+                consecutiveAiFailures += 1
+                val shift = (consecutiveAiFailures - 1).coerceIn(0, 4)
+                val backoffMs = minOf(AI_BACKOFF_MAX_MS, AI_BACKOFF_BASE_MS * (1L shl shift))
+                aiBackoffUntilMs = System.currentTimeMillis() + backoffMs
+            } else {
+                consecutiveAiFailures = 0
+                aiBackoffUntilMs = 0L
+            }
+            // Immediately remove rejected / non-vehicle JPEGs; keep photo on network/service errors so Retry works
+            if (rawResult.status == RecognitionStatus.REJECTED_CHEAT ||
+                rawResult.status == RecognitionStatus.NO_VEHICLE
+            ) {
+                deleteLocalPhotoIfInternal(photoUri)
+                latestCapturedPhotoUri = null
+            }
+            _latestRecognitionResult.value = rawResult
+            _isAnalyzing.value = false
+            _showTrophyRevealDialog.value = true
         }
     }
 

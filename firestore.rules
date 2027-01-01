@@ -231,16 +231,15 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'userId', 'tier', 'coinBalance', 'dailySnapsUsed',
           'bonusSnapsToday', 'quotaDate', 'premiumSinceMs',
-          'lastPurchaseToken', 'createdAt', 'updatedAt'
+          'createdAt', 'updatedAt'
         ])
         && data.userId is string && data.userId == expectedUserId
-        && data.tier in ['FREE', 'PREMIUM']
+        && data.tier == 'FREE'
         && data.coinBalance is int && data.coinBalance >= 0 && data.coinBalance <= 10000000
         && data.dailySnapsUsed is int && data.dailySnapsUsed >= 0 && data.dailySnapsUsed <= 1000
         && data.bonusSnapsToday is int && data.bonusSnapsToday >= 0 && data.bonusSnapsToday <= 1000
         && data.quotaDate is string && data.quotaDate.size() >= 8 && data.quotaDate.size() <= 16
-        && data.premiumSinceMs is int && data.premiumSinceMs >= 0
-        && (!('lastPurchaseToken' in data) || data.lastPurchaseToken == null || (data.lastPurchaseToken is string && data.lastPurchaseToken.size() <= 512))
+        && data.premiumSinceMs is int && data.premiumSinceMs == 0
         && isValidServerTimestamp(data.createdAt)
         && isValidServerTimestamp(data.updatedAt);
     }
@@ -323,8 +322,8 @@ service cloud.firestore {
         && isValidId(userId)
         && isValidUserWalletData(userId)
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'tier', 'coinBalance', 'dailySnapsUsed', 'bonusSnapsToday',
-          'quotaDate', 'premiumSinceMs', 'lastPurchaseToken', 'updatedAt'
+          'coinBalance', 'dailySnapsUsed', 'bonusSnapsToday',
+          'quotaDate', 'updatedAt'
         ])
         && incoming().createdAt == existing().createdAt
         && incoming().userId == existing().userId;

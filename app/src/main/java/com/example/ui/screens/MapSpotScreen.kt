@@ -69,7 +69,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -162,8 +162,8 @@ fun MapSpotScreen(
     viewModel: CarSpotterViewModel
 ) {
     val context = LocalContext.current
-    val allSightings by viewModel.radarSightings.collectAsState()
-    val userLocation by viewModel.currentUserLocation.collectAsState()
+    val allSightings by viewModel.radarSightings.collectAsStateWithLifecycle()
+    val userLocation by viewModel.currentUserLocation.collectAsStateWithLifecycle()
 
     var isStreetMapMode by remember { mutableStateOf(true) }
     var streetLayer by remember { mutableStateOf(StreetMapLayer.STREETS) }

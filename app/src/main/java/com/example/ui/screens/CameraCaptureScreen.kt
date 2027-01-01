@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.util.Log
+import com.example.BuildConfig
 import android.util.Size
 import android.view.ViewGroup
 import android.widget.Toast
@@ -53,7 +54,6 @@ import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Stars
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -66,7 +66,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -117,9 +117,9 @@ fun CameraCaptureScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val isAnalyzing by viewModel.isAnalyzing.collectAsState()
-    val scanningText by viewModel.scanningStepText.collectAsState()
-    val userWallet by viewModel.userWallet.collectAsState()
+    val isAnalyzing by viewModel.isAnalyzing.collectAsStateWithLifecycle()
+    val scanningText by viewModel.scanningStepText.collectAsStateWithLifecycle()
+    val userWallet by viewModel.userWallet.collectAsStateWithLifecycle()
 
     var hasCameraPermission by remember {
         mutableStateOf(
@@ -243,7 +243,9 @@ fun CameraCaptureScreen(
                                 preview,
                                 capture
                             )
-                            Log.d(TAG, "CameraX successfully bound to PreviewView with lens: $targetSelector")
+                            if (BuildConfig.DEBUG) {
+                                Log.d(TAG, "CameraX successfully bound to PreviewView with lens: $targetSelector")
+                            }
                         } catch (exc: Exception) {
                             Log.e(TAG, "Camera use case binding failed", exc)
                         }
@@ -458,15 +460,6 @@ fun CameraCaptureScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (userWallet.isPremium) {
-                        Icon(
-                            imageVector = Icons.Default.WorkspacePremium,
-                            contentDescription = "Apex Pro",
-                            tint = WarmGold,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
                     Text(
                         text = "${userWallet.remainingSnapsToday}/${userWallet.totalDailyLimit} SNAPS TODAY",
                         color = if (userWallet.remainingSnapsToday == 0) RacingRed else InkPrimary,
@@ -596,7 +589,7 @@ fun CameraCaptureScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Unlock more spots with Spot Coins or upgrade to Apex Pro (25/day).",
+                            text = "Unlock extra snaps with earned Spot Coins or check back tomorrow.",
                             color = InkSecondary,
                             fontSize = 11.sp,
                             textAlign = TextAlign.Center
@@ -850,7 +843,9 @@ private fun captureRealTimeImage(
                         finalBitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
                     }
 
-                    Log.d(TAG, "Processed image saved: ${photoFile.absolutePath}, ${finalBitmap.width}x${finalBitmap.height}")
+                    if (BuildConfig.DEBUG) {
+                        Log.d(TAG, "Processed image saved: ${photoFile.absolutePath}, ${finalBitmap.width}x${finalBitmap.height}")
+                    }
                     mainExecutor.execute {
                         onCaptured(photoFile.absolutePath, finalBitmap)
                     }

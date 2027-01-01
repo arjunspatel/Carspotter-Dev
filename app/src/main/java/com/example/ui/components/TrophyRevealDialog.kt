@@ -75,6 +75,7 @@ import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RacingRed
 import com.example.ui.theme.RacingRedSoft
 import com.example.ui.theme.WarmGold
+import com.example.ui.theme.WarmGoldDark
 import com.example.ui.theme.WarmGoldSoft
 import com.example.util.SocialShareUtil
 import java.text.NumberFormat
@@ -131,6 +132,7 @@ fun TrophyRevealDialog(
                     TrophySuccessContent(
                         car = car,
                         coinsAwarded = result.coinsAwarded,
+                        saveWarningMessage = result.saveWarningMessage,
                         capturedBitmap = capturedBitmap,
                         context = context,
                         onDismiss = onDismiss
@@ -145,6 +147,7 @@ fun TrophyRevealDialog(
 private fun TrophySuccessContent(
     car: CarSpot,
     coinsAwarded: Int,
+    saveWarningMessage: String? = null,
     capturedBitmap: Bitmap? = null,
     context: Context,
     onDismiss: () -> Unit
@@ -253,7 +256,7 @@ private fun TrophySuccessContent(
                 ) {
                     Text(
                         text = "+$coinsAwarded COINS",
-                        color = WarmGold,
+                        color = WarmGoldDark,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.sp
                     )
@@ -328,7 +331,7 @@ private fun TrophySuccessContent(
         Spacer(modifier = Modifier.width(8.dp))
         Column {
             Text(
-                text = "ANTI-CHEAT VERIFIED SIGHTING",
+                text = "AI VEHICLE CHECK • SPECS ESTIMATED",
                 color = CobaltAccent,
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.sp,
@@ -338,6 +341,35 @@ private fun TrophySuccessContent(
                 text = car.antiCheatDetails,
                 color = InkSecondary,
                 fontSize = 10.sp,
+                lineHeight = 14.sp
+            )
+        }
+    }
+
+    if (!saveWarningMessage.isNullOrBlank()) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(WarmGoldSoft)
+                .border(1.dp, WarmGold.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .testTag("trophy_save_warning_banner"),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Error,
+                contentDescription = null,
+                tint = WarmGoldDark,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = saveWarningMessage,
+                color = WarmGoldDark,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
                 lineHeight = 14.sp
             )
         }
@@ -391,7 +423,15 @@ private fun TrophySuccessContent(
         )
     }
 
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(6.dp))
+    Text(
+        text = "Horsepower, 0–60, top speed, and MSRP are AI-estimated.",
+        color = InkMuted,
+        fontSize = 10.sp,
+        textAlign = TextAlign.Center
+    )
+
+    Spacer(modifier = Modifier.height(10.dp))
 
     // Powertrain & Description Card
     Column(
