@@ -2,8 +2,8 @@
 
 An independent, free-only Android portfolio app for spotting real-world vehicles with Gemini AI, organizing your cloud garage in Firebase, and exploring approximate community sightings on a Radar map.
 
-> **Companion Website:** `https://your-site.netlify.app` *(placeholder — hosted from `/website`; update after deploying to Netlify)*  
-> **Downloads:** `https://github.com/your-username/auto-spotter/releases` *(placeholder — update with your GitHub repository slug)*
+> **Companion Website:** `https://autospotter.netlify.app/`
+> **Downloads:** `https://github.com/arjunspatel/Autospotter/releases` 
 
 ## Highlights
 
