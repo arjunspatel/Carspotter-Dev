@@ -1,7 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
@@ -33,6 +31,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -53,12 +53,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,7 +67,9 @@ import com.example.model.CarSpot
 import com.example.model.RarityTier
 import com.example.ui.CarSpotterViewModel
 import com.example.ui.SortOrder
+import com.example.ui.TabDestination
 import com.example.ui.components.CarSpotImage
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.InkMuted
@@ -79,7 +80,6 @@ import com.example.ui.theme.OutfitDisplayFont
 import com.example.ui.theme.PorcelainSurface
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RacingRed
-import com.example.ui.theme.WarmGold
 import com.example.util.SocialShareUtil
 import java.text.NumberFormat
 import java.util.Locale
@@ -112,40 +112,21 @@ fun CollectionScreen(
             .fillMaxSize()
             .background(PureWhite)
             .testTag("collection_screen"),
-        contentPadding = PaddingValues(bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Website-Style Graphic Editorial Hero Section
+        // High-density flat zinc Garage Summary Card
         item {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(22.dp))
+                    .padding(horizontal = 12.dp)
+                    .padding(top = 12.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(CardSurface)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
             ) {
-                // Subtle graphic architectural grid lines
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    val step = 36.dp.toPx()
-                    var x = step
-                    while (x < size.width) {
-                        drawLine(
-                            color = HairlineBorder.copy(alpha = 0.55f),
-                            start = Offset(x, 0f),
-                            end = Offset(x, size.height),
-                            strokeWidth = 1f
-                        )
-                        x += step
-                    }
-                    drawCircle(
-                        color = CobaltAccent.copy(alpha = 0.06f),
-                        radius = size.width * 0.34f,
-                        center = Offset(size.width * 0.92f, size.height * 0.12f)
-                    )
-                }
-
-                Column(modifier = Modifier.padding(20.dp)) {
+                Column(modifier = Modifier.padding(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -154,34 +135,34 @@ fun CollectionScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "CURATED GARAGE",
-                                color = CobaltAccent,
+                                color = InkMuted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.4.sp
+                                letterSpacing = 0.8.sp
                             )
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Your Collection.",
+                                text = "Your Collection",
                                 fontFamily = OutfitDisplayFont,
                                 color = InkPrimary,
-                                fontSize = 26.sp,
+                                fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.5).sp
+                                letterSpacing = (-0.6).sp
                             )
                             Text(
                                 text = "$totalSpots authenticated real-world sightings",
-                                color = InkSecondary,
-                                fontSize = 12.sp
+                                color = InkMuted,
+                                fontSize = 12.sp,
+                                style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
 
-                        // Clean Portfolio Value Pill
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(PureWhite)
-                                .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(PorcelainSurface)
+                                .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
@@ -189,24 +170,24 @@ fun CollectionScreen(
                                     color = InkMuted,
                                     fontSize = 9.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.8.sp
+                                    letterSpacing = 0.6.sp
                                 )
                                 Text(
                                     text = formattedTotalValue,
                                     fontFamily = OutfitDisplayFont,
                                     color = InkPrimary,
                                     fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    style = TextStyle(fontFeatureSettings = "tnum")
                                 )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
-                    // Editorial 3-column metrics strip
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -214,19 +195,19 @@ fun CollectionScreen(
                         GarageStatItem(
                             title = "TOTAL POINTS",
                             value = "$totalPoints PTS",
-                            accentColor = WarmGold,
+                            accentColor = CobaltAccent,
                             modifier = Modifier.weight(1f)
                         )
                         GarageStatItem(
                             title = "RAREST MODEL",
                             value = allSpots.maxByOrNull { it.rarityScore }?.model ?: "None",
-                            accentColor = CobaltAccent,
+                            accentColor = InkPrimary,
                             modifier = Modifier.weight(1f)
                         )
                         GarageStatItem(
                             title = "PEAK SPEED",
                             value = "${allSpots.maxOfOrNull { it.topSpeedMph } ?: 0} MPH",
-                            accentColor = RacingRed,
+                            accentColor = InkPrimary,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -234,12 +215,12 @@ fun CollectionScreen(
             }
         }
 
-        // Clean Website Search Bar & Sort Button
+        // Strict Grid Search Bar & Sort Button
         item {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedTextField(
@@ -247,7 +228,7 @@ fun CollectionScreen(
                     onValueChange = { viewModel.setSearchQuery(it) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(52.dp)
+                        .height(48.dp)
                         .testTag("collection_search_bar"),
                     placeholder = { Text("Search make, model, city...", color = InkMuted, fontSize = 13.sp) },
                     leadingIcon = {
@@ -262,14 +243,14 @@ fun CollectionScreen(
                     },
                     singleLine = true,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = InkPrimary,
+                        focusedBorderColor = CobaltAccent,
                         unfocusedBorderColor = HairlineBorder,
-                        focusedContainerColor = PorcelainSurface,
-                        unfocusedContainerColor = PorcelainSurface,
+                        focusedContainerColor = CardSurface,
+                        unfocusedContainerColor = CardSurface,
                         focusedTextColor = InkPrimary,
                         unfocusedTextColor = InkPrimary
                     ),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(6.dp)
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
@@ -277,10 +258,10 @@ fun CollectionScreen(
                 Box {
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(PureWhite)
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(CardSurface)
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                             .clickable { showSortMenu = true }
                             .testTag("sort_filter_button"),
                         contentAlignment = Alignment.Center
@@ -295,7 +276,7 @@ fun CollectionScreen(
                     DropdownMenu(
                         expanded = showSortMenu,
                         onDismissRequest = { showSortMenu = false },
-                        modifier = Modifier.background(PureWhite)
+                        modifier = Modifier.background(CardSurface)
                     ) {
                         SortOrder.values().forEach { order ->
                             DropdownMenuItem(
@@ -320,34 +301,34 @@ fun CollectionScreen(
 
         // Brand Filter Pills
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     brands.forEach { brand ->
                         val isSelected = selectedBrand == brand
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (isSelected) InkPrimary else PureWhite)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isSelected) CobaltAccent else CardSurface)
                                 .border(
                                     1.dp,
-                                    if (isSelected) InkPrimary else HairlineBorder,
-                                    RoundedCornerShape(999.dp)
+                                    if (isSelected) CobaltAccent else HairlineBorder,
+                                    RoundedCornerShape(6.dp)
                                 )
                                 .clickable { viewModel.setBrandFilter(brand) }
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .padding(horizontal = 12.dp, vertical = 7.dp)
                                 .testTag("filter_brand_$brand")
                         ) {
                             Text(
                                 text = brand,
-                                color = if (isSelected) PureWhite else InkSecondary,
+                                color = if (isSelected) CardSurface else InkSecondary,
                                 fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
                             )
                         }
                     }
@@ -358,22 +339,22 @@ fun CollectionScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     val isAll = selectedTier == null
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (isAll) CobaltAccent else PorcelainSurface)
-                            .border(1.dp, if (isAll) CobaltAccent else HairlineBorder, RoundedCornerShape(999.dp))
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isAll) InkPrimary else CardSurface)
+                            .border(1.dp, if (isAll) InkPrimary else HairlineBorder, RoundedCornerShape(6.dp))
                             .clickable { viewModel.setTierFilter(null) }
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                            .padding(horizontal = 11.dp, vertical = 6.dp)
                             .testTag("filter_tier_all")
                     ) {
                         Text(
                             text = "All Ranks",
-                            color = if (isAll) PureWhite else InkSecondary,
+                            color = if (isAll) CardSurface else InkSecondary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -384,16 +365,16 @@ fun CollectionScreen(
                         val tierColor = Color(tier.colorHex)
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (isSelected) tierColor else PureWhite)
-                                .border(1.dp, if (isSelected) tierColor else HairlineBorder, RoundedCornerShape(999.dp))
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(if (isSelected) tierColor else CardSurface)
+                                .border(1.dp, if (isSelected) tierColor else HairlineBorder, RoundedCornerShape(6.dp))
                                 .clickable { viewModel.setTierFilter(tier) }
-                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                                .padding(horizontal = 11.dp, vertical = 6.dp)
                                 .testTag("filter_tier_${tier.name}")
                         ) {
                             Text(
                                 text = tier.label,
-                                color = if (isSelected) PureWhite else tierColor,
+                                color = if (isSelected) CardSurface else tierColor,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -403,56 +384,69 @@ fun CollectionScreen(
             }
         }
 
-        // Vehicles List or Editorial Empty State
+        // Vehicles List or Crisp Empty State with Primary CTA
         if (filteredSpots.isEmpty()) {
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 48.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(PorcelainSurface)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(20.dp))
-                        .padding(32.dp),
+                        .padding(horizontal = 12.dp, vertical = 18.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(CardSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                        .padding(20.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
                             modifier = Modifier
-                                .size(56.dp)
-                                .clip(CircleShape)
-                                .background(PureWhite)
-                                .border(1.dp, HairlineBorder, CircleShape),
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(PorcelainSurface)
+                                .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DirectionsCar,
                                 contentDescription = null,
                                 tint = InkMuted,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.height(14.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text(
                             text = "No vehicles found",
                             fontFamily = OutfitDisplayFont,
                             color = InkPrimary,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.3).sp
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Open the Spot tab to photograph a car and add it to your garage.",
-                            color = InkSecondary,
-                            fontSize = 13.sp,
+                            color = InkMuted,
+                            fontSize = 12.sp,
                             textAlign = TextAlign.Center
                         )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Button(
+                            onClick = { viewModel.setTab(TabDestination.SPOT) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = CobaltAccent,
+                                contentColor = CardSurface
+                            ),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.height(48.dp)
+                        ) {
+                            Text("Open Spot Camera", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
         } else {
             items(filteredSpots, key = { it.id }) { car ->
-                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Box(modifier = Modifier.padding(horizontal = 12.dp)) {
                     CarCollectionCard(
                         car = car,
                         onClick = { viewModel.inspectCar(car) },
@@ -477,18 +471,17 @@ fun CarCollectionCard(
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .testTag("car_card_${car.id}"),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
         border = BorderStroke(1.dp, HairlineBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column {
-            // Top Rarity & Points Header Bar
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(tierColor.copy(alpha = 0.08f))
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .background(PorcelainSurface)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
                     .testTag("car_card_rarity_header_${car.id}"),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -501,50 +494,52 @@ fun CarCollectionCard(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
                         tint = tierColor,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = car.rarityTier.label.uppercase(),
                         fontFamily = OutfitDisplayFont,
                         color = tierColor,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.sp,
-                        letterSpacing = 0.6.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp,
+                        letterSpacing = 0.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "• ${car.rarityScore}/100",
-                        color = InkSecondary,
+                        color = InkMuted,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(InkPrimary)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(CardSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = "+${car.pointsAwarded} PTS",
-                        color = PureWhite,
+                        color = InkPrimary,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
             }
 
             HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
 
-            // Crisp Full-Bleed Vehicle Photo Banner
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(185.dp)
+                    .height(176.dp)
                     .background(PorcelainSurface)
             ) {
                 CarSpotImage(
@@ -552,31 +547,15 @@ fun CarCollectionCard(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Subtle bottom readability fade only
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color.Transparent,
-                                    InkPrimary.copy(alpha = 0.25f)
-                                )
-                            )
-                        )
-                )
-
-                // Clean White Floating Share Button
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(12.dp)
+                        .padding(10.dp)
                         .minimumInteractiveComponentSize()
                         .size(36.dp)
-                        .clip(CircleShape)
-                        .background(PureWhite.copy(alpha = 0.95f))
-                        .border(1.dp, HairlineBorder, CircleShape)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(CardSurface.copy(alpha = 0.96f))
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                         .clickable(onClick = onShare),
                     contentAlignment = Alignment.Center
                 ) {
@@ -589,41 +568,40 @@ fun CarCollectionCard(
                 }
             }
 
-            // Editorial White Details Block
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(PureWhite)
-                    .padding(16.dp)
+                    .background(CardSurface)
+                    .padding(12.dp)
             ) {
                 Column {
                     Text(
                         text = "${car.year} ${car.make} ${car.model}",
                         fontFamily = OutfitDisplayFont,
                         color = InkPrimary,
-                        fontSize = 19.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.3).sp
+                        letterSpacing = (-0.4).sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                     Text(
                         text = car.trim,
-                        color = InkSecondary,
+                        color = InkMuted,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // Clean Specs Pills
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     MiniSpecPill(
                         icon = Icons.Default.ElectricBolt,
                         text = "${car.horsepower} HP",
-                        iconColor = WarmGold
+                        iconColor = InkSecondary
                     )
                     MiniSpecPill(
                         icon = Icons.Default.Speed,
@@ -633,19 +611,18 @@ fun CarCollectionCard(
                     MiniSpecPill(
                         icon = Icons.Default.Speed,
                         text = "${car.topSpeedMph} MPH",
-                        iconColor = RacingRed
+                        iconColor = InkSecondary
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
-                // Location Stamp
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.LocationOn,
                         contentDescription = null,
                         tint = InkMuted,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(13.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
@@ -667,10 +644,10 @@ fun MiniSpecPill(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
-            .padding(horizontal = 9.dp, vertical = 5.dp)
+            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+            .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
@@ -684,7 +661,8 @@ fun MiniSpecPill(
                 text = text,
                 color = InkPrimary,
                 fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                style = TextStyle(fontFeatureSettings = "tnum")
             )
         }
     }
@@ -703,9 +681,9 @@ fun GarageStatItem(
             color = InkMuted,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.8.sp
+            letterSpacing = 0.6.sp
         )
-        Spacer(modifier = Modifier.height(3.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Text(
             text = value,
             fontFamily = OutfitDisplayFont,
@@ -713,7 +691,8 @@ fun GarageStatItem(
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis,
+            style = TextStyle(fontFeatureSettings = "tnum")
         )
     }
 }

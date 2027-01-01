@@ -79,18 +79,18 @@ fun CarDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = PureWhite,
+        containerColor = com.example.ui.theme.CardSurface,
         tonalElevation = 0.dp,
+        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp),
         modifier = Modifier.testTag("car_detail_sheet")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp)
         ) {
-            // Header bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -98,10 +98,10 @@ fun CarDetailSheet(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(tierColor.copy(alpha = 0.12f))
-                        .border(1.dp, tierColor.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(PorcelainSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "${car.rarityTier.label.uppercase()} • ${car.rarityScore}/100",
@@ -123,56 +123,53 @@ fun CarDetailSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            // Car Image
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .height(196.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(18.dp))
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
             ) {
                 CarSpotImage(
                     car = car,
                     modifier = Modifier.matchParentSize()
                 )
 
-                // Points Pill
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(12.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(InkPrimary.copy(alpha = 0.92f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .padding(10.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(InkPrimary)
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = "+${car.pointsAwarded} PTS",
                         color = PureWhite,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
+                        fontSize = 11.sp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Title & Trim
             Text(
                 text = "${car.year} ${car.make} ${car.model}",
                 fontFamily = OutfitDisplayFont,
                 color = InkPrimary,
-                fontSize = 24.sp,
+                fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.3).sp
+                letterSpacing = (-0.5).sp
             )
             Text(
                 text = car.trim,
-                color = CobaltAccent,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold
+                color = InkMuted,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -289,17 +286,17 @@ fun CarDetailSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(16.dp))
-                    .padding(16.dp)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                    .padding(12.dp)
             ) {
                 Text(
                     text = "ENGINE SPECIFICATION",
                     color = InkMuted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                    letterSpacing = 0.8.sp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
@@ -313,14 +310,14 @@ fun CarDetailSheet(
                     color = InkSecondary,
                     fontSize = 12.sp
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = car.description,
                     color = InkSecondary,
                     fontSize = 12.sp,
                     lineHeight = 17.sp
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = "Trivia: ${car.trivia}",
                     color = CobaltAccent,
@@ -330,25 +327,24 @@ fun CarDetailSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Social Sharing Buttons
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(16.dp))
-                    .padding(14.dp)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                    .padding(12.dp)
             ) {
                 Text(
                     text = "SHARE TROPHY",
                     color = InkMuted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                    letterSpacing = 0.8.sp
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -364,7 +360,7 @@ fun CarDetailSheet(
                     )
                     SocialPlatformButton(
                         platformName = "Instagram",
-                        containerColor = RacingRed,
+                        containerColor = InkSecondary,
                         contentColor = PureWhite,
                         onClick = { SocialShareUtil.shareToInstagram(context, car) },
                         modifier = Modifier.weight(1f),
@@ -382,9 +378,9 @@ fun CarDetailSheet(
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .size(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(PureWhite)
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(12.dp))
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(com.example.ui.theme.CardSurface)
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                             .clickable { SocialShareUtil.shareGeneric(context, car) },
                         contentAlignment = Alignment.Center
                     ) {
@@ -399,9 +395,8 @@ fun CarDetailSheet(
             }
 
             if (canDelete) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Delete button
                 OutlinedButton(
                     onClick = { onDelete(car) },
                     modifier = Modifier
@@ -410,7 +405,7 @@ fun CarDetailSheet(
                         .testTag("detail_delete_button"),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = RacingRed),
                     border = BorderStroke(1.dp, RacingRed.copy(alpha = 0.45f)),
-                    shape = RoundedCornerShape(999.dp)
+                    shape = RoundedCornerShape(6.dp)
                 ) {
                     Icon(imageVector = Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))

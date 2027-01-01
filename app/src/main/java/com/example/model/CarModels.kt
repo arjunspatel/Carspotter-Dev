@@ -1,11 +1,11 @@
 package com.example.model
 
 enum class RarityTier(val label: String, val basePoints: Int, val colorHex: Long) {
-    COMMON("Common", 50, 0xFF64748BL),
-    UNCOMMON("Uncommon", 150, 0xFF0284C7L),
-    RARE("Rare", 400, 0xFF4F46E5L),
-    EXOTIC("Exotic", 850, 0xFFD97706L),
-    LEGENDARY("Hypercar / Legendary", 1800, 0xFFDC2626L)
+    COMMON("Common", 50, 0xFF71717AL),
+    UNCOMMON("Uncommon", 150, 0xFF52525BL),
+    RARE("Rare", 400, 0xFF3F3F46L),
+    EXOTIC("Exotic", 850, 0xFF27272AL),
+    LEGENDARY("Hypercar / Legendary", 1800, 0xFF335C81L)
 }
 
 data class CarSpot(

@@ -1,18 +1,32 @@
 (() => {
   "use strict";
 
+  // Harmonized Zinc + Single Muted Accent (#335C81) matching CarModels.kt
   const TIERS = {
-    COMMON:    { label: "Common",    color: "#64748B", bg: "rgba(100,116,139,0.10)", border: "rgba(100,116,139,0.32)", coins: 10 },
-    UNCOMMON:  { label: "Uncommon",  color: "#0284C7", bg: "rgba(2,132,199,0.10)",   border: "rgba(2,132,199,0.32)",   coins: 20 },
-    RARE:      { label: "Rare",      color: "#4F46E5", bg: "rgba(79,70,229,0.10)",   border: "rgba(79,70,229,0.32)",   coins: 35 },
-    EXOTIC:    { label: "Exotic",    color: "#D97706", bg: "rgba(217,119,6,0.10)",   border: "rgba(217,119,6,0.32)",   coins: 60 },
-    LEGENDARY: { label: "Legendary", color: "#DC2626", bg: "rgba(220,38,38,0.10)",   border: "rgba(220,38,38,0.32)",   coins: 100 }
+    COMMON:    { label: "Common",    color: "#71717A", bg: "#F4F4F5", border: "#E4E4E7", coins: 10 },
+    UNCOMMON:  { label: "Uncommon",  color: "#52525B", bg: "#F4F4F5", border: "#E4E4E7", coins: 20 },
+    RARE:      { label: "Rare",      color: "#3F3F46", bg: "#F4F4F5", border: "#D4D4D8", coins: 35 },
+    EXOTIC:    { label: "Exotic",    color: "#27272A", bg: "#F4F4F5", border: "#D4D4D8", coins: 60 },
+    LEGENDARY: { label: "Legendary", color: "#335C81", bg: "#F0F4F8", border: "rgba(51,92,129,0.28)", coins: 100 }
+  };
+
+  // Uniform Lucide Stroke Icons (stroke-width="1.75")
+  const ICONS = {
+    star: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
+    share: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
+    zap: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    gauge: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>`,
+    pin: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
+    car: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`,
+    search: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+    users: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
+    close: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
   };
 
   const BOOSTER_PACKS = [
-    { id: "snap_1", title: "+1 Spot Today",       subtitle: "One extra AI identification scan today", coins: 50,  snaps: 1, badge: null },
-    { id: "snap_3", title: "+3 Spots Pack",       subtitle: "Ideal for weekend meets and car shows",  coins: 120, snaps: 3, badge: "POPULAR" },
-    { id: "snap_8", title: "+8 Track Day Pack",   subtitle: "Best value using earned Spot Coins",     coins: 250, snaps: 8, badge: "BEST VALUE" }
+    { id: "snap_1", title: "+1 Spot Today",     subtitle: "One extra AI identification scan today", coins: 50,  snaps: 1, badge: null },
+    { id: "snap_3", title: "+3 Spots Pack",     subtitle: "Ideal for weekend meets and car shows",  coins: 120, snaps: 3, badge: "POPULAR" },
+    { id: "snap_8", title: "+8 Track Day Pack", subtitle: "Best value using earned Spot Coins",     coins: 250, snaps: 8, badge: "BEST VALUE" }
   ];
 
   const INITIAL_GARAGE = [
@@ -101,7 +115,6 @@
     }
   ];
 
-  // Sample viewfinder deck for interactive Spot demo
   const SAMPLE_CAPTURE_POOL = [
     {
       id: "spot-bugatti",
@@ -159,27 +172,23 @@
       baseLimit: 5
     },
     approxLocation: true,
-    // Garage filters
     searchQuery: "",
     brandFilter: "All",
     tierFilter: null,
     sortOrder: "newest",
-    // Radar state
-    radarMode: "map", // "map" | "radar"
-    mapLayer: "streets", // "streets" | "satellite"
-    radarScope: "ALL", // "ALL" | "YOURS" | "OTHERS"
+    radarMode: "map",
+    mapLayer: "streets",
+    radarScope: "ALL",
     radarTier: null,
     radarZoom: 1,
     selectedSightingId: null,
-    // Spot state
     sampleIndex: 0,
     isAnalyzing: false,
     torchOn: false,
     frontCam: false,
     lastCaptureMs: 0,
-    // Friends & Community state
-    friendsSection: "friends", // "friends" | "requests"
-    communitySection: "standings", // "standings" | "search"
+    friendsSection: "friends",
+    communitySection: "standings",
     lbCategory: "POINTS",
     lbTimeframe: "ALL_TIME",
     playerSearch: "",
@@ -357,7 +366,7 @@
       <button class="chip ${state.brandFilter === b ? "active-dark" : ""}" type="button" data-brand="${escapeHtml(b)}">${escapeHtml(b)}</button>
     `).join("");
 
-    const tierHtml = [`<button class="chip tier-chip ${state.tierFilter === null ? "active-cobalt" : ""}" type="button" data-tier="">All Ranks</button>`];
+    const tierHtml = [`<button class="chip tier-chip ${state.tierFilter === null ? "active-accent" : ""}" type="button" data-tier="">All Ranks</button>`];
     Object.entries(TIERS).forEach(([key, t]) => {
       const active = state.tierFilter === key;
       const style = active
@@ -368,6 +377,7 @@
     $("garageTierChips").innerHTML = tierHtml.join("");
 
     const q = state.searchQuery.trim().toLowerCase();
+    const hasFilter = q.length > 0 || state.brandFilter !== "All" || state.tierFilter !== null;
     let list = state.garage.filter((c) => {
       const matchesBrand = state.brandFilter === "All" || c.make === state.brandFilter;
       const matchesTier = !state.tierFilter || c.tier === state.tierFilter;
@@ -389,16 +399,26 @@
     if (list.length === 0) {
       container.innerHTML = `
         <div class="empty-card">
-          <div class="empty-icon">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM5 11l1.5-4.5h11L19 11H5z"/></svg>
-          </div>
-          <h3>No vehicles found</h3>
-          <p>Open the Spot tab to simulate scanning a car or adjust your garage filters.</p>
-          <button class="btn-primary-pill" type="button" id="emptyGoSpot" style="margin-top:14px;">Open Spot Camera</button>
+          <div class="empty-icon">${ICONS.car}</div>
+          <h3>${hasFilter ? "No matching vehicles" : "Your garage is empty"}</h3>
+          <p>${hasFilter ? "Try clearing your search or tier filters to view your collection." : "Capture real vehicles in Spot to build your personal garage."}</p>
+          <button class="btn-primary-pill" type="button" id="${hasFilter ? "emptyResetFilters" : "emptyGoSpot"}">
+            ${hasFilter ? "Reset Filters" : "Spot a Car"}
+          </button>
         </div>
       `;
-      const goBtn = $("emptyGoSpot");
-      if (goBtn) goBtn.addEventListener("click", () => switchTab("spot"));
+      if (hasFilter) {
+        $("emptyResetFilters").addEventListener("click", () => {
+          state.searchQuery = "";
+          state.brandFilter = "All";
+          state.tierFilter = null;
+          $("garageSearchInput").value = "";
+          $("garageSearchClear").hidden = true;
+          renderGarage();
+        });
+      } else {
+        $("emptyGoSpot").addEventListener("click", () => switchTab("spot"));
+      }
       return;
     }
 
@@ -408,37 +428,28 @@
         <article class="car-card" data-car-id="${escapeHtml(car.id)}" role="button" tabindex="0" aria-label="Inspect ${escapeHtml(`${car.year} ${car.make} ${car.model}`)}">
           <div class="car-card-header" style="background:${t.bg};">
             <div class="rarity-label-group">
-              <svg viewBox="0 0 24 24" style="fill:${t.color};" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+              <span style="color:${t.color}; display:inline-flex;">${ICONS.star}</span>
               <span class="rarity-tier-text" style="color:${t.color};">${t.label}</span>
-              <span class="rarity-score-text">&bull; ${car.rarityScore}/100</span>
+              <span class="rarity-score-text tnum">&bull; ${car.rarityScore}/100</span>
             </div>
-            <span class="pts-pill">+${car.points} PTS</span>
+            <span class="pts-pill tnum">+${car.points} PTS</span>
           </div>
           <div class="car-photo-wrap">
             <img src="${escapeHtml(car.photo)}" alt="${escapeHtml(`${car.year} ${car.make} ${car.model}`)}" loading="lazy">
             <button class="card-share-btn" type="button" data-share-id="${escapeHtml(car.id)}" aria-label="Share ${escapeHtml(car.model)}">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
+              ${ICONS.share}
             </button>
           </div>
           <div class="car-card-body">
             <h2 class="car-title">${car.year} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
             <p class="car-trim">${escapeHtml(car.trim)}</p>
             <div class="specs-row">
-              <span class="mini-spec">
-                <svg viewBox="0 0 24 24" style="fill:var(--gold);" aria-hidden="true"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
-                ${car.hp} HP
-              </span>
-              <span class="mini-spec">
-                <svg viewBox="0 0 24 24" style="fill:var(--cobalt);" aria-hidden="true"><path d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zM10.59 15.41a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></svg>
-                ${escapeHtml(car.zeroToSixty)} 0-60
-              </span>
-              <span class="mini-spec">
-                <svg viewBox="0 0 24 24" style="fill:var(--red);" aria-hidden="true"><path d="M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zM10.59 15.41a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z"/></svg>
-                ${car.topSpeed} MPH
-              </span>
+              <span class="mini-spec tnum">${ICONS.zap} ${car.hp} HP</span>
+              <span class="mini-spec tnum">${ICONS.gauge} ${escapeHtml(car.zeroToSixty)} 0-60</span>
+              <span class="mini-spec tnum">${ICONS.gauge} ${car.topSpeed} MPH</span>
             </div>
             <div class="car-location">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+              ${ICONS.pin}
               <span>${escapeHtml(car.location)}</span>
             </div>
           </div>
@@ -452,27 +463,27 @@
     $("carDetailBody").innerHTML = `
       <div class="sheet-header">
         <div>
-          <span class="tier-badge" style="background:${t.bg}; color:${t.color}; border:1px solid ${t.border};">${t.label} &bull; ${car.rarityScore}/100</span>
+          <span class="tier-badge tnum" style="background:${t.bg}; color:${t.color}; border:1px solid ${t.border};">${t.label} &bull; ${car.rarityScore}/100</span>
           <h2 class="sheet-title" id="detailCarTitle" style="margin-top:6px;">${car.year} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
           <p class="car-trim">${escapeHtml(car.trim)}</p>
         </div>
-        <button class="circle-btn" type="button" data-close-modal="carDetailModal" aria-label="Close vehicle details" style="width:42px; height:42px;">&times;</button>
+        <button class="circle-btn" type="button" data-close-modal="carDetailModal" aria-label="Close vehicle details" style="width:40px; height:40px;">${ICONS.close}</button>
       </div>
       <img class="detail-hero-photo" src="${escapeHtml(car.photo)}" alt="${escapeHtml(car.model)}">
       <div class="telemetry-grid">
-        <div class="telemetry-cell"><div class="telemetry-label">Horsepower</div><div class="telemetry-value">${car.hp} HP</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">0&ndash;60 MPH</div><div class="telemetry-value">${escapeHtml(car.zeroToSixty)}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Top Speed</div><div class="telemetry-value">${car.topSpeed} MPH</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Est. Market Value</div><div class="telemetry-value">${fmtMoney(car.price)}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Powertrain</div><div class="telemetry-value" style="font-size:13px;">${escapeHtml(car.engine)}</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Horsepower</div><div class="telemetry-value tnum">${car.hp} HP</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">0&ndash;60 MPH</div><div class="telemetry-value tnum">${escapeHtml(car.zeroToSixty)}</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Top Speed</div><div class="telemetry-value tnum">${car.topSpeed} MPH</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Est. Market Value</div><div class="telemetry-value tnum">${fmtMoney(car.price)}</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Powertrain</div><div class="telemetry-value" style="font-size:12.5px;">${escapeHtml(car.engine)}</div></div>
         <div class="telemetry-cell"><div class="telemetry-label">Drivetrain</div><div class="telemetry-value">${escapeHtml(car.drivetrain)}</div></div>
       </div>
-      <div class="car-location" style="margin-top:12px;">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+      <div class="car-location" style="margin-top:10px;">
+        ${ICONS.pin}
         <span>${escapeHtml(car.location)} ${state.approxLocation ? "(~1.1 km rounded on public Radar)" : "(exact pin)"}</span>
       </div>
       <div class="ai-note">Vehicle specifications &amp; market estimates are AI-estimated in Auto Spotter.</div>
-      <div style="display:flex; gap:8px; margin-top:16px;">
+      <div style="display:flex; gap:8px; margin-top:12px;">
         <button class="btn-primary-pill" type="button" id="detailShareBtn" style="flex:1;">Share Spot Card</button>
         ${canDelete ? `<button class="btn-danger-pill" type="button" id="detailDeleteBtn">Remove</button>` : ""}
       </div>
@@ -529,25 +540,26 @@
       { id: "OTHERS", label: "Others" }
     ];
     $("radarScopeChips").innerHTML = scopes.map((s) => `
-      <button class="chip ${state.radarScope === s.id ? "active-cobalt" : ""}" type="button" data-scope="${s.id}" style="min-height:32px; padding:5px 12px; font-size:11px; background:${state.radarScope === s.id ? "var(--cobalt)" : "rgba(255,255,255,0.96)"};">${s.label}</button>
+      <button class="chip ${state.radarScope === s.id ? "active-accent" : ""}" type="button" data-scope="${s.id}" style="min-height:30px; padding:4px 10px; font-size:11px;">${s.label}</button>
     `).join("");
 
-    const tierHtml = [`<button class="chip tier-chip ${!state.radarTier ? "active-dark" : ""}" type="button" data-rtier="" style="background:${!state.radarTier ? "var(--ink-primary)" : "rgba(255,255,255,0.95)"};">All Tiers</button>`];
+    const tierHtml = [`<button class="chip tier-chip ${!state.radarTier ? "active-dark" : ""}" type="button" data-rtier="">All Tiers</button>`];
     Object.entries(TIERS).forEach(([k, t]) => {
       const act = state.radarTier === k;
-      tierHtml.push(`<button class="chip tier-chip" type="button" data-rtier="${k}" style="${act ? `background:${t.color};border-color:${t.color};color:#fff;` : `background:rgba(255,255,255,0.95);color:${t.color};`}">${t.label}</button>`);
+      tierHtml.push(`<button class="chip tier-chip" type="button" data-rtier="${k}" style="${act ? `background:${t.color};border-color:${t.color};color:#fff;` : `color:${t.color};`}">${t.label}</button>`);
     });
     $("radarTierChips").innerHTML = tierHtml.join("");
 
     const sightings = getFilteredSightings();
     $("radarCountLabel").textContent = `${sightings.length} ${sightings.length === 1 ? "pin" : "pins"} nearby`;
+    $("radarEmptyBanner").hidden = sightings.length > 0;
 
     $("radarPinsContainer").innerHTML = sightings.map((s) => {
       const t = TIERS[s.tier];
       const sel = state.selectedSightingId === s.id;
       return `
         <button class="map-pin ${sel ? "selected" : ""}" type="button" data-pin-id="${escapeHtml(s.id)}"
-          style="left:${s.mapX}%; top:${s.mapY}%; border-color:${sel ? t.color : "#FFFFFF"};">
+          style="left:${s.mapX}%; top:${s.mapY}%;">
           ${state.approxLocation && sel ? `<span class="map-pin-ring" aria-hidden="true"></span>` : ""}
           <span class="map-pin-dot" style="background:${t.color};"></span>
           <span>${escapeHtml(s.model.split(" ")[0])}</span>
@@ -562,7 +574,7 @@
           <img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.model)}" loading="lazy">
           <div>
             <div class="recent-chip-title">${escapeHtml(s.model)}</div>
-            <div class="recent-chip-sub">${escapeHtml(s.spotterName || "Alex")} &bull; ${escapeHtml(s.distance || "Nearby")}</div>
+            <div class="recent-chip-sub tnum">${escapeHtml(s.spotterName || "Alex")} &bull; ${escapeHtml(s.distance || "Nearby")}</div>
           </div>
         </button>
       `;
@@ -656,34 +668,34 @@
     $("trophyDialogBody").innerHTML = `
       <div class="trophy-banner" style="background:${t.bg}; border-color:${t.border};">
         <div>
-          <div style="font-size:9px; font-weight:700; letter-spacing:0.9px; color:var(--ink-secondary);">RARITY &bull; TROPHY UNLOCKED</div>
-          <div style="font-family:var(--font-display); font-size:16px; font-weight:800; color:${t.color};">${t.label.toUpperCase()}</div>
+          <div style="font-size:9px; font-weight:600; letter-spacing:0.06em; color:var(--ink-muted);">RARITY &bull; TROPHY UNLOCKED</div>
+          <div style="font-size:15px; font-weight:700; color:${t.color};">${t.label.toUpperCase()}</div>
         </div>
         <div style="text-align:right;">
           <div style="display:flex; gap:5px; justify-content:flex-end;">
-            <span class="tier-badge" style="background:#fff; color:${t.color}; border:1px solid ${t.border};">${car.rarityScore}/100</span>
-            <span class="pts-pill">+${car.points} PTS</span>
+            <span class="tier-badge tnum" style="background:var(--card); color:${t.color}; border:1px solid ${t.border};">${car.rarityScore}/100</span>
+            <span class="pts-pill tnum">+${car.points} PTS</span>
           </div>
-          <div style="margin-top:4px; display:inline-block; padding:2px 8px; border-radius:999px; background:var(--gold-soft); border:1px solid rgba(217,119,6,0.4); color:var(--gold-dark); font-size:10px; font-weight:700;">+${coinsAwarded} COINS</div>
+          <div class="tnum" style="margin-top:4px; display:inline-block; padding:2px 7px; border-radius:var(--radius-md); background:var(--accent-soft); border:1px solid var(--accent-border); color:var(--accent); font-size:10px; font-weight:700;">+${coinsAwarded} COINS</div>
         </div>
       </div>
 
       <img class="detail-hero-photo" src="${escapeHtml(car.photo)}" alt="${escapeHtml(car.model)}">
-      <div style="text-align:center; margin-top:12px;">
-        <div class="kicker" style="color:var(--cobalt);">AI Vehicle Check &bull; Demo Scan</div>
-        <h2 class="sheet-title" style="margin-top:3px;">${car.year} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
+      <div style="text-align:center; margin-top:10px;">
+        <div class="kicker">AI Vehicle Check &bull; Demo Scan</div>
+        <h2 class="sheet-title" style="margin-top:2px;">${car.year} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
         <p class="car-trim">${escapeHtml(car.trim)}</p>
       </div>
 
       <div class="telemetry-grid">
-        <div class="telemetry-cell"><div class="telemetry-label">Est. HP</div><div class="telemetry-value">${car.hp} HP</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">0&ndash;60 MPH</div><div class="telemetry-value">${escapeHtml(car.zeroToSixty)}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Top Speed</div><div class="telemetry-value">${car.topSpeed} MPH</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Est. Value</div><div class="telemetry-value">${fmtMoney(car.price)}</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Est. HP</div><div class="telemetry-value tnum">${car.hp} HP</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">0&ndash;60 MPH</div><div class="telemetry-value tnum">${escapeHtml(car.zeroToSixty)}</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Top Speed</div><div class="telemetry-value tnum">${car.topSpeed} MPH</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Est. Value</div><div class="telemetry-value tnum">${fmtMoney(car.price)}</div></div>
       </div>
       <div class="ai-note">Simulated browser scan &bull; Real Android app uses CameraX + Firebase AI Logic</div>
 
-      <div style="display:flex; gap:8px; margin-top:14px;">
+      <div style="display:flex; gap:8px; margin-top:12px;">
         <button class="btn-outline-pill" type="button" data-close-modal="trophyModal" style="flex:1;">Keep Spotting</button>
         <button class="btn-primary-pill" type="button" id="trophyViewGarageBtn" style="flex:1;">View in Garage</button>
       </div>
@@ -702,13 +714,13 @@
       return `
         <div class="booster-card">
           <div>
-            <div style="font-family:var(--font-display); font-size:15px; font-weight:700; color:var(--ink-primary);">
+            <div style="font-size:14px; font-weight:700; color:var(--ink-primary);">
               ${escapeHtml(p.title)}
               ${p.badge ? `<span class="booster-badge">${escapeHtml(p.badge)}</span>` : ""}
             </div>
-            <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(p.subtitle)}</div>
+            <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">${escapeHtml(p.subtitle)}</div>
           </div>
-          <button class="btn-primary-pill" type="button" data-buy-pack="${p.id}" ${canAfford ? "" : "disabled"} style="min-height:44px; white-space:nowrap;">
+          <button class="btn-primary-pill tnum" type="button" data-buy-pack="${p.id}" ${canAfford ? "" : "disabled"} style="min-height:38px; white-space:nowrap;">
             ${p.coins} Coins
           </button>
         </div>
@@ -762,13 +774,14 @@
 
     const container = $("friendsContent");
     if (state.friendsSection === "requests") {
-      let html = `<div class="section-label">Incoming Requests (${incoming.length})</div>`;
+      let html = `<div class="section-label tnum">Incoming Requests (${incoming.length})</div>`;
       if (incoming.length === 0) {
         html += `
           <div class="empty-card">
+            <div class="empty-icon">${ICONS.users}</div>
             <h3>No pending incoming requests</h3>
-            <p>When another spotter sends you a friend request, accept or decline it here.</p>
-            <button class="btn-outline-pill" type="button" id="goFindSpottersBtn" style="margin-top:12px;">Find Spotters</button>
+            <p>Accept or decline incoming spotter friend requests here.</p>
+            <button class="btn-primary-pill" type="button" id="goFindSpottersBtn">Find Spotters</button>
           </div>
         `;
       } else {
@@ -779,11 +792,11 @@
               <div class="person-meta">
                 <div class="person-name">${escapeHtml(r.name)}</div>
                 <div class="person-sub">${escapeHtml(r.handle)} &bull; ${escapeHtml(r.rankTitle)}</div>
-                <div class="person-highlight">Top: ${escapeHtml(r.topCar)} &bull; ${r.score.toLocaleString()} pts</div>
+                <div class="person-highlight tnum">Top: ${escapeHtml(r.topCar)} &bull; ${r.score.toLocaleString()} pts</div>
               </div>
             </div>
             <div class="req-actions">
-              <button class="btn-cobalt-pill" type="button" data-accept-id="${r.id}">Accept</button>
+              <button class="btn-primary-pill" type="button" data-accept-id="${r.id}">Accept</button>
               <button class="btn-outline-pill" type="button" data-decline-id="${r.id}">Decline</button>
             </div>
           </div>
@@ -791,7 +804,7 @@
       }
 
       if (outgoing.length > 0) {
-        html += `<div class="section-label" style="margin-top:6px;">Sent Requests (${outgoing.length})</div>`;
+        html += `<div class="section-label tnum" style="margin-top:4px;">Sent Requests (${outgoing.length})</div>`;
         html += outgoing.map((r) => `
           <div class="social-card">
             <div class="social-row">
@@ -800,7 +813,7 @@
                 <div class="person-name">${escapeHtml(r.name)}</div>
                 <div class="person-sub">${escapeHtml(r.handle)} &bull; Waiting for reply</div>
               </div>
-              <button class="btn-outline-pill" type="button" data-cancel-id="${r.id}" style="min-height:38px; padding:0 12px; font-size:11px;">Cancel</button>
+              <button class="btn-outline-pill" type="button" data-cancel-id="${r.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Cancel</button>
             </div>
           </div>
         `).join("");
@@ -815,12 +828,11 @@
       return;
     }
 
-    // Friends roster & activity feed
     let html = `
       <div class="battle-banner">
         <div style="flex:1; min-width:0;">
           <div class="battle-kicker">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>
+            ${ICONS.zap}
             Garage Battles
           </div>
           <p class="battle-desc">${friends.length ? "Challenge a friend to compare your top horsepower and speed." : "Add friends in Community to battle garages head-to-head."}</p>
@@ -834,22 +846,24 @@
     if (friends.length === 0) {
       html += `
         <div class="empty-card">
+          <div class="empty-icon">${ICONS.users}</div>
           <h3>No friends connected yet</h3>
-          <p>Accept incoming requests or search for spotters inside Community.</p>
+          <p>Accept requests or search for spotters in Community to compare garages.</p>
+          <button class="btn-primary-pill" type="button" id="emptyFindFriendsBtn">Find Spotters</button>
         </div>
       `;
     } else {
-      html += `<div class="section-label">Your Friends (${friends.length})</div>`;
+      html += `<div class="section-label tnum">Your Friends (${friends.length})</div>`;
       html += friends.map((f) => `
         <div class="social-card">
           <div class="social-row">
             <div class="avatar-circle">${escapeHtml(f.name[0])}</div>
             <div class="person-meta">
               <div class="person-name">${escapeHtml(f.name)}</div>
-              <div class="person-sub">${escapeHtml(f.handle)} &bull; ${f.cars} cars</div>
+              <div class="person-sub tnum">${escapeHtml(f.handle)} &bull; ${f.cars} cars</div>
               <div class="person-highlight">Top: ${escapeHtml(f.topCar)}</div>
             </div>
-            <button class="btn-outline-pill" type="button" data-battle-id="${f.id}" style="min-height:38px; padding:0 12px; font-size:11px;">Battle</button>
+            <button class="btn-outline-pill" type="button" data-battle-id="${f.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Battle</button>
           </div>
         </div>
       `).join("");
@@ -858,25 +872,30 @@
       html += friends.map((f) => `
         <article class="activity-card">
           <div class="activity-head">
-            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-              <div class="avatar-circle" style="width:36px; height:36px; font-size:13px;">${escapeHtml(f.name[0])}</div>
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <div class="avatar-circle" style="width:34px; height:34px; font-size:12px;">${escapeHtml(f.name[0])}</div>
               <div class="person-meta">
                 <div class="person-name" style="font-size:13px;">${escapeHtml(f.name)}</div>
                 <div class="person-sub">Spotted recently &bull; ${escapeHtml(f.handle)}</div>
               </div>
             </div>
-            <span class="pts-pill">+${f.hp} HP</span>
+            <span class="pts-pill tnum">+${f.hp} HP</span>
           </div>
           <img class="activity-photo" src="${escapeHtml(f.photo)}" alt="${escapeHtml(f.topCar)}" loading="lazy">
           <div class="activity-foot">
-            <div style="font-family:var(--font-display); font-size:15px; font-weight:700;">${escapeHtml(f.topCar)}</div>
-            <span class="tier-badge" style="background:var(--cobalt-soft); color:var(--cobalt);">${f.speed} MPH</span>
+            <div style="font-size:14px; font-weight:700; letter-spacing:-0.02em;">${escapeHtml(f.topCar)}</div>
+            <span class="tier-badge tnum" style="background:var(--accent-soft); color:var(--accent); border:1px solid var(--accent-border);">${f.speed} MPH</span>
           </div>
         </article>
       `).join("");
     }
 
     container.innerHTML = html;
+    const emptyFindBtn = $("emptyFindFriendsBtn");
+    if (emptyFindBtn) emptyFindBtn.addEventListener("click", () => {
+      state.communitySection = "search";
+      switchTab("community");
+    });
     $("quickBattleBtn").addEventListener("click", () => {
       if (friends.length) openBattleModal(friends[0]);
       else {
@@ -893,27 +912,27 @@
     $("battleDialogBody").innerHTML = `
       <div class="sheet-header">
         <div>
-          <div class="kicker" style="color:var(--gold);">Head-to-Head</div>
+          <div class="kicker">Head-to-Head</div>
           <h2 class="sheet-title">Garage Battle</h2>
         </div>
-        <button class="circle-btn" type="button" data-close-modal="battleModal" aria-label="Close battle" style="width:42px; height:42px;">&times;</button>
+        <button class="circle-btn" type="button" data-close-modal="battleModal" aria-label="Close battle" style="width:40px; height:40px;">${ICONS.close}</button>
       </div>
       <div class="battle-vs-grid">
         <div class="battle-side ${myWin ? "winner" : ""}">
-          <div style="font-family:var(--font-display); font-weight:700;">You</div>
+          <div style="font-weight:700;">You</div>
           <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(me.rarest ? me.rarest.model : "No Car")}</div>
-          <div style="font-family:var(--font-display); font-size:20px; font-weight:800; color:var(--cobalt); margin-top:8px;">${myHp} HP</div>
-          <div style="font-size:11px; color:var(--ink-muted);">${me.topSpeed} MPH</div>
+          <div class="tnum" style="font-size:19px; font-weight:700; color:var(--accent); margin-top:6px;">${myHp} HP</div>
+          <div class="tnum" style="font-size:11px; color:var(--ink-muted);">${me.topSpeed} MPH</div>
         </div>
         <div class="battle-vs-badge">VS</div>
         <div class="battle-side ${!myWin ? "winner" : ""}">
-          <div style="font-family:var(--font-display); font-weight:700;">${escapeHtml(friend.name.split(" ")[0])}</div>
+          <div style="font-weight:700;">${escapeHtml(friend.name.split(" ")[0])}</div>
           <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(friend.topCar)}</div>
-          <div style="font-family:var(--font-display); font-size:20px; font-weight:800; color:var(--red); margin-top:8px;">${friend.hp} HP</div>
-          <div style="font-size:11px; color:var(--ink-muted);">${friend.speed} MPH</div>
+          <div class="tnum" style="font-size:19px; font-weight:700; color:var(--ink-primary); margin-top:6px;">${friend.hp} HP</div>
+          <div class="tnum" style="font-size:11px; color:var(--ink-muted);">${friend.speed} MPH</div>
         </div>
       </div>
-      <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin:14px 0;">
+      <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin:12px 0;">
         ${myWin ? "Your top vehicle wins on horsepower!" : `${escapeHtml(friend.name)} takes this round on horsepower. Spot a hypercar in the Spot tab!`}
       </p>
       <button class="btn-primary-pill" type="button" data-close-modal="battleModal" style="width:100%;">Done</button>
@@ -922,6 +941,20 @@
   }
 
   // ==================== COMMUNITY SCREEN ====================
+  function renderCommunitySkeleton() {
+    const container = $("communityContent");
+    container.innerHTML = [1, 2, 3].map(() => `
+      <div class="skeleton-row-card" aria-hidden="true">
+        <div class="skeleton-block skeleton-avatar"></div>
+        <div class="skeleton-stack">
+          <div class="skeleton-block skeleton-line-lg"></div>
+          <div class="skeleton-block skeleton-line-sm"></div>
+        </div>
+        <div class="skeleton-block skeleton-metric"></div>
+      </div>
+    `).join("");
+  }
+
   function renderCommunity() {
     const lb = buildLeaderboard();
     $("standingsCountText").textContent = String(lb.length);
@@ -939,17 +972,24 @@
       );
       container.innerHTML = `
         <div class="social-card" style="background:var(--surface);">
-          <div class="kicker" style="margin-bottom:8px;">Find Spotters</div>
-          <label class="search-box" for="playerSearchInput" style="background:var(--bg);">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+          <div class="kicker" style="margin-bottom:6px;">Find Spotters</div>
+          <label class="search-box" for="playerSearchInput">
+            ${ICONS.search}
             <input id="playerSearchInput" type="search" value="${escapeHtml(state.playerSearch)}" placeholder="Search by name, @handle, rank, or car...">
           </label>
         </div>
-        ${results.map((p) => {
-          let btnHtml = `<button class="btn-primary-pill" type="button" data-req-id="${p.id}" style="min-height:38px; padding:0 12px; font-size:11px;">Request</button>`;
-          if (p.status === "FRIENDS") btnHtml = `<button class="btn-outline-pill" type="button" data-inspect-spotter="${p.id}" style="min-height:38px; padding:0 12px; font-size:11px; color:var(--cobalt); background:var(--cobalt-soft); border-color:rgba(37,99,235,0.35);">Friends</button>`;
-          else if (p.status === "REQUEST_SENT") btnHtml = `<button class="btn-outline-pill" type="button" data-cancel-id="${p.id}" style="min-height:38px; padding:0 12px; font-size:11px;">Requested</button>`;
-          else if (p.status === "REQUEST_RECEIVED") btnHtml = `<button class="btn-cobalt-pill" type="button" data-accept-id="${p.id}" style="min-height:38px; padding:0 12px; font-size:11px;">Accept</button>`;
+        ${results.length === 0 ? `
+          <div class="empty-card">
+            <div class="empty-icon">${ICONS.search}</div>
+            <h3>No matching spotters found</h3>
+            <p>Try a different name, @handle, or vehicle model.</p>
+            <button class="btn-primary-pill" type="button" id="clearSpotterSearchBtn">Clear Search</button>
+          </div>
+        ` : results.map((p) => {
+          let btnHtml = `<button class="btn-primary-pill" type="button" data-req-id="${p.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Request</button>`;
+          if (p.status === "FRIENDS") btnHtml = `<button class="btn-outline-pill" type="button" data-inspect-spotter="${p.id}" style="min-height:36px; padding:0 10px; font-size:11px; color:var(--accent); background:var(--accent-soft); border-color:var(--accent-border);">Friends</button>`;
+          else if (p.status === "REQUEST_SENT") btnHtml = `<button class="btn-outline-pill" type="button" data-cancel-id="${p.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Requested</button>`;
+          else if (p.status === "REQUEST_RECEIVED") btnHtml = `<button class="btn-primary-pill" type="button" data-accept-id="${p.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Accept</button>`;
           return `
             <div class="social-card">
               <div class="social-row">
@@ -957,7 +997,7 @@
                 <div class="person-meta">
                   <div class="person-name">${escapeHtml(p.name)}</div>
                   <div class="person-sub">${escapeHtml(p.handle)} &bull; ${escapeHtml(p.rankTitle)}</div>
-                  <div class="person-highlight">Top: ${escapeHtml(p.topCar)} &bull; ${p.score.toLocaleString()} pts</div>
+                  <div class="person-highlight tnum">Top: ${escapeHtml(p.topCar)} &bull; ${p.score.toLocaleString()} pts</div>
                 </div>
                 ${btnHtml}
               </div>
@@ -973,6 +1013,13 @@
         next.focus();
         next.setSelectionRange(pos, pos);
       });
+      const clearBtn = $("clearSpotterSearchBtn");
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          state.playerSearch = "";
+          renderCommunity();
+        });
+      }
       return;
     }
 
@@ -1000,38 +1047,38 @@
           ${cats.map((c) => `<button class="chip ${state.lbCategory === c.id ? "active-dark" : ""}" type="button" data-lbcat="${c.id}">${c.label}</button>`).join("")}
         </div>
         <div class="h-scroll">
-          ${times.map((t) => `<button class="chip tier-chip ${state.lbTimeframe === t.id ? "active-cobalt" : ""}" type="button" data-lbtime="${t.id}">${t.label}</button>`).join("")}
+          ${times.map((t) => `<button class="chip tier-chip ${state.lbTimeframe === t.id ? "active-accent" : ""}" type="button" data-lbtime="${t.id}">${t.label}</button>`).join("")}
         </div>
       </div>
 
       ${lb.length >= 3 ? `
         <div class="podium-card">
           <button class="podium-col" type="button" data-inspect-spotter="${second.isMe ? "" : second.id}">
-            <div class="podium-avatar" style="border-color:var(--slate); color:var(--slate);">${escapeHtml(second.name[0])}</div>
+            <div class="podium-avatar">${escapeHtml(second.name[0])}</div>
             <div class="podium-name">${escapeHtml(second.name.split(" ")[0])}</div>
-            <div class="podium-metric" style="color:var(--slate);">${escapeHtml(lbMetric(second))}</div>
+            <div class="podium-metric" style="color:var(--ink-secondary);">${escapeHtml(lbMetric(second))}</div>
             <div class="podium-pillar r2">2</div>
           </button>
           <button class="podium-col" type="button" data-inspect-spotter="${first.isMe ? "" : first.id}">
-            <div class="podium-avatar" style="border-color:var(--gold); color:var(--gold);">${escapeHtml(first.name[0])}</div>
+            <div class="podium-avatar" style="border-color:var(--accent); color:var(--accent); background:var(--accent-soft);">${escapeHtml(first.name[0])}</div>
             <div class="podium-name">${escapeHtml(first.name.split(" ")[0])}</div>
-            <div class="podium-metric" style="color:var(--gold);">${escapeHtml(lbMetric(first))}</div>
+            <div class="podium-metric" style="color:var(--accent);">${escapeHtml(lbMetric(first))}</div>
             <div class="podium-pillar r1">1</div>
           </button>
           <button class="podium-col" type="button" data-inspect-spotter="${third.isMe ? "" : third.id}">
-            <div class="podium-avatar" style="border-color:var(--gold-dark); color:var(--gold-dark);">${escapeHtml(third.name[0])}</div>
+            <div class="podium-avatar">${escapeHtml(third.name[0])}</div>
             <div class="podium-name">${escapeHtml(third.name.split(" ")[0])}</div>
-            <div class="podium-metric" style="color:var(--gold-dark);">${escapeHtml(lbMetric(third))}</div>
+            <div class="podium-metric" style="color:var(--ink-muted);">${escapeHtml(lbMetric(third))}</div>
             <div class="podium-pillar r3">3</div>
           </button>
         </div>
       ` : ""}
 
-      <div class="section-label" style="margin-top:4px;">${catLabel} &bull; ${timeLabel} (${lb.length})</div>
+      <div class="section-label tnum" style="margin-top:2px;">${catLabel} &bull; ${timeLabel} (${lb.length})</div>
       ${lb.map((e) => `
         <button class="leaderboard-row ${e.isMe ? "you" : ""}" type="button" data-inspect-spotter="${e.isMe ? "" : e.id}">
           <span class="lb-rank">${e.rank}</span>
-          <div class="avatar-circle" style="width:38px; height:38px; font-size:13px;">${escapeHtml(e.name[0])}</div>
+          <div class="avatar-circle" style="width:36px; height:36px; font-size:13px;">${escapeHtml(e.name[0])}</div>
           <div class="person-meta">
             <div class="person-name">${escapeHtml(e.name)} ${e.isMe ? "(You)" : ""}</div>
             <div class="person-sub">${escapeHtml(lbSubtitle(e))}</div>
@@ -1047,21 +1094,21 @@
     if (!s) return;
     $("spotterDetailBody").innerHTML = `
       <div class="sheet-header">
-        <div style="display:flex; align-items:center; gap:12px;">
+        <div style="display:flex; align-items:center; gap:10px;">
           <div class="avatar-circle lg">${escapeHtml(s.name[0])}</div>
           <div>
             <h2 class="sheet-title">${escapeHtml(s.name)}</h2>
             <p class="car-trim">${escapeHtml(s.handle)} &bull; ${escapeHtml(s.rankTitle)}</p>
           </div>
         </div>
-        <button class="circle-btn" type="button" data-close-modal="spotterDetailModal" aria-label="Close profile" style="width:42px; height:42px;">&times;</button>
+        <button class="circle-btn" type="button" data-close-modal="spotterDetailModal" aria-label="Close profile" style="width:40px; height:40px;">${ICONS.close}</button>
       </div>
       <img class="detail-hero-photo" src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.topCar)}">
       <div class="telemetry-grid">
-        <div class="telemetry-cell"><div class="telemetry-label">Total Score</div><div class="telemetry-value">${s.score.toLocaleString()} pts</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Cars Spotted</div><div class="telemetry-value">${s.cars}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Top Vehicle</div><div class="telemetry-value" style="font-size:13px;">${escapeHtml(s.topCar)}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Peak HP</div><div class="telemetry-value">${s.hp} HP</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Total Score</div><div class="telemetry-value tnum">${s.score.toLocaleString()} pts</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Cars Spotted</div><div class="telemetry-value tnum">${s.cars}</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Top Vehicle</div><div class="telemetry-value" style="font-size:12.5px;">${escapeHtml(s.topCar)}</div></div>
+        <div class="telemetry-cell"><div class="telemetry-label">Peak HP</div><div class="telemetry-value tnum">${s.hp} HP</div></div>
       </div>
     `;
     openModal("spotterDetailModal");
@@ -1092,7 +1139,6 @@
 
     $("demoBannerClose").addEventListener("click", () => { $("demoBanner").hidden = true; });
 
-    // Modal backdrop / close buttons
     document.addEventListener("click", (e) => {
       const closeTarget = e.target.closest("[data-close-modal]");
       if (closeTarget) {
@@ -1106,7 +1152,6 @@
       const buyBtn = e.target.closest("[data-buy-pack]");
       if (buyBtn) redeemPack(buyBtn.dataset.buyPack);
 
-      // Friend actions
       const acc = e.target.closest("[data-accept-id]");
       if (acc) {
         const p = state.spotters.find((x) => x.id === acc.dataset.acceptId);
@@ -1138,7 +1183,6 @@
       }
     });
 
-    // Garage search, sort, chips, cards
     $("garageSearchInput").addEventListener("input", (e) => {
       state.searchQuery = e.target.value;
       $("garageSearchClear").hidden = !state.searchQuery;
@@ -1221,6 +1265,11 @@
       const b = e.target.closest("[data-rtier]");
       if (b) { state.radarTier = b.dataset.rtier || null; renderRadar(); }
     });
+    $("radarEmptyResetBtn").addEventListener("click", () => {
+      state.radarScope = "ALL";
+      state.radarTier = null;
+      renderRadar();
+    });
     $("radarPinsContainer").addEventListener("click", (e) => {
       const p = e.target.closest("[data-pin-id]");
       if (p) { state.selectedSightingId = p.dataset.pinId; renderRadar(); }
@@ -1267,8 +1316,12 @@
       renderCommunity();
     });
     $("communityRefreshBtn").addEventListener("click", () => {
-      renderCommunity();
-      showToast("Leaderboard standings refreshed");
+      state.communitySection = "standings";
+      renderCommunitySkeleton();
+      setTimeout(() => {
+        renderCommunity();
+        showToast("Leaderboard standings refreshed");
+      }, 360);
     });
     $("communityContent").addEventListener("click", (e) => {
       const cat = e.target.closest("[data-lbcat]");
@@ -1299,14 +1352,12 @@
       showToast("Demo account data cleared & reset");
     });
 
-    // Keyboard escape closes modals
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         document.querySelectorAll(".modal-backdrop").forEach((m) => { m.hidden = true; });
       }
     });
 
-    // Hash routing support (from privacy.html / terms.html bottom nav)
     window.addEventListener("hashchange", () => {
       const h = location.hash.replace("#", "");
       if (h) switchTab(h, false);

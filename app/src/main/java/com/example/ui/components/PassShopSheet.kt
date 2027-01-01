@@ -42,12 +42,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.SnapBoosterPack
 import com.example.model.SpotEconomyConfig
 import com.example.model.UserWallet
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.CobaltSoft
 import com.example.ui.theme.HairlineBorder
@@ -78,20 +80,20 @@ fun PassShopSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = PureWhite,
+        containerColor = CardSurface,
         contentColor = InkPrimary,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+        tonalElevation = 0.dp,
+        shape = RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 20.dp)
                 .testTag("pass_shop_sheet")
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -100,19 +102,19 @@ fun PassShopSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "FREE PORTFOLIO EDITION",
-                        color = CobaltAccent,
+                        color = InkMuted,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp
+                        letterSpacing = 0.8.sp
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Daily Snaps & Coins.",
+                        text = "Daily Snaps & Coins",
                         fontFamily = OutfitDisplayFont,
                         color = InkPrimary,
-                        fontSize = 24.sp,
+                        fontSize = 21.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.5).sp
+                        letterSpacing = (-0.6).sp
                     )
                 }
 
@@ -120,9 +122,9 @@ fun PassShopSheet(
                     onClick = onDismiss,
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(6.dp))
                         .background(PorcelainSurface)
-                        .border(1.dp, HairlineBorder, CircleShape)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                         .testTag("close_pass_shop_button")
                 ) {
                     Icon(
@@ -187,11 +189,12 @@ fun PassShopSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("wallet_summary_card"),
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(8.dp),
                 colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-                border = BorderStroke(1.dp, HairlineBorder)
+                border = BorderStroke(1.dp, HairlineBorder),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -199,17 +202,17 @@ fun PassShopSheet(
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(PureWhite)
-                                .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(CardSurface)
+                                .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
                                     imageVector = Icons.Default.CameraAlt,
                                     contentDescription = null,
                                     tint = CobaltAccent,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
@@ -217,7 +220,8 @@ fun PassShopSheet(
                                     color = InkPrimary,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.7.sp
+                                    letterSpacing = 0.5.sp,
+                                    style = TextStyle(fontFeatureSettings = "tnum")
                                 )
                             }
                         }
@@ -225,30 +229,31 @@ fun PassShopSheet(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(WarmGoldSoft)
-                                .border(1.dp, WarmGold.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                                .clip(RoundedCornerShape(6.dp))
+                                .background(CardSurface)
+                                .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
                                 .testTag("wallet_coin_balance_pill")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Stars,
                                 contentDescription = null,
-                                tint = WarmGold,
-                                modifier = Modifier.size(15.dp)
+                                tint = CobaltAccent,
+                                modifier = Modifier.size(14.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = "${userWallet.coinBalance} Coins",
                                 fontFamily = OutfitDisplayFont,
-                                color = WarmGoldDark,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                color = InkPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -260,14 +265,15 @@ fun PassShopSheet(
                             color = InkMuted,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.9.sp
+                            letterSpacing = 0.6.sp
                         )
                         Text(
                             text = "${userWallet.remainingSnapsToday} / ${userWallet.totalDailyLimit} left today",
                             fontFamily = OutfitDisplayFont,
                             color = if (userWallet.remainingSnapsToday == 0) RacingRed else InkPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
 
@@ -277,7 +283,7 @@ fun PassShopSheet(
                         progress = { progress },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(8.dp)
+                            .height(6.dp)
                             .clip(RoundedCornerShape(4.dp)),
                         color = if (userWallet.remainingSnapsToday == 0) RacingRed else CobaltAccent,
                         trackColor = MistSurface
@@ -287,22 +293,21 @@ fun PassShopSheet(
 
                     Text(
                         text = "Every identified car spot awards free Spot Coins (10–100 based on rarity). Failed captures never use a snap.",
-                        color = InkSecondary,
+                        color = InkMuted,
                         fontSize = 11.sp,
                         lineHeight = 16.sp
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Spend Earned Free Spot Coins for Extra Daily Snaps
             Text(
                 text = "EXTRA DAILY SNAPS (EARNED COINS)",
                 color = InkMuted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.1.sp
+                letterSpacing = 0.8.sp
             )
             Spacer(modifier = Modifier.height(8.dp))
 
@@ -311,14 +316,15 @@ fun PassShopSheet(
                     val canAfford = userWallet.coinBalance >= pack.coinCost
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = PureWhite),
-                        border = BorderStroke(1.dp, HairlineBorder)
+                        shape = RoundedCornerShape(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardSurface),
+                        border = BorderStroke(1.dp, HairlineBorder),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -328,16 +334,16 @@ fun PassShopSheet(
                                         text = pack.title,
                                         fontFamily = OutfitDisplayFont,
                                         color = InkPrimary,
-                                        fontSize = 15.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     if (!pack.badge.isNullOrBlank()) {
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Box(
                                             modifier = Modifier
-                                                .clip(RoundedCornerShape(999.dp))
+                                                .clip(RoundedCornerShape(6.dp))
                                                 .background(CobaltSoft)
-                                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                                .padding(horizontal = 6.dp, vertical = 2.dp)
                                         ) {
                                             Text(
                                                 text = pack.badge,
@@ -352,7 +358,7 @@ fun PassShopSheet(
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = pack.subtitle,
-                                    color = InkSecondary,
+                                    color = InkMuted,
                                     fontSize = 11.sp
                                 )
                             }
@@ -363,13 +369,13 @@ fun PassShopSheet(
                                 onClick = { onBuyBooster(pack) },
                                 enabled = canAfford && !isBusy,
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = InkPrimary,
-                                    contentColor = PureWhite,
-                                    disabledContainerColor = MistSurface,
+                                    containerColor = CobaltAccent,
+                                    contentColor = CardSurface,
+                                    disabledContainerColor = PorcelainSurface,
                                     disabledContentColor = InkMuted
                                 ),
-                                shape = RoundedCornerShape(999.dp),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                                shape = RoundedCornerShape(6.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .testTag("buy_booster_${pack.id}")
@@ -377,13 +383,14 @@ fun PassShopSheet(
                                 Icon(
                                     imageVector = Icons.Default.Bolt,
                                     contentDescription = null,
-                                    modifier = Modifier.size(15.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "${pack.coinCost} Coins",
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = TextStyle(fontFeatureSettings = "tnum")
                                 )
                             }
                         }
@@ -391,46 +398,46 @@ fun PassShopSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Free Portfolio Release Notice
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("free_edition_info_card"),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(8.dp),
                 colors = CardDefaults.cardColors(containerColor = CobaltSoft),
-                border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.25f))
+                border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.25f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier.padding(12.dp),
                     verticalAlignment = Alignment.Top
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(PureWhite)
-                            .border(1.dp, CobaltAccent.copy(alpha = 0.25f), CircleShape),
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(CardSurface)
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shield,
                             contentDescription = null,
                             tint = CobaltAccent,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
                             text = "100% Free — Spot Coins Only",
                             fontFamily = OutfitDisplayFont,
                             color = InkPrimary,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = "Auto Spotter is completely free to use with no ads or paid tiers. Daily scans refill automatically at midnight, and Spot Coins are earned solely by spotting cars.",
                             color = InkSecondary,

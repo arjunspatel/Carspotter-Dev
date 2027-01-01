@@ -58,10 +58,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -76,11 +74,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -92,7 +90,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import com.example.model.SpotEconomyConfig
 import com.example.ui.CarSpotterViewModel
+import com.example.ui.components.SpotAnalysisSkeletonCard
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
+import com.example.ui.theme.CobaltSoft
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
@@ -101,8 +102,6 @@ import com.example.ui.theme.OutfitDisplayFont
 import com.example.ui.theme.PorcelainSurface
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RacingRed
-import com.example.ui.theme.WarmGold
-import com.example.ui.theme.WarmGoldSoft
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ExecutorService
@@ -284,7 +283,7 @@ fun CameraCaptureScreen(
                 factory = { previewView }
             )
         } else {
-            // Pure White Editorial Camera Permission Card
+            // Crisp Camera Permission Card
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -294,43 +293,44 @@ fun CameraCaptureScreen(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .padding(24.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(PorcelainSurface)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(22.dp))
-                        .padding(28.dp)
+                        .padding(20.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(CardSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                        .padding(22.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(58.dp)
-                            .clip(CircleShape)
-                            .background(PureWhite)
-                            .border(1.dp, HairlineBorder, CircleShape),
+                            .size(52.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(PorcelainSurface)
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.CameraAlt,
                             contentDescription = null,
                             tint = InkPrimary,
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = "Camera Access Required",
                         fontFamily = OutfitDisplayFont,
                         color = InkPrimary,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.4).sp
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Enable camera access to identify real cars in your surroundings.",
-                        color = InkSecondary,
-                        fontSize = 13.sp,
+                        color = InkMuted,
+                        fontSize = 12.sp,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     Button(
                         onClick = {
                             permissionLauncher.launch(
@@ -341,10 +341,11 @@ fun CameraCaptureScreen(
                                 )
                             )
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = InkPrimary, contentColor = PureWhite),
-                        shape = RoundedCornerShape(12.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = CobaltAccent, contentColor = PureWhite),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.height(48.dp)
                     ) {
-                        Text("Grant Camera Permission", fontWeight = FontWeight.Bold)
+                        Text("Grant Camera Permission", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -355,12 +356,12 @@ fun CameraCaptureScreen(
             CameraViewfinderHUD(isAnalyzing = isAnalyzing)
         }
 
-        // Top Clean White Frosted Status Bar + Quota HUD
+        // Top Crisp Status Bar + Quota HUD
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -370,10 +371,10 @@ fun CameraCaptureScreen(
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(PureWhite.copy(alpha = 0.94f))
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(CardSurface.copy(alpha = 0.96f))
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                         .testTag("anti_cheat_badge"),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -381,7 +382,7 @@ fun CameraCaptureScreen(
                         imageVector = Icons.Default.VerifiedUser,
                         contentDescription = null,
                         tint = CobaltAccent,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -389,7 +390,7 @@ fun CameraCaptureScreen(
                         color = InkPrimary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.6.sp
+                        letterSpacing = 0.5.sp
                     )
                 }
 
@@ -402,9 +403,9 @@ fun CameraCaptureScreen(
                         },
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(CircleShape)
-                            .background(PureWhite.copy(alpha = 0.94f))
-                            .border(1.dp, HairlineBorder, CircleShape)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(CardSurface.copy(alpha = 0.96f))
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                             .testTag("torch_toggle_button")
                     ) {
                         Icon(
@@ -427,9 +428,9 @@ fun CameraCaptureScreen(
                         },
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(CircleShape)
-                            .background(PureWhite.copy(alpha = 0.94f))
-                            .border(1.dp, HairlineBorder, CircleShape)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(CardSurface.copy(alpha = 0.96f))
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                             .testTag("camera_switch_button")
                     ) {
                         Icon(
@@ -446,15 +447,15 @@ fun CameraCaptureScreen(
             Row(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(PureWhite.copy(alpha = 0.95f))
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(CardSurface.copy(alpha = 0.96f))
                     .border(
                         1.dp,
                         if (userWallet.remainingSnapsToday == 0) RacingRed.copy(alpha = 0.55f) else HairlineBorder,
-                        RoundedCornerShape(999.dp)
+                        RoundedCornerShape(6.dp)
                     )
                     .clickable { viewModel.openPassShop() }
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
                     .testTag("camera_open_shop_button"),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -465,7 +466,8 @@ fun CameraCaptureScreen(
                         color = if (userWallet.remainingSnapsToday == 0) RacingRed else InkPrimary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp
+                        letterSpacing = 0.4.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
 
@@ -480,7 +482,7 @@ fun CameraCaptureScreen(
                     Icon(
                         imageVector = Icons.Default.Stars,
                         contentDescription = "Spot Coins",
-                        tint = WarmGold,
+                        tint = CobaltAccent,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
@@ -488,14 +490,15 @@ fun CameraCaptureScreen(
                         text = "${userWallet.coinBalance}",
                         color = InkPrimary,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
 
                 Box(
                     modifier = Modifier
                         .size(22.dp)
-                        .clip(CircleShape)
+                        .clip(RoundedCornerShape(4.dp))
                         .background(CobaltAccent),
                     contentAlignment = Alignment.Center
                 ) {
@@ -509,61 +512,29 @@ fun CameraCaptureScreen(
             }
         }
 
-        // Pure White Editorial Scanning Progress Card
+        // Content-shaped Skeleton Loader during Vehicle Analysis
         if (isAnalyzing) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(PureWhite.copy(alpha = 0.72f)),
+                    .background(PureWhite.copy(alpha = 0.78f)),
                 contentAlignment = Alignment.Center
             ) {
-                Card(
+                SpotAnalysisSkeletonCard(
+                    statusLabel = scanningText,
                     modifier = Modifier
-                        .fillMaxWidth(0.84f)
-                        .padding(16.dp),
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, HairlineBorder),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp)
-                    ) {
-                        CircularProgressIndicator(
-                            color = CobaltAccent,
-                            trackColor = PorcelainSurface,
-                            strokeWidth = 3.dp,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(modifier = Modifier.height(18.dp))
-                        Text(
-                            text = "Identifying Vehicle",
-                            fontFamily = OutfitDisplayFont,
-                            color = InkPrimary,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = scanningText,
-                            color = InkSecondary,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
+                        .fillMaxWidth(0.86f)
+                        .padding(14.dp)
+                )
             }
         }
 
-        // Bottom Clean White Capture Dock
+        // Bottom Clean Capture Dock
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (userWallet.remainingSnapsToday <= 0) {
@@ -571,30 +542,30 @@ fun CameraCaptureScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("daily_limit_reached_dock"),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite.copy(alpha = 0.96f)),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardSurface.copy(alpha = 0.98f)),
                     border = androidx.compose.foundation.BorderStroke(1.dp, HairlineBorder),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
                             text = "DAILY SNAP LIMIT REACHED",
                             color = RacingRed,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.8.sp
+                            letterSpacing = 0.7.sp
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "Unlock extra snaps with earned Spot Coins or check back tomorrow.",
-                            color = InkSecondary,
+                            color = InkMuted,
                             fontSize = 11.sp,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         val singleBooster = SpotEconomyConfig.snapBoosterPacks.first()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -604,54 +575,60 @@ fun CameraCaptureScreen(
                                 Button(
                                     onClick = { viewModel.buySnapBoosterWithCoins(singleBooster) },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = WarmGoldSoft,
+                                        containerColor = PorcelainSurface,
                                         contentColor = InkPrimary
                                     ),
-                                    shape = RoundedCornerShape(999.dp),
+                                    shape = RoundedCornerShape(6.dp),
+                                    border = androidx.compose.foundation.BorderStroke(1.dp, HairlineBorder),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
                                         .testTag("quick_refill_snap_button")
                                 ) {
-                                    Text("+1 Snap (${singleBooster.coinCost} Coins)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "+1 Snap (${singleBooster.coinCost} Coins)",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
+                                    )
                                 }
                             }
                             Button(
                                 onClick = { viewModel.openPassShop() },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = InkPrimary,
+                                    containerColor = CobaltAccent,
                                     contentColor = PureWhite
                                 ),
-                                shape = RoundedCornerShape(999.dp),
+                                shape = RoundedCornerShape(6.dp),
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
                                     .testTag("dock_open_pass_shop_button")
                             ) {
-                                Text("Snaps & Coins", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text("Snaps & Coins", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
             } else {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(PureWhite.copy(alpha = 0.92f))
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
-                        .padding(horizontal = 14.dp, vertical = 5.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(CardSurface.copy(alpha = 0.94f))
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
                 ) {
                     Text(
                         text = "CENTER CAR IN FRAME",
                         color = InkPrimary,
                         fontSize = 10.sp,
-                        letterSpacing = 1.2.sp,
+                        letterSpacing = 1.0.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
             }
 
             ShutterButton(
@@ -777,18 +754,10 @@ fun CameraViewfinderHUD(isAnalyzing: Boolean) {
         if (isAnalyzing) {
             val laserY = top + (boxHeight * scanY)
             drawLine(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        Color.Transparent,
-                        CobaltAccent,
-                        PureWhite,
-                        CobaltAccent,
-                        Color.Transparent
-                    )
-                ),
+                color = CobaltAccent,
                 start = Offset(left, laserY),
                 end = Offset(right, laserY),
-                strokeWidth = 4f
+                strokeWidth = 3f
             )
         }
     }

@@ -13,7 +13,7 @@
     <header class="topbar">
       <a class="brand-group" href="./index.html#garage" aria-label="Auto Spotter Garage">
         <div class="brand-logo">
-          <img src="./assets/auto_spotter_logo.jpg" alt="Auto Spotter logo" width="38" height="38">
+          <img src="./assets/auto_spotter_logo.jpg" alt="Auto Spotter logo" width="34" height="34">
         </div>
         <div class="brand-text">
           <span class="brand-title">Auto Spotter</span>
@@ -31,16 +31,20 @@
     <main class="app-main">
       <div class="doc-page">
         <div class="doc-back-row">
-          <a class="btn-outline-pill" href="./index.html#community" style="min-height:38px; padding:0 12px; font-size:11px; text-decoration:none;">&larr; Back to Community</a>
-          <a class="text-action-btn" href="./privacy.html">Privacy &rarr;</a>
+          <a class="btn-outline-pill" href="./index.html#community" style="min-height:36px; padding:0 10px; font-size:11.5px;">
+            <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            Back to Community
+          </a>
+          <a class="text-action-btn" href="./privacy.html">
+            Privacy
+            <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </a>
         </div>
 
-        <div class="garage-hero" style="padding:18px;">
-          <div class="garage-hero-inner">
-            <div class="kicker">Usage Terms</div>
-            <h1 class="screen-title">Terms of Use.</h1>
-            <p class="screen-subtitle">Auto Spotter (Free Portfolio Edition) &bull; Provided free with no ads or paid tiers.</p>
-          </div>
+        <div class="garage-hero">
+          <div class="kicker">Usage Terms</div>
+          <h1 class="screen-title">Terms of Use.</h1>
+          <p class="screen-subtitle">Auto Spotter (Free Portfolio Edition) &bull; Provided free with no ads or paid tiers.</p>
         </div>
 
         <article class="doc-card" style="background:var(--surface);">
@@ -81,7 +85,7 @@
           <p>
             You may delete your account and cloud data at any time via <strong>Community &rarr; Profile &rarr; Delete Account</strong>.
             Accounts engaging in automated scraping or quota abuse may be restricted or removed.
-            Questions may be sent to <a href="mailto:[your-support-email]" style="color:var(--cobalt); font-weight:600;">[your-support-email]</a>.
+            Questions may be sent to <a href="mailto:[your-support-email]" style="color:var(--accent); font-weight:600;">[your-support-email]</a>.
           </p>
         </article>
       </div>
@@ -89,23 +93,23 @@
 
     <nav class="bottom-nav" aria-label="Primary App Navigation">
       <a class="nav-item" href="./index.html#garage">
-        <span class="nav-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg></span>
+        <span class="nav-icon-wrap"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg></span>
         <span class="nav-label">Garage</span>
       </a>
       <a class="nav-item" href="./index.html#radar">
-        <span class="nav-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></span>
+        <span class="nav-icon-wrap"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></span>
         <span class="nav-label">Radar</span>
       </a>
       <a class="nav-item spot-tab" href="./index.html#spot">
-        <span class="nav-spot-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></span>
+        <span class="nav-spot-circle"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
         <span class="nav-label">Spot</span>
       </a>
       <a class="nav-item" href="./index.html#friends">
-        <span class="nav-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></span>
+        <span class="nav-icon-wrap"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
         <span class="nav-label">Friends</span>
       </a>
       <a class="nav-item active" href="./index.html#community">
-        <span class="nav-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg></span>
+        <span class="nav-icon-wrap"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
         <span class="nav-label">Community</span>
       </a>
     </nav>

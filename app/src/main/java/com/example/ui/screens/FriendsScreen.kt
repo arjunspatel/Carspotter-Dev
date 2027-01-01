@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +64,7 @@ import com.example.model.FriendRequest
 import com.example.model.SpotterProfile
 import com.example.ui.CarSpotterViewModel
 import com.example.ui.FriendsSection
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.CobaltSoft
 import com.example.ui.theme.HairlineBorder
@@ -74,8 +76,6 @@ import com.example.ui.theme.PorcelainSurface
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RacingRed
 import com.example.ui.theme.RacingRedSoft
-import com.example.ui.theme.WarmGold
-import com.example.ui.theme.WarmGoldSoft
 
 private data class BattleOpponent(
     val username: String,
@@ -101,8 +101,8 @@ fun FriendsScreen(
             .fillMaxSize()
             .background(PureWhite)
             .testTag("friends_screen"),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             Row(
@@ -116,36 +116,36 @@ fun FriendsScreen(
                         color = CobaltAccent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp
+                        letterSpacing = 1.0.sp
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Friends Garage.",
                         fontFamily = OutfitDisplayFont,
-                        fontSize = 26.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkPrimary,
-                        letterSpacing = (-0.5).sp
+                        letterSpacing = (-0.6).sp
                     )
                     Text(
                         text = "Friends, requests, and garage battles",
                         fontSize = 12.sp,
-                        color = InkSecondary
+                        color = InkMuted
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(8.dp))
                         .background(PorcelainSurface)
-                        .border(1.dp, HairlineBorder, CircleShape),
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.People,
                         contentDescription = "Friends",
                         tint = InkPrimary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -168,7 +168,8 @@ fun FriendsScreen(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = InkMuted,
-                    letterSpacing = 1.3.sp,
+                    letterSpacing = 1.0.sp,
+                    style = TextStyle(fontFeatureSettings = "tnum"),
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
@@ -179,54 +180,58 @@ fun FriendsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("requests_empty_state"),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-                        border = BorderStroke(1.dp, HairlineBorder)
+                        shape = RoundedCornerShape(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardSurface),
+                        border = BorderStroke(1.dp, HairlineBorder),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(24.dp),
+                                .padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(50.dp)
-                                    .clip(CircleShape)
-                                    .background(PureWhite)
-                                    .border(1.dp, HairlineBorder, CircleShape),
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(PorcelainSurface)
+                                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.MarkEmailUnread,
                                     contentDescription = null,
                                     tint = CobaltAccent,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = "No pending incoming requests",
                                 fontFamily = OutfitDisplayFont,
                                 color = InkPrimary,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.3).sp
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "When another spotter sends you a friend request, you can accept or decline it here.",
-                                color = InkSecondary,
+                                text = "Incoming friend requests appear here for quick approval.",
+                                color = InkMuted,
                                 fontSize = 12.sp,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 18.sp
+                                textAlign = TextAlign.Center
                             )
-                            Spacer(modifier = Modifier.height(14.dp))
-                            OutlinedButton(
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
                                 onClick = { viewModel.navigateToCommunitySearch() },
-                                shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(1.dp, HairlineBorder)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = CobaltAccent,
+                                    contentColor = PureWhite
+                                ),
+                                shape = RoundedCornerShape(6.dp)
                             ) {
-                                Text("Find Spotters", color = InkPrimary, fontWeight = FontWeight.SemiBold)
+                                Text("Find Spotters", fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -248,8 +253,9 @@ fun FriendsScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkMuted,
-                        letterSpacing = 1.3.sp,
-                        modifier = Modifier.padding(top = 8.dp)
+                        letterSpacing = 1.0.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.padding(top = 6.dp)
                     )
                 }
 
@@ -269,14 +275,15 @@ fun FriendsScreen(
                             .fillMaxWidth()
                             .clickable { viewModel.setFriendsSection(FriendsSection.REQUESTS) }
                             .testTag("pending_requests_callout"),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(8.dp),
                         colors = CardDefaults.cardColors(containerColor = CobaltSoft),
-                        border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.3f))
+                        border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.25f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
@@ -285,14 +292,15 @@ fun FriendsScreen(
                                     imageVector = Icons.Default.MarkEmailUnread,
                                     contentDescription = null,
                                     tint = CobaltAccent,
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(16.dp)
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "${incomingRequests.size} pending friend ${if (incomingRequests.size == 1) "request" else "requests"} waiting",
+                                    text = "${incomingRequests.size} pending friend ${if (incomingRequests.size == 1) "request" else "requests"}",
                                     color = CobaltAccent,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = TextStyle(fontFeatureSettings = "tnum")
                                 )
                             }
                             Text(
@@ -306,20 +314,21 @@ fun FriendsScreen(
                 }
             }
 
-            // Quick Battle Editorial Banner
+            // Quick Battle Banner
             item {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("garage_battle_banner"),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-                    border = BorderStroke(1.dp, HairlineBorder)
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardSurface),
+                    border = BorderStroke(1.dp, HairlineBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
+                            .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -328,31 +337,31 @@ fun FriendsScreen(
                                 Icon(
                                     imageVector = Icons.Default.ElectricBolt,
                                     contentDescription = null,
-                                    tint = WarmGold,
-                                    modifier = Modifier.size(16.dp)
+                                    tint = CobaltAccent,
+                                    modifier = Modifier.size(14.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = "GARAGE BATTLES",
-                                    color = WarmGold,
+                                    color = CobaltAccent,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
-                                    letterSpacing = 1.2.sp
+                                    letterSpacing = 0.9.sp
                                 )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = if (addedFriends.isNotEmpty()) {
-                                    "Challenge a friend to compare your top horsepower and speed."
+                                    "Compare your top horsepower and speed."
                                 } else {
-                                    "Send friend requests in Community to compare garages head-to-head."
+                                    "Connect with spotters to battle garages."
                                 },
-                                color = InkSecondary,
+                                color = InkMuted,
                                 fontSize = 12.sp
                             )
                         }
 
-                        Spacer(modifier = Modifier.width(12.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
 
                         if (addedFriends.isNotEmpty()) {
                             val topFriend = addedFriends.first()
@@ -366,26 +375,26 @@ fun FriendsScreen(
                                     )
                                 },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = InkPrimary,
+                                    containerColor = CobaltAccent,
                                     contentColor = PureWhite
                                 ),
-                                shape = RoundedCornerShape(999.dp),
-                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp)
+                                shape = RoundedCornerShape(6.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
                             ) {
-                                Text("Quick Battle", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Quick Battle", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         } else {
                             Button(
                                 onClick = { viewModel.navigateToCommunitySearch() },
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = InkPrimary,
+                                    containerColor = CobaltAccent,
                                     contentColor = PureWhite
                                 ),
-                                shape = RoundedCornerShape(999.dp),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                                shape = RoundedCornerShape(6.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 modifier = Modifier.testTag("find_friends_button")
                             ) {
-                                Text("Find Friends", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Find Friends", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -397,55 +406,59 @@ fun FriendsScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 6.dp)
                             .testTag("friends_empty_state"),
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-                        border = BorderStroke(1.dp, HairlineBorder)
+                        shape = RoundedCornerShape(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardSurface),
+                        border = BorderStroke(1.dp, HairlineBorder),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(28.dp),
+                                .padding(20.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(PureWhite)
-                                    .border(1.dp, HairlineBorder, CircleShape),
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(PorcelainSurface)
+                                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.PersonSearch,
                                     contentDescription = null,
                                     tint = CobaltAccent,
-                                    modifier = Modifier.size(26.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = "No friends connected yet",
                                 fontFamily = OutfitDisplayFont,
                                 color = InkPrimary,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.3).sp
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "Send friend requests in Community. Once they accept, they'll appear here.",
-                                color = InkSecondary,
-                                fontSize = 13.sp,
+                                text = "Send friend requests in Community to compare garages.",
+                                color = InkMuted,
+                                fontSize = 12.sp,
                                 textAlign = TextAlign.Center
                             )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            OutlinedButton(
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
                                 onClick = { viewModel.navigateToCommunitySearch() },
-                                shape = RoundedCornerShape(999.dp),
-                                border = BorderStroke(1.dp, HairlineBorder)
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = CobaltAccent,
+                                    contentColor = PureWhite
+                                ),
+                                shape = RoundedCornerShape(6.dp)
                             ) {
-                                Text("Browse Community", color = InkPrimary, fontWeight = FontWeight.SemiBold)
+                                Text("Browse Community", fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -457,7 +470,8 @@ fun FriendsScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkMuted,
-                        letterSpacing = 1.3.sp,
+                        letterSpacing = 1.0.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
@@ -483,8 +497,9 @@ fun FriendsScreen(
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkMuted,
-                        letterSpacing = 1.3.sp,
-                        modifier = Modifier.padding(top = 6.dp)
+                        letterSpacing = 1.0.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
 
@@ -493,16 +508,16 @@ fun FriendsScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(PorcelainSurface)
-                                .border(1.dp, HairlineBorder, RoundedCornerShape(16.dp))
-                                .padding(20.dp),
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(CardSurface)
+                                .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                                .padding(16.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Your friends haven't snapped a car yet. Check back soon!",
-                                color = InkSecondary,
-                                fontSize = 13.sp,
+                                text = "No recent sightings from friends yet.",
+                                color = InkMuted,
+                                fontSize = 12.sp,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -526,7 +541,7 @@ fun FriendsScreen(
         }
 
         item {
-            Spacer(modifier = Modifier.height(30.dp))
+            Spacer(modifier = Modifier.height(20.dp))
         }
     }
 
@@ -550,23 +565,23 @@ private fun FriendsSectionTabs(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
+            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         val feedSelected = selectedSection == FriendsSection.FEED
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (feedSelected) PureWhite else Color.Transparent)
+                .height(44.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (feedSelected) CardSurface else Color.Transparent)
                 .border(
                     width = if (feedSelected) 1.dp else 0.dp,
                     color = if (feedSelected) HairlineBorder else Color.Transparent,
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(6.dp)
                 )
                 .clickable { onSelectSection(FriendsSection.FEED) }
                 .testTag("friends_tab_feed"),
@@ -577,7 +592,8 @@ private fun FriendsSectionTabs(
                 fontFamily = OutfitDisplayFont,
                 color = if (feedSelected) InkPrimary else InkMuted,
                 fontSize = 13.sp,
-                fontWeight = if (feedSelected) FontWeight.Bold else FontWeight.Medium
+                fontWeight = if (feedSelected) FontWeight.Bold else FontWeight.Medium,
+                style = TextStyle(fontFeatureSettings = "tnum")
             )
         }
 
@@ -585,13 +601,13 @@ private fun FriendsSectionTabs(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (requestsSelected) PureWhite else Color.Transparent)
+                .height(44.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (requestsSelected) CardSurface else Color.Transparent)
                 .border(
                     width = if (requestsSelected) 1.dp else 0.dp,
                     color = if (requestsSelected) HairlineBorder else Color.Transparent,
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(6.dp)
                 )
                 .clickable { onSelectSection(FriendsSection.REQUESTS) }
                 .testTag("friends_tab_requests"),
@@ -609,7 +625,7 @@ private fun FriendsSectionTabs(
                     Spacer(modifier = Modifier.width(6.dp))
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .background(RacingRed)
                             .padding(horizontal = 6.dp, vertical = 1.dp)
                     ) {
@@ -617,7 +633,8 @@ private fun FriendsSectionTabs(
                             text = "$incomingRequestsCount",
                             color = PureWhite,
                             fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
                 }
@@ -636,11 +653,12 @@ private fun IncomingFriendRequestCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("incoming_request_${request.senderId}"),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
-        border = BorderStroke(1.dp, HairlineBorder)
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, HairlineBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -651,43 +669,43 @@ private fun IncomingFriendRequestCard(
                         contentDescription = request.senderName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .border(1.dp, HairlineBorder, CircleShape)
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(6.dp))
                             .background(CobaltSoft)
-                            .border(1.dp, CobaltAccent.copy(alpha = 0.25f), CircleShape),
+                            .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(6.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = request.senderName.take(1).uppercase(),
                             fontFamily = OutfitDisplayFont,
                             color = CobaltAccent,
-                            fontSize = 16.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = request.senderName,
                         color = InkPrimary,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${request.senderHandle} wants to connect",
-                        color = InkSecondary,
+                        color = InkMuted,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -695,15 +713,15 @@ private fun IncomingFriendRequestCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
                     onClick = onDecline,
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(6.dp),
                     border = BorderStroke(1.dp, RacingRed.copy(alpha = 0.35f)),
                     colors = ButtonDefaults.outlinedButtonColors(
                         containerColor = RacingRedSoft.copy(alpha = 0.45f),
@@ -720,14 +738,14 @@ private fun IncomingFriendRequestCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Decline", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Decline", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
 
                 Button(
                     onClick = onAccept,
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InkPrimary,
+                        containerColor = CobaltAccent,
                         contentColor = PureWhite
                     ),
                     modifier = Modifier
@@ -741,7 +759,7 @@ private fun IncomingFriendRequestCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Accept", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Accept", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -757,31 +775,32 @@ private fun OutgoingFriendRequestCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("outgoing_request_${request.receiverId}"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-        border = BorderStroke(1.dp, HairlineBorder)
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, HairlineBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(PureWhite)
-                        .border(1.dp, HairlineBorder, CircleShape),
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(PorcelainSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Schedule,
                         contentDescription = null,
                         tint = InkMuted,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(17.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
@@ -789,14 +808,14 @@ private fun OutgoingFriendRequestCard(
                     Text(
                         text = request.receiverName,
                         color = InkPrimary,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${request.receiverHandle} • Request Pending",
-                        color = InkSecondary,
+                        color = InkMuted,
                         fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -808,7 +827,7 @@ private fun OutgoingFriendRequestCard(
 
             OutlinedButton(
                 onClick = onCancel,
-                shape = RoundedCornerShape(999.dp),
+                shape = RoundedCornerShape(6.dp),
                 border = BorderStroke(1.dp, HairlineBorder),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                 modifier = Modifier.testTag("cancel_request_${request.receiverId}")
@@ -829,14 +848,15 @@ private fun FriendRosterCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("friend_roster_${friend.userId}"),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
-        border = BorderStroke(1.dp, HairlineBorder)
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, HairlineBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -846,23 +866,23 @@ private fun FriendRosterCard(
                         model = friend.avatarUrl,
                         contentDescription = friend.username,
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(6.dp))
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(6.dp))
                             .background(CobaltSoft)
-                            .border(1.dp, CobaltAccent.copy(alpha = 0.25f), CircleShape),
+                            .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(6.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = friend.username.take(1).uppercase(),
                             fontFamily = OutfitDisplayFont,
                             color = CobaltAccent,
-                            fontSize = 15.sp,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -878,7 +898,8 @@ private fun FriendRosterCard(
                     Text(
                         text = "${friend.totalScore} pts • ${friend.totalSpotsCount} cars",
                         color = InkMuted,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                     if (friend.topCar.isNotBlank()) {
                         Text(
@@ -895,17 +916,17 @@ private fun FriendRosterCard(
                 Button(
                     onClick = onBattleClick,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InkPrimary,
+                        containerColor = CobaltAccent,
                         contentColor = PureWhite
                     ),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(6.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
-                    Text("Battle", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Battle", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
                 OutlinedButton(
                     onClick = onRemoveClick,
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(6.dp),
                     border = BorderStroke(1.dp, HairlineBorder),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                 ) {
@@ -927,12 +948,12 @@ private fun FriendSpotCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("friend_spot_${activity.id}"),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
         border = BorderStroke(1.dp, HairlineBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -944,23 +965,23 @@ private fun FriendSpotCard(
                             model = activity.avatarUrl,
                             contentDescription = activity.username,
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(6.dp))
                         )
                     } else {
                         Box(
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
+                                .size(36.dp)
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(CobaltSoft)
-                                .border(1.dp, CobaltAccent.copy(alpha = 0.25f), CircleShape),
+                                .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(6.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = activity.username.take(1).uppercase(),
                                 fontFamily = OutfitDisplayFont,
                                 color = CobaltAccent,
-                                fontSize = 15.sp,
+                                fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -973,7 +994,7 @@ private fun FriendSpotCard(
                             Text(
                                 text = activity.username,
                                 color = InkPrimary,
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             if (activity.isVerified) {
@@ -982,7 +1003,7 @@ private fun FriendSpotCard(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = "Verified Sighting",
                                     tint = CobaltAccent,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                             }
                         }
@@ -1000,8 +1021,8 @@ private fun FriendSpotCard(
                         containerColor = PorcelainSurface,
                         contentColor = InkPrimary
                     ),
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     border = BorderStroke(1.dp, HairlineBorder)
                 ) {
                     Icon(
@@ -1015,15 +1036,15 @@ private fun FriendSpotCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1032,7 +1053,7 @@ private fun FriendSpotCard(
                         text = activity.carName,
                         fontFamily = OutfitDisplayFont,
                         color = InkPrimary,
-                        fontSize = 14.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
@@ -1046,30 +1067,32 @@ private fun FriendSpotCard(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(tierColor.copy(alpha = 0.12f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .background(CardSurface)
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = activity.rarityTier.label.uppercase(),
                             color = tierColor,
-                            fontSize = 10.sp,
+                            fontSize = 9.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
 
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(WarmGoldSoft)
+                            .background(CobaltSoft)
                             .padding(horizontal = 7.dp, vertical = 3.dp)
                     ) {
                         Text(
                             text = "+${activity.pointsEarned} pts",
-                            color = WarmGold,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            color = CobaltAccent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
                 }
@@ -1099,27 +1122,28 @@ private fun GarageBattleDialog(
                 .fillMaxWidth()
                 .padding(8.dp)
                 .testTag("garage_battle_modal"),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = PureWhite),
+            shape = RoundedCornerShape(8.dp),
+            colors = CardDefaults.cardColors(containerColor = CardSurface),
             border = BorderStroke(1.dp, HairlineBorder),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(22.dp),
+                modifier = Modifier.padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(CobaltSoft),
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(CobaltSoft)
+                        .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(8.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.CompareArrows,
                         contentDescription = null,
                         tint = CobaltAccent,
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(22.dp)
                     )
                 }
 
@@ -1129,8 +1153,9 @@ private fun GarageBattleDialog(
                     text = "Garage Battle Showdown",
                     fontFamily = OutfitDisplayFont,
                     color = InkPrimary,
-                    fontSize = 20.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.4).sp,
                     textAlign = TextAlign.Center
                 )
 
@@ -1142,9 +1167,9 @@ private fun GarageBattleDialog(
                     textAlign = TextAlign.Center
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1160,7 +1185,7 @@ private fun GarageBattleDialog(
                             color = CobaltAccent,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
+                            letterSpacing = 0.8.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -1170,34 +1195,36 @@ private fun GarageBattleDialog(
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "$myHp HP",
                             fontFamily = OutfitDisplayFont,
                             color = InkPrimary,
                             fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                         Text(
                             text = "${userBestCar?.topSpeedMph ?: 0} MPH",
-                            color = InkSecondary,
-                            fontSize = 11.sp
+                            color = InkMuted,
+                            fontSize = 11.sp,
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
 
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(6.dp))
                             .background(PorcelainSurface)
-                            .border(1.dp, HairlineBorder, CircleShape),
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = "VS",
-                            color = RacingRed,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Black
+                            color = InkPrimary,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
 
@@ -1207,10 +1234,10 @@ private fun GarageBattleDialog(
                     ) {
                         Text(
                             text = opponent.username.uppercase(),
-                            color = WarmGold,
+                            color = InkSecondary,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
+                            letterSpacing = 0.8.sp
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
@@ -1220,36 +1247,38 @@ private fun GarageBattleDialog(
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "$friendHp HP",
                             fontFamily = OutfitDisplayFont,
-                            color = WarmGold,
+                            color = CobaltAccent,
                             fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                         Text(
                             text = "${opponent.topSpeedMph} MPH",
-                            color = InkSecondary,
-                            fontSize = 11.sp
+                            color = InkMuted,
+                            fontSize = 11.sp,
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InkPrimary,
+                        containerColor = CobaltAccent,
                         contentColor = PureWhite
                     ),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(6.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(46.dp)
+                        .height(48.dp)
                 ) {
-                    Text("Close Battle Result", fontWeight = FontWeight.Bold)
+                    Text("Close Battle Result", fontWeight = FontWeight.SemiBold)
                 }
             }
         }

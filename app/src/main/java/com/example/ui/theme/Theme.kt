@@ -8,34 +8,35 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
 private val CarSpotterLightColorScheme = lightColorScheme(
-    primary = InkPrimary,
-    onPrimary = PureWhite,
-    primaryContainer = MistSurface,
-    onPrimaryContainer = InkPrimary,
-    secondary = CobaltAccent,
-    onSecondary = PureWhite,
-    secondaryContainer = CobaltSoft,
-    onSecondaryContainer = CobaltAccent,
+    primary = CobaltAccent,
+    onPrimary = CardSurface,
+    primaryContainer = CobaltSoft,
+    onPrimaryContainer = CobaltAccent,
+    secondary = InkPrimary,
+    onSecondary = CardSurface,
+    secondaryContainer = PorcelainSurface,
+    onSecondaryContainer = InkPrimary,
     tertiary = RacingRed,
-    onTertiary = PureWhite,
+    onTertiary = CardSurface,
     tertiaryContainer = RacingRedSoft,
     onTertiaryContainer = RacingRed,
     background = PureWhite,
     onBackground = InkPrimary,
-    surface = PureWhite,
+    surface = CardSurface,
     onSurface = InkPrimary,
     surfaceVariant = PorcelainSurface,
     onSurfaceVariant = InkSecondary,
     outline = HairlineBorder,
-    outlineVariant = MistSurface
+    outlineVariant = HairlineStrong
 )
 
+// Crisp standardized rounded-md (6.dp) and rounded-lg (8.dp) shapes
 private val CarSpotterShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
-    extraLarge = RoundedCornerShape(28.dp)
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(10.dp)
 )
 
 @Composable

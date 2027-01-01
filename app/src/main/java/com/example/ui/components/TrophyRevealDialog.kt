@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +64,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.ai.RecognitionResult
 import com.example.ai.RecognitionStatus
 import com.example.model.CarSpot
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.CobaltSoft
 import com.example.ui.theme.HairlineBorder
@@ -104,18 +106,18 @@ fun TrophyRevealDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth(0.94f)
-                .padding(vertical = 24.dp)
-                .clip(RoundedCornerShape(26.dp))
-                .border(1.dp, borderAccent, RoundedCornerShape(26.dp))
+                .padding(vertical = 16.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .border(1.dp, borderAccent, RoundedCornerShape(8.dp))
                 .testTag("trophy_reveal_dialog"),
-            color = PureWhite,
-            shadowElevation = 12.dp
+            color = CardSurface,
+            shadowElevation = 0.dp
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(22.dp),
+                    .padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (!result.isSuccess || car == null) {
@@ -154,13 +156,13 @@ private fun TrophySuccessContent(
 ) {
     val tierColor = Color(car.rarityTier.colorHex)
 
-    // Top Rarity Header Banner (immediately visible right when snapped)
+    // Top Rarity Header Banner
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(tierColor.copy(alpha = 0.10f))
-            .border(1.dp, tierColor.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(8.dp))
+            .background(PorcelainSurface)
+            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("trophy_rarity_header"),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -172,35 +174,35 @@ private fun TrophySuccessContent(
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(PureWhite)
-                    .border(1.5.dp, tierColor, CircleShape),
+                    .size(30.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(CardSurface)
+                    .border(1.dp, tierColor, RoundedCornerShape(6.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
                     tint = tierColor,
-                    modifier = Modifier.size(17.dp)
+                    modifier = Modifier.size(16.dp)
                 )
             }
             Spacer(modifier = Modifier.width(10.dp))
             Column {
                 Text(
                     text = "RARITY • TROPHY UNLOCKED",
-                    color = InkSecondary,
+                    color = InkMuted,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp,
-                    letterSpacing = 0.9.sp
+                    letterSpacing = 0.8.sp
                 )
                 Text(
                     text = car.rarityTier.label.uppercase(),
                     fontFamily = OutfitDisplayFont,
                     color = tierColor,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
-                    letterSpacing = 0.3.sp
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    letterSpacing = (-0.2).sp
                 )
             }
         }
@@ -217,30 +219,32 @@ private fun TrophySuccessContent(
             ) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(PureWhite)
-                        .border(1.dp, tierColor.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(CardSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = "${car.rarityScore}/100",
                         color = tierColor,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
 
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(InkPrimary)
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                 ) {
                     Text(
                         text = "+${car.pointsAwarded} PTS",
                         color = PureWhite,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
+                        fontSize = 11.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
             }
@@ -248,33 +252,34 @@ private fun TrophySuccessContent(
             if (coinsAwarded > 0) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(WarmGoldSoft)
-                        .border(1.dp, WarmGold.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(CobaltSoft)
+                        .border(1.dp, CobaltAccent.copy(alpha = 0.3f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 8.dp, vertical = 3.dp)
                         .testTag("trophy_coins_awarded_pill")
                 ) {
                     Text(
                         text = "+$coinsAwarded COINS",
-                        color = WarmGoldDark,
+                        color = CobaltAccent,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp
+                        fontSize = 10.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
             }
         }
     }
 
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(10.dp))
 
     // Captured / Identified Car Photo
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .height(190.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(18.dp))
+            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
     ) {
         if (capturedBitmap != null) {
             Image(
@@ -291,34 +296,36 @@ private fun TrophySuccessContent(
         }
     }
 
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 
     // Car Title & Trim
     Text(
         text = "${car.year} ${car.make} ${car.model}",
         fontFamily = OutfitDisplayFont,
         color = InkPrimary,
-        fontSize = 22.sp,
+        fontSize = 20.sp,
         fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.5).sp,
+        style = TextStyle(fontFeatureSettings = "tnum"),
         textAlign = TextAlign.Center
     )
     Text(
         text = car.trim,
-        color = CobaltAccent,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
+        color = InkMuted,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
         textAlign = TextAlign.Center
     )
 
     Spacer(modifier = Modifier.height(12.dp))
 
-    // Anti-Cheat Verification Badge (Cobalt editorial instead of neon green)
+    // Anti-Cheat Verification Badge
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(CobaltSoft)
-            .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(12.dp))
+            .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -326,7 +333,7 @@ private fun TrophySuccessContent(
             imageVector = Icons.Default.VerifiedUser,
             contentDescription = null,
             tint = CobaltAccent,
-            modifier = Modifier.size(18.dp)
+            modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.width(8.dp))
         Column {
@@ -335,7 +342,7 @@ private fun TrophySuccessContent(
                 color = CobaltAccent,
                 fontWeight = FontWeight.Bold,
                 fontSize = 10.sp,
-                letterSpacing = 0.6.sp
+                letterSpacing = 0.5.sp
             )
             Text(
                 text = car.antiCheatDetails,
@@ -351,9 +358,9 @@ private fun TrophySuccessContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(WarmGoldSoft)
-                .border(1.dp, WarmGold.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .testTag("trophy_save_warning_banner"),
             verticalAlignment = Alignment.CenterVertically
@@ -375,7 +382,7 @@ private fun TrophySuccessContent(
         }
     }
 
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(10.dp))
 
     // Performance Specs Grid
     Row(
@@ -386,7 +393,7 @@ private fun TrophySuccessContent(
             icon = Icons.Default.ElectricBolt,
             title = "HORSEPOWER",
             value = "${car.horsepower} HP",
-            accentColor = WarmGold,
+            accentColor = InkPrimary,
             modifier = Modifier.weight(1f)
         )
         SpecBadge(
@@ -408,7 +415,7 @@ private fun TrophySuccessContent(
             icon = Icons.Default.Speed,
             title = "TOP SPEED",
             value = "${car.topSpeedMph} MPH",
-            accentColor = RacingRed,
+            accentColor = InkPrimary,
             modifier = Modifier.weight(1f)
         )
         val formattedPrice = NumberFormat.getCurrencyInstance(Locale.US).apply {
@@ -418,7 +425,7 @@ private fun TrophySuccessContent(
             icon = Icons.Default.AttachMoney,
             title = "EST. PRICE",
             value = formattedPrice,
-            accentColor = InkPrimary,
+            accentColor = CobaltAccent,
             modifier = Modifier.weight(1f)
         )
     }
@@ -437,17 +444,17 @@ private fun TrophySuccessContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
-            .padding(14.dp)
+            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+            .padding(12.dp)
     ) {
         Text(
             text = "POWERTRAIN & AERO",
             color = InkMuted,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp
+            letterSpacing = 0.8.sp
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
@@ -505,10 +512,10 @@ private fun TrophySuccessContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(16.dp))
-            .padding(14.dp)
+            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+            .padding(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -520,7 +527,7 @@ private fun TrophySuccessContent(
                 color = InkMuted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
+                letterSpacing = 0.8.sp
             )
             Icon(
                 imageVector = Icons.Default.Share,
@@ -535,9 +542,9 @@ private fun TrophySuccessContent(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(PureWhite)
-                .border(1.dp, HairlineBorder, RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(6.dp))
+                .background(CardSurface)
+                .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                 .padding(10.dp)
         ) {
             Text(
@@ -548,7 +555,7 @@ private fun TrophySuccessContent(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -564,7 +571,7 @@ private fun TrophySuccessContent(
             )
             SocialPlatformButton(
                 platformName = "Instagram",
-                containerColor = RacingRed,
+                containerColor = InkSecondary,
                 contentColor = PureWhite,
                 onClick = { SocialShareUtil.shareToInstagram(context, car) },
                 modifier = Modifier.weight(1f),
@@ -583,9 +590,9 @@ private fun TrophySuccessContent(
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PureWhite)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(CardSurface)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                     .clickable { SocialShareUtil.shareGeneric(context, car) }
                     .testTag("share_generic_button"),
                 contentAlignment = Alignment.Center
@@ -600,24 +607,24 @@ private fun TrophySuccessContent(
         }
     }
 
-    Spacer(modifier = Modifier.height(16.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 
     // Bottom Action: Add to Garage
     Button(
         onClick = onDismiss,
         modifier = Modifier
             .fillMaxWidth()
-            .height(50.dp)
+            .height(48.dp)
             .testTag("collect_trophy_button"),
         colors = ButtonDefaults.buttonColors(
-            containerColor = InkPrimary,
+            containerColor = CobaltAccent,
             contentColor = PureWhite
         ),
-        shape = RoundedCornerShape(999.dp)
+        shape = RoundedCornerShape(6.dp)
     ) {
-        Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+        Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(17.dp))
         Spacer(modifier = Modifier.width(8.dp))
-        Text("Add to Trophy Garage", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        Text("Add to Trophy Garage", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
     }
 }
 
@@ -634,7 +641,7 @@ fun SocialPlatformButton(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .heightIn(min = 44.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(containerColor)
             .clickable(onClick = onClick)
             .testTag(testTag),
@@ -643,7 +650,7 @@ fun SocialPlatformButton(
         Text(
             text = platformName,
             color = contentColor,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             fontSize = 11.sp
         )
     }
@@ -680,36 +687,38 @@ private fun DiagnosticOrRejectionCard(
 
     Box(
         modifier = Modifier
-            .size(64.dp)
-            .clip(CircleShape)
-            .background(softColor),
+            .size(56.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(softColor)
+            .border(1.dp, accentColor.copy(alpha = 0.28f), RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = headerIcon,
             contentDescription = null,
             tint = accentColor,
-            modifier = Modifier.size(32.dp)
+            modifier = Modifier.size(28.dp)
         )
     }
-    Spacer(modifier = Modifier.height(12.dp))
+    Spacer(modifier = Modifier.height(10.dp))
     Text(
         text = headerLabel,
         color = accentColor,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
-        letterSpacing = 1.2.sp
+        fontSize = 10.sp,
+        letterSpacing = 0.9.sp
     )
     Spacer(modifier = Modifier.height(4.dp))
     Text(
         text = verdict,
         fontFamily = OutfitDisplayFont,
         color = InkPrimary,
-        fontSize = 19.sp,
+        fontSize = 18.sp,
         fontWeight = FontWeight.Bold,
+        letterSpacing = (-0.4).sp,
         textAlign = TextAlign.Center
     )
-    Spacer(modifier = Modifier.height(8.dp))
+    Spacer(modifier = Modifier.height(6.dp))
     Text(
         text = details,
         color = InkSecondary,
@@ -719,12 +728,12 @@ private fun DiagnosticOrRejectionCard(
     )
 
     if (capturedBitmap != null) {
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Box(
             modifier = Modifier
-                .size(130.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .border(1.5.dp, accentColor.copy(alpha = 0.65f), RoundedCornerShape(14.dp))
+                .size(124.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .border(1.dp, accentColor.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
         ) {
             Image(
                 bitmap = capturedBitmap.asImageBitmap(),
@@ -735,15 +744,15 @@ private fun DiagnosticOrRejectionCard(
         }
     }
 
-    Spacer(modifier = Modifier.height(14.dp))
+    Spacer(modifier = Modifier.height(12.dp))
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
-            .padding(14.dp)
+            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+            .padding(12.dp)
     ) {
         Text(
             text = if (isConnectivityOrServiceIssue) "DIAGNOSTIC DETAILS:" else "DETECTED SIGNALS:",
@@ -763,7 +772,7 @@ private fun DiagnosticOrRejectionCard(
         }
     }
 
-    Spacer(modifier = Modifier.height(20.dp))
+    Spacer(modifier = Modifier.height(14.dp))
 
     if (isConnectivityOrServiceIssue && onRetry != null) {
         Button(
@@ -773,16 +782,16 @@ private fun DiagnosticOrRejectionCard(
                 .height(48.dp)
                 .testTag("retry_analysis_button"),
             colors = ButtonDefaults.buttonColors(
-                containerColor = InkPrimary,
+                containerColor = CobaltAccent,
                 contentColor = PureWhite
             ),
-            shape = RoundedCornerShape(999.dp)
+            shape = RoundedCornerShape(6.dp)
         ) {
             Icon(imageVector = Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Retry Identification", fontWeight = FontWeight.Bold)
+            Text("Retry Identification", fontWeight = FontWeight.SemiBold)
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
     }
 
     OutlinedButton(
@@ -792,7 +801,7 @@ private fun DiagnosticOrRejectionCard(
             .height(48.dp)
             .testTag("dismiss_cheat_button"),
         border = BorderStroke(1.dp, HairlineBorder),
-        shape = RoundedCornerShape(999.dp)
+        shape = RoundedCornerShape(6.dp)
     ) {
         Text(
             text = when (status) {
@@ -816,10 +825,10 @@ fun SpecBadge(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+            .padding(horizontal = 12.dp, vertical = 9.dp)
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -827,7 +836,7 @@ fun SpecBadge(
                     imageVector = icon,
                     contentDescription = null,
                     tint = accentColor,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(13.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
@@ -838,13 +847,14 @@ fun SpecBadge(
                     letterSpacing = 0.6.sp
                 )
             }
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = value,
                 fontFamily = OutfitDisplayFont,
                 color = InkPrimary,
                 fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                style = TextStyle(fontFeatureSettings = "tnum")
             )
         }
     }

@@ -74,11 +74,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,7 +97,9 @@ import com.example.model.UserProfile
 import com.example.model.UserWallet
 import com.example.ui.CarSpotterViewModel
 import com.example.ui.CommunitySection
+import com.example.ui.components.SkeletonRowCard
 import com.example.util.AppLinks
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.CobaltSoft
 import com.example.ui.theme.HairlineBorder
@@ -110,9 +112,6 @@ import com.example.ui.theme.PorcelainSurface
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RacingRed
 import com.example.ui.theme.SlateAccent
-import com.example.ui.theme.WarmGold
-import com.example.ui.theme.WarmGoldDark
-import com.example.ui.theme.WarmGoldSoft
 import com.google.firebase.auth.FirebaseUser
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -156,8 +155,8 @@ fun CommunityScreen(
             .fillMaxSize()
             .background(PureWhite)
             .testTag("community_screen"),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             Row(
@@ -171,21 +170,21 @@ fun CommunityScreen(
                         color = CobaltAccent,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp
+                        letterSpacing = 1.0.sp
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Community.",
                         fontFamily = OutfitDisplayFont,
-                        fontSize = 26.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkPrimary,
-                        letterSpacing = (-0.5).sp
+                        letterSpacing = (-0.6).sp
                     )
                     Text(
                         text = "Standings, rankings, and spotter search",
                         fontSize = 12.sp,
-                        color = InkSecondary
+                        color = InkMuted
                     )
                 }
 
@@ -195,9 +194,9 @@ fun CommunityScreen(
                         enabled = !isCommunityLoading,
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(CircleShape)
+                            .clip(RoundedCornerShape(8.dp))
                             .background(PorcelainSurface)
-                            .border(1.dp, HairlineBorder, CircleShape)
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
                             .testTag("community_refresh_button")
                     ) {
                         if (isCommunityLoading) {
@@ -211,7 +210,7 @@ fun CommunityScreen(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "Refresh Community",
                                 tint = InkPrimary,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }
@@ -225,16 +224,16 @@ fun CommunityScreen(
                         },
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(CircleShape)
-                            .background(if (searchActive) InkPrimary else PorcelainSurface)
-                            .border(1.dp, if (searchActive) InkPrimary else HairlineBorder, CircleShape)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (searchActive) CobaltAccent else PorcelainSurface)
+                            .border(1.dp, if (searchActive) CobaltAccent else HairlineBorder, RoundedCornerShape(8.dp))
                             .testTag("search_players_toggle_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Search Accounts",
                             tint = if (searchActive) PureWhite else InkPrimary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
@@ -255,11 +254,12 @@ fun CommunityScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-                    border = BorderStroke(1.dp, HairlineBorder)
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardSurface),
+                    border = BorderStroke(1.dp, HairlineBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(modifier = Modifier.padding(12.dp)) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
@@ -268,7 +268,7 @@ fun CommunityScreen(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = null,
                                 tint = CobaltAccent,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
@@ -276,11 +276,11 @@ fun CommunityScreen(
                                 color = CobaltAccent,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.2.sp
+                                letterSpacing = 0.9.sp
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
 
                         OutlinedTextField(
                             value = searchQuery,
@@ -296,7 +296,7 @@ fun CommunityScreen(
                                 )
                             },
                             singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = RoundedCornerShape(6.dp),
                             trailingIcon = {
                                 if (searchQuery.isNotBlank()) {
                                     IconButton(onClick = { viewModel.setPlayerSearchQuery("") }) {
@@ -309,20 +309,20 @@ fun CommunityScreen(
                                 }
                             },
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedContainerColor = PureWhite,
-                                unfocusedContainerColor = PureWhite,
-                                focusedBorderColor = InkPrimary,
+                                focusedContainerColor = PorcelainSurface,
+                                unfocusedContainerColor = PorcelainSurface,
+                                focusedBorderColor = CobaltAccent,
                                 unfocusedBorderColor = HairlineBorder,
                                 focusedTextColor = InkPrimary,
                                 unfocusedTextColor = InkPrimary
                             )
                         )
 
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
 
                         Text(
                             text = "Your searchable handle: ${userProfile.handle}",
-                            color = InkSecondary,
+                            color = InkMuted,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
                         )
@@ -340,36 +340,90 @@ fun CommunityScreen(
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color = InkMuted,
-                    letterSpacing = 1.2.sp
+                    letterSpacing = 1.0.sp,
+                    style = TextStyle(fontFeatureSettings = "tnum")
                 )
             }
 
             if (isCommunityLoading && searchResults.isEmpty()) {
                 item {
-                    LoadingCommunityCard(message = "Syncing spotter directory...")
+                    LoadingCommunityCard()
                 }
             } else if (searchResults.isEmpty()) {
                 item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(PorcelainSurface)
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(16.dp))
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = CardSurface),
+                        border = BorderStroke(1.dp, HairlineBorder),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
-                        Text(
-                            text = if (searchQuery.isBlank()) {
-                                "No other spotters have joined yet.\nShare your handle ${userProfile.handle} with friends so they can connect with you."
-                            } else {
-                                "No spotters found matching \"$searchQuery\""
-                            },
-                            color = InkSecondary,
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp,
-                            textAlign = TextAlign.Center
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(20.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(PorcelainSurface)
+                                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Search,
+                                    contentDescription = null,
+                                    tint = InkMuted,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = if (searchQuery.isBlank()) {
+                                    "No other spotters joined yet."
+                                } else {
+                                    "No spotters match \"$searchQuery\""
+                                },
+                                fontFamily = OutfitDisplayFont,
+                                color = InkPrimary,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.3).sp
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = if (searchQuery.isBlank()) {
+                                    "Share your handle ${userProfile.handle} to connect with friends."
+                                } else {
+                                    "Clear your query to view all registered spotters."
+                                },
+                                color = InkMuted,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = {
+                                    if (searchQuery.isNotBlank()) {
+                                        viewModel.setPlayerSearchQuery("")
+                                    } else {
+                                        viewModel.refreshCommunity()
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = CobaltAccent,
+                                    contentColor = PureWhite
+                                ),
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = if (searchQuery.isNotBlank()) "Clear Search" else "Refresh Directory",
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
                     }
                 }
             } else {
@@ -407,85 +461,103 @@ fun CommunityScreen(
                 )
             }
 
-            if (leaderboard.size >= 3) {
+            if (isCommunityLoading && leaderboard.isEmpty()) {
+                item {
+                    LoadingCommunityCard()
+                }
+            } else {
+                if (leaderboard.size >= 3) {
+                    item {
+                        Text(
+                            text = "PODIUM • ${leaderboardCategory.label.uppercase()} (${leaderboardTimeframe.label.uppercase()})",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = InkMuted,
+                            letterSpacing = 1.0.sp,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+
+                    item {
+                        PodiumSection(
+                            leaderboard = leaderboard,
+                            category = leaderboardCategory,
+                            onOpenProfile = { userId ->
+                                if (userId != viewModel.currentUserId && publicSpotters.any { it.userId == userId }) {
+                                    selectedSpotterId = userId
+                                }
+                            }
+                        )
+                    }
+                }
+
                 item {
                     Text(
-                        text = "PODIUM • ${leaderboardCategory.label.uppercase()} (${leaderboardTimeframe.label.uppercase()})",
+                        text = "${leaderboardCategory.label.uppercase()} • ${leaderboardTimeframe.label.uppercase()} (${leaderboard.size})",
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         color = InkMuted,
-                        letterSpacing = 1.4.sp,
+                        letterSpacing = 1.0.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
                         modifier = Modifier.padding(top = 4.dp)
                     )
                 }
 
-                item {
-                    PodiumSection(
-                        leaderboard = leaderboard,
+                items(leaderboard, key = { it.userId.ifBlank { "${it.rank}_${it.username}" } }) { entry ->
+                    val canInspectSpotter = !entry.isCurrentUser && publicSpotters.any { it.userId == entry.userId }
+                    LeaderboardRow(
+                        entry = entry,
                         category = leaderboardCategory,
-                        onOpenProfile = { userId ->
-                            if (userId != viewModel.currentUserId && publicSpotters.any { it.userId == userId }) {
-                                selectedSpotterId = userId
+                        canInspect = canInspectSpotter,
+                        onClick = {
+                            if (canInspectSpotter) {
+                                selectedSpotterId = entry.userId
                             }
                         }
                     )
                 }
-            }
 
-            item {
-                Text(
-                    text = "${leaderboardCategory.label.uppercase()} • ${leaderboardTimeframe.label.uppercase()} (${leaderboard.size})",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = InkMuted,
-                    letterSpacing = 1.4.sp,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-            }
-
-            items(leaderboard, key = { it.userId.ifBlank { "${it.rank}_${it.username}" } }) { entry ->
-                val canInspectSpotter = !entry.isCurrentUser && publicSpotters.any { it.userId == entry.userId }
-                LeaderboardRow(
-                    entry = entry,
-                    category = leaderboardCategory,
-                    canInspect = canInspectSpotter,
-                    onClick = {
-                        if (canInspectSpotter) {
-                            selectedSpotterId = entry.userId
-                        }
-                    }
-                )
-            }
-
-            if (leaderboard.size <= 1 && !isCommunityLoading) {
-                item {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-                        border = BorderStroke(1.dp, HairlineBorder)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(18.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                if (leaderboard.size <= 1 && !isCommunityLoading) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(8.dp),
+                            colors = CardDefaults.cardColors(containerColor = CardSurface),
+                            border = BorderStroke(1.dp, HairlineBorder),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
-                            Text(
-                                text = "Invite Fellow Spotters",
-                                fontFamily = OutfitDisplayFont,
-                                color = InkPrimary,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = "You're leading the pack! Share your handle ${userProfile.handle} with friends to compare spots and climb the live leaderboards together.",
-                                color = InkSecondary,
-                                fontSize = 12.sp,
-                                textAlign = TextAlign.Center,
-                                lineHeight = 18.sp
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "Invite Fellow Spotters",
+                                    fontFamily = OutfitDisplayFont,
+                                    color = InkPrimary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Share ${userProfile.handle} to compare spots and climb rankings.",
+                                    color = InkMuted,
+                                    fontSize = 12.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Button(
+                                    onClick = { viewModel.setCommunitySection(CommunitySection.SEARCH) },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = CobaltAccent,
+                                        contentColor = PureWhite
+                                    ),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text("Search Spotters", fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
                     }
                 }
@@ -584,23 +656,23 @@ private fun CommunitySectionTabs(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
+            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         val standingsSelected = selectedSection == CommunitySection.STANDINGS
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (standingsSelected) PureWhite else Color.Transparent)
+                .height(44.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (standingsSelected) CardSurface else Color.Transparent)
                 .border(
                     width = if (standingsSelected) 1.dp else 0.dp,
                     color = if (standingsSelected) HairlineBorder else Color.Transparent,
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(6.dp)
                 )
                 .clickable { onSelectSection(CommunitySection.STANDINGS) }
                 .testTag("community_tab_standings"),
@@ -611,7 +683,8 @@ private fun CommunitySectionTabs(
                 fontFamily = OutfitDisplayFont,
                 color = if (standingsSelected) InkPrimary else InkMuted,
                 fontSize = 13.sp,
-                fontWeight = if (standingsSelected) FontWeight.Bold else FontWeight.Medium
+                fontWeight = if (standingsSelected) FontWeight.Bold else FontWeight.Medium,
+                style = TextStyle(fontFeatureSettings = "tnum")
             )
         }
 
@@ -619,13 +692,13 @@ private fun CommunitySectionTabs(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .height(48.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(if (searchSelected) PureWhite else Color.Transparent)
+                .height(44.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(if (searchSelected) CardSurface else Color.Transparent)
                 .border(
                     width = if (searchSelected) 1.dp else 0.dp,
                     color = if (searchSelected) HairlineBorder else Color.Transparent,
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(6.dp)
                 )
                 .clickable { onSelectSection(CommunitySection.SEARCH) }
                 .testTag("community_tab_search"),
@@ -636,40 +709,22 @@ private fun CommunitySectionTabs(
                 fontFamily = OutfitDisplayFont,
                 color = if (searchSelected) InkPrimary else InkMuted,
                 fontSize = 13.sp,
-                fontWeight = if (searchSelected) FontWeight.Bold else FontWeight.Medium
+                fontWeight = if (searchSelected) FontWeight.Bold else FontWeight.Medium,
+                style = TextStyle(fontFeatureSettings = "tnum")
             )
         }
     }
 }
 
 @Composable
-private fun LoadingCommunityCard(message: String) {
-    Card(
+private fun LoadingCommunityCard() {
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-        border = BorderStroke(1.dp, HairlineBorder)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            CircularProgressIndicator(
-                color = CobaltAccent,
-                strokeWidth = 2.dp,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = message,
-                color = InkSecondary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium
-            )
-        }
+        SkeletonRowCard()
+        SkeletonRowCard()
+        SkeletonRowCard()
     }
 }
 
@@ -684,40 +739,41 @@ private fun LeaderboardFiltersCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("leaderboard_filters_card"),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-        border = BorderStroke(1.dp, HairlineBorder)
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, HairlineBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Text(
                 text = "LEADERBOARD CATEGORY",
                 color = InkMuted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.1.sp
+                letterSpacing = 0.9.sp
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 LeaderboardCategory.entries.forEach { category ->
                     val selected = category == selectedCategory
                     Box(
                         modifier = Modifier
-                            .height(38.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (selected) InkPrimary else PureWhite)
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) CobaltAccent else PorcelainSurface)
                             .border(
                                 1.dp,
-                                if (selected) InkPrimary else HairlineBorder,
-                                RoundedCornerShape(999.dp)
+                                if (selected) CobaltAccent else HairlineBorder,
+                                RoundedCornerShape(6.dp)
                             )
                             .clickable { onSelectCategory(category) }
-                            .padding(horizontal = 14.dp)
+                            .padding(horizontal = 12.dp)
                             .testTag("leaderboard_category_${category.name.lowercase()}"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -725,30 +781,30 @@ private fun LeaderboardFiltersCard(
                             text = category.label,
                             color = if (selected) PureWhite else InkSecondary,
                             fontSize = 12.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
             Text(
                 text = "TIMEFRAME",
                 color = InkMuted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.1.sp
+                letterSpacing = 0.9.sp
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(PureWhite)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(12.dp))
-                    .padding(4.dp),
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(PorcelainSurface)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                    .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 LeaderboardTimeframe.entries.forEach { timeframe ->
@@ -756,13 +812,13 @@ private fun LeaderboardFiltersCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(36.dp)
-                            .clip(RoundedCornerShape(9.dp))
-                            .background(if (selected) CobaltSoft else Color.Transparent)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (selected) CardSurface else Color.Transparent)
                             .border(
                                 width = if (selected) 1.dp else 0.dp,
-                                color = if (selected) CobaltAccent.copy(alpha = 0.35f) else Color.Transparent,
-                                shape = RoundedCornerShape(9.dp)
+                                color = if (selected) HairlineBorder else Color.Transparent,
+                                shape = RoundedCornerShape(6.dp)
                             )
                             .clickable { onSelectTimeframe(timeframe) }
                             .testTag("leaderboard_timeframe_${timeframe.name.lowercase()}"),
@@ -794,14 +850,15 @@ private fun PlayerResultCard(
             .fillMaxWidth()
             .clickable(onClick = onOpenProfile)
             .testTag("player_card_${player.id}"),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
-        border = BorderStroke(1.dp, HairlineBorder)
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, HairlineBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -812,10 +869,10 @@ private fun PlayerResultCard(
                 SpotterAvatar(
                     username = player.username,
                     avatarUrl = player.avatarUrl,
-                    size = 42.dp
+                    size = 40.dp
                 )
 
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(10.dp))
 
                 Column {
                     Text(
@@ -839,6 +896,7 @@ private fun PlayerResultCard(
                         color = CobaltAccent,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -855,9 +913,9 @@ private fun PlayerResultCard(
                             containerColor = CobaltSoft,
                             contentColor = CobaltAccent
                         ),
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(6.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                        border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.35f)),
+                        border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.3f)),
                         modifier = Modifier.testTag("friend_status_${player.id}")
                     ) {
                         Icon(
@@ -866,13 +924,13 @@ private fun PlayerResultCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Friends", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Friends", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 FriendRelationStatus.REQUEST_SENT -> {
                     OutlinedButton(
                         onClick = onCancelRequest,
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(6.dp),
                         border = BorderStroke(1.dp, HairlineBorder),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier.testTag("requested_friend_${player.id}")
@@ -884,7 +942,7 @@ private fun PlayerResultCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Requested", color = InkSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Requested", color = InkSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 FriendRelationStatus.REQUEST_RECEIVED -> {
@@ -894,7 +952,7 @@ private fun PlayerResultCard(
                             containerColor = CobaltAccent,
                             contentColor = PureWhite
                         ),
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(6.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier.testTag("accept_friend_${player.id}")
                     ) {
@@ -904,18 +962,18 @@ private fun PlayerResultCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Accept", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Accept", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 FriendRelationStatus.NONE -> {
                     Button(
                         onClick = onRequestFriend,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = InkPrimary,
+                            containerColor = CobaltAccent,
                             contentColor = PureWhite
                         ),
-                        shape = RoundedCornerShape(999.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        shape = RoundedCornerShape(6.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier.testTag("request_friend_${player.id}")
                     ) {
                         Icon(
@@ -924,7 +982,7 @@ private fun PlayerResultCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Request", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text("Request", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -946,11 +1004,12 @@ private fun ProfileStatusCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-        border = BorderStroke(1.dp, HairlineBorder)
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
+        border = BorderStroke(1.dp, HairlineBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -966,37 +1025,38 @@ private fun ProfileStatusCard(
                             contentDescription = "Avatar",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
-                                .size(46.dp)
-                                .clip(CircleShape)
-                                .border(1.5.dp, CobaltAccent, CircleShape)
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(1.dp, CobaltAccent, RoundedCornerShape(8.dp))
                         )
                     } else {
                         Box(
                             modifier = Modifier
-                                .size(46.dp)
-                                .clip(CircleShape)
-                                .background(PureWhite)
-                                .border(1.dp, HairlineBorder, CircleShape),
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(PorcelainSurface)
+                                .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Person,
                                 contentDescription = null,
                                 tint = InkPrimary,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
 
                     Column {
                         Text(
                             text = authUser.displayName?.takeIf { it.isNotBlank() } ?: userProfile.username,
                             fontFamily = OutfitDisplayFont,
                             color = InkPrimary,
-                            fontSize = 16.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.3).sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1005,6 +1065,7 @@ private fun ProfileStatusCard(
                             color = CobaltAccent,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1020,32 +1081,32 @@ private fun ProfileStatusCard(
 
                 OutlinedButton(
                     onClick = onSignOut,
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(6.dp),
                     border = BorderStroke(1.dp, RacingRed.copy(alpha = 0.35f)),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     modifier = Modifier.testTag("signout_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Logout,
                         contentDescription = "Sign Out",
                         tint = RacingRed,
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
-                    Text("Sign Out", color = RacingRed, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Sign Out", color = RacingRed, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Membership Tier, Daily Snaps & Spot Coins Row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(PureWhite)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
-                    .padding(12.dp),
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(PorcelainSurface)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                    .padding(10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1055,34 +1116,35 @@ private fun ProfileStatusCard(
                             imageVector = Icons.Default.Stars,
                             contentDescription = null,
                             tint = CobaltAccent,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = "FREE TIER",
                             color = InkPrimary,
-                            fontSize = 11.sp,
+                            fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 0.6.sp
                         )
                     }
-                    Spacer(modifier = Modifier.height(3.dp))
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "${userWallet.remainingSnapsToday}/${userWallet.totalDailyLimit} snaps left • ${userWallet.coinBalance} Coins",
-                        color = InkSecondary,
+                        color = InkMuted,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
+                        fontWeight = FontWeight.Medium,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
 
                 Button(
                     onClick = onOpenPassShop,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InkPrimary,
+                        containerColor = CobaltAccent,
                         contentColor = PureWhite
                     ),
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                     modifier = Modifier
                         .height(48.dp)
                         .testTag("profile_open_shop_button")
@@ -1090,12 +1152,12 @@ private fun ProfileStatusCard(
                     Text(
                         text = "Snaps & Coins",
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             val xpProgress = (userProfile.totalScore % 1000) / 1000f
             Row(
@@ -1107,13 +1169,14 @@ private fun ProfileStatusCard(
                     color = InkMuted,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                    letterSpacing = 0.9.sp
                 )
                 Text(
                     text = "${userProfile.totalScore} TOTAL XP",
                     color = InkPrimary,
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    style = TextStyle(fontFeatureSettings = "tnum")
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -1127,7 +1190,7 @@ private fun ProfileStatusCard(
                 trackColor = MistSurface
             )
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -1287,10 +1350,10 @@ private fun PodiumSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(20.dp))
-            .padding(top = 16.dp, start = 12.dp, end = 12.dp),
+            .clip(RoundedCornerShape(8.dp))
+            .background(CardSurface)
+            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+            .padding(top = 14.dp, start = 12.dp, end = 12.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.Bottom
     ) {
@@ -1299,23 +1362,23 @@ private fun PodiumSection(
             category = category,
             rank = 2,
             color = SlateAccent,
-            height = 96.dp,
+            height = 90.dp,
             onClick = { onOpenProfile(second.userId) }
         )
         PodiumPillar(
             entry = first,
             category = category,
             rank = 1,
-            color = WarmGold,
-            height = 122.dp,
+            color = CobaltAccent,
+            height = 114.dp,
             onClick = { onOpenProfile(first.userId) }
         )
         PodiumPillar(
             entry = third,
             category = category,
             rank = 3,
-            color = WarmGoldDark,
-            height = 82.dp,
+            color = InkSecondary,
+            height = 78.dp,
             onClick = { onOpenProfile(third.userId) }
         )
     }
@@ -1333,7 +1396,7 @@ private fun PodiumPillar(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(96.dp)
+            .width(94.dp)
             .clickable(enabled = !entry.isCurrentUser, onClick = onClick)
     ) {
         if (!entry.avatarUrl.isNullOrBlank()) {
@@ -1342,25 +1405,26 @@ private fun PodiumPillar(
                 contentDescription = entry.username,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .border(2.dp, color, CircleShape)
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .border(1.5.dp, color, RoundedCornerShape(8.dp))
             )
         } else {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(PureWhite)
-                    .border(1.5.dp, color, CircleShape),
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(PorcelainSurface)
+                    .border(1.dp, color, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "$rank",
                     fontFamily = OutfitDisplayFont,
                     color = color,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    style = TextStyle(fontFeatureSettings = "tnum")
                 )
             }
         }
@@ -1380,29 +1444,26 @@ private fun PodiumPillar(
             text = formatLeaderboardMetric(entry, category),
             color = color,
             fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            style = TextStyle(fontFeatureSettings = "tnum")
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(height)
-                .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(color.copy(alpha = 0.14f), PureWhite)
-                    )
-                )
-                .border(1.dp, HairlineBorder, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
+                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                .background(if (rank == 1) CobaltSoft else PorcelainSurface)
+                .border(1.dp, HairlineBorder, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Default.EmojiEvents,
                 contentDescription = null,
                 tint = color,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -1420,19 +1481,20 @@ private fun LeaderboardRow(
             .fillMaxWidth()
             .clickable(enabled = canInspect, onClick = onClick)
             .testTag("leaderboard_row_${entry.rank}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (entry.isCurrentUser) CobaltSoft else PureWhite
+            containerColor = if (entry.isCurrentUser) CobaltSoft else CardSurface
         ),
         border = BorderStroke(
             1.dp,
-            if (entry.isCurrentUser) CobaltAccent.copy(alpha = 0.45f) else HairlineBorder
-        )
+            if (entry.isCurrentUser) CobaltAccent.copy(alpha = 0.4f) else HairlineBorder
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -1440,16 +1502,17 @@ private fun LeaderboardRow(
                 Text(
                     text = "#${entry.rank}",
                     fontFamily = OutfitDisplayFont,
-                    color = if (entry.rank <= 3) WarmGold else InkMuted,
-                    fontSize = 14.sp,
+                    color = if (entry.rank <= 3) CobaltAccent else InkMuted,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.width(32.dp)
+                    style = TextStyle(fontFeatureSettings = "tnum"),
+                    modifier = Modifier.width(30.dp)
                 )
 
                 SpotterAvatar(
                     username = entry.username,
                     avatarUrl = entry.avatarUrl,
-                    size = 36.dp
+                    size = 34.dp
                 )
 
                 Spacer(modifier = Modifier.width(10.dp))
@@ -1459,7 +1522,7 @@ private fun LeaderboardRow(
                         Text(
                             text = entry.username,
                             color = InkPrimary,
-                            fontSize = 14.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1480,6 +1543,7 @@ private fun LeaderboardRow(
                         text = formatLeaderboardSubtitle(entry, category),
                         color = InkMuted,
                         fontSize = 11.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1491,15 +1555,17 @@ private fun LeaderboardRow(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(if (entry.isCurrentUser) PureWhite else WarmGoldSoft)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (entry.isCurrentUser) CardSurface else PorcelainSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Text(
                         text = formatLeaderboardMetric(entry, category),
-                        color = if (entry.isCurrentUser) CobaltAccent else WarmGold,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        color = if (entry.isCurrentUser) CobaltAccent else InkPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
                 if (canInspect) {
@@ -1529,16 +1595,16 @@ private fun SpotterAvatar(
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(size)
-                .clip(CircleShape)
-                .border(1.dp, HairlineBorder, CircleShape)
+                .clip(RoundedCornerShape(6.dp))
+                .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
         )
     } else {
         Box(
             modifier = Modifier
                 .size(size)
-                .clip(CircleShape)
+                .clip(RoundedCornerShape(6.dp))
                 .background(CobaltSoft)
-                .border(1.dp, CobaltAccent.copy(alpha = 0.25f), CircleShape),
+                .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(6.dp)),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -1570,14 +1636,15 @@ private fun SpotterDetailSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = PureWhite
+        containerColor = CardSurface,
+        tonalElevation = 0.dp
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1591,7 +1658,7 @@ private fun SpotterDetailSheet(
                     SpotterAvatar(
                         username = spotter.username,
                         avatarUrl = spotter.avatarUrl,
-                        size = 54.dp
+                        size = 48.dp
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
@@ -1599,8 +1666,9 @@ private fun SpotterDetailSheet(
                             text = spotter.username,
                             fontFamily = OutfitDisplayFont,
                             color = InkPrimary,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.4).sp
                         )
                         Text(
                             text = "${spotter.handle} • ${spotter.rankTitle}",
@@ -1622,7 +1690,7 @@ private fun SpotterDetailSheet(
                                 contentColor = CobaltAccent
                             ),
                             border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.35f)),
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.testTag("detail_remove_friend_${spotter.userId}")
                         ) {
                             Icon(
@@ -1634,7 +1702,7 @@ private fun SpotterDetailSheet(
                             Text(
                                 text = "Friends",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -1642,7 +1710,7 @@ private fun SpotterDetailSheet(
                         OutlinedButton(
                             onClick = onCancelRequest,
                             border = BorderStroke(1.dp, HairlineBorder),
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.testTag("detail_cancel_request_${spotter.userId}")
                         ) {
                             Icon(
@@ -1656,7 +1724,7 @@ private fun SpotterDetailSheet(
                                 text = "Requested",
                                 color = InkSecondary,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -1667,7 +1735,7 @@ private fun SpotterDetailSheet(
                                 containerColor = CobaltAccent,
                                 contentColor = PureWhite
                             ),
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.testTag("detail_accept_request_${spotter.userId}")
                         ) {
                             Icon(
@@ -1679,7 +1747,7 @@ private fun SpotterDetailSheet(
                             Text(
                                 text = "Accept",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
@@ -1687,10 +1755,10 @@ private fun SpotterDetailSheet(
                         Button(
                             onClick = onRequestFriend,
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = InkPrimary,
+                                containerColor = CobaltAccent,
                                 contentColor = PureWhite
                             ),
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(6.dp),
                             modifier = Modifier.testTag("detail_request_friend_${spotter.userId}")
                         ) {
                             Icon(
@@ -1702,22 +1770,22 @@ private fun SpotterDetailSheet(
                             Text(
                                 text = "Request",
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
-                    .padding(vertical = 12.dp),
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                    .padding(vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 SpotterStatPill(label = "TOTAL XP", value = "${spotter.totalScore}")
@@ -1725,22 +1793,23 @@ private fun SpotterDetailSheet(
                 SpotterStatPill(label = "MODELS", value = "${spotter.uniqueSpotsCount}")
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
-            HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
             Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = "SPOTTED GARAGE (${if (sightings.isNotEmpty()) sightings.size else spotter.recentSpots.size})",
                 color = InkMuted,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp
+                letterSpacing = 1.0.sp,
+                style = TextStyle(fontFeatureSettings = "tnum")
             )
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             if (sightings.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     sightings.forEach { sighting ->
                         val car = sighting.carSpot
                         val tierColor = Color(car.rarityTier.colorHex)
@@ -1748,14 +1817,15 @@ private fun SpotterDetailSheet(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onInspectSighting(sighting) },
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(8.dp),
                             colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-                            border = BorderStroke(1.dp, HairlineBorder)
+                            border = BorderStroke(1.dp, HairlineBorder),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp),
+                                    .padding(12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1764,8 +1834,9 @@ private fun SpotterDetailSheet(
                                         text = "${car.year} ${car.make} ${car.model}".trim(),
                                         fontFamily = OutfitDisplayFont,
                                         color = InkPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1778,8 +1849,9 @@ private fun SpotterDetailSheet(
                                         Spacer(modifier = Modifier.width(3.dp))
                                         Text(
                                             text = "${car.horsepower} HP • ${car.locationName.ifBlank { "Location Private" }}",
-                                            color = InkSecondary,
+                                            color = InkMuted,
                                             fontSize = 11.sp,
+                                            style = TextStyle(fontFeatureSettings = "tnum"),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -1789,13 +1861,14 @@ private fun SpotterDetailSheet(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(tierColor.copy(alpha = 0.12f))
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .background(CardSurface)
+                                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                                        .padding(horizontal = 7.dp, vertical = 3.dp)
                                 ) {
                                     Text(
                                         text = car.rarityTier.label.uppercase(),
                                         color = tierColor,
-                                        fontSize = 10.sp,
+                                        fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -1804,19 +1877,20 @@ private fun SpotterDetailSheet(
                     }
                 }
             } else if (spotter.recentSpots.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     spotter.recentSpots.forEach { recent ->
                         val tierColor = Color(recent.rarityTier.colorHex)
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(8.dp),
                             colors = CardDefaults.cardColors(containerColor = PorcelainSurface),
-                            border = BorderStroke(1.dp, HairlineBorder)
+                            border = BorderStroke(1.dp, HairlineBorder),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp),
+                                    .padding(12.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1825,25 +1899,27 @@ private fun SpotterDetailSheet(
                                         text = recent.carName,
                                         fontFamily = OutfitDisplayFont,
                                         color = InkPrimary,
-                                        fontSize = 14.sp,
+                                        fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = "${recent.horsepower} HP • ${recent.locationName.ifBlank { "Location Private" }}",
-                                        color = InkSecondary,
-                                        fontSize = 11.sp
+                                        color = InkMuted,
+                                        fontSize = 11.sp,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
                                     )
                                 }
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(tierColor.copy(alpha = 0.12f))
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .background(CardSurface)
+                                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                                        .padding(horizontal = 7.dp, vertical = 3.dp)
                                 ) {
                                     Text(
                                         text = recent.rarityTier.label.uppercase(),
                                         color = tierColor,
-                                        fontSize = 10.sp,
+                                        fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
@@ -1855,10 +1931,10 @@ private fun SpotterDetailSheet(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(8.dp))
                         .background(PorcelainSurface)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
-                        .padding(20.dp),
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                        .padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1866,12 +1942,12 @@ private fun SpotterDetailSheet(
                             imageVector = Icons.Default.DirectionsCar,
                             contentDescription = null,
                             tint = InkMuted,
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "This spotter hasn't snapped any cars yet.",
-                            color = InkSecondary,
+                            color = InkMuted,
                             fontSize = 12.sp,
                             textAlign = TextAlign.Center
                         )
@@ -1889,15 +1965,16 @@ private fun SpotterStatPill(label: String, value: String) {
             text = value,
             fontFamily = OutfitDisplayFont,
             color = InkPrimary,
-            fontSize = 17.sp,
-            fontWeight = FontWeight.Bold
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            style = TextStyle(fontFeatureSettings = "tnum")
         )
         Text(
             text = label,
             color = InkMuted,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = 0.8.sp
+            letterSpacing = 0.7.sp
         )
     }
 }

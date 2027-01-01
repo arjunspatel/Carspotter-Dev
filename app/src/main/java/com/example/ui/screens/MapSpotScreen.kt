@@ -82,7 +82,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -90,6 +89,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -105,7 +105,9 @@ import com.example.model.CarSpot
 import com.example.model.RadarSighting
 import com.example.model.RarityTier
 import com.example.ui.CarSpotterViewModel
+import com.example.ui.TabDestination
 import com.example.ui.components.CarSpotImage
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.CobaltSoft
 import com.example.ui.theme.HairlineBorder
@@ -117,8 +119,6 @@ import com.example.ui.theme.MistSurface
 import com.example.ui.theme.OutfitDisplayFont
 import com.example.ui.theme.PorcelainSurface
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RacingRed
-import com.example.ui.theme.WarmGold
 import com.example.util.LocationHelper
 import com.example.util.SpotCoordinates
 import kotlinx.coroutines.delay
@@ -357,7 +357,7 @@ fun MapSpotScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
         ) {
             val ownCount = filteredSightings.count { it.isOwnSpot }
             val otherCount = filteredSightings.size - ownCount
@@ -365,10 +365,10 @@ fun MapSpotScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(PureWhite.copy(alpha = 0.96f))
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(18.dp))
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(CardSurface.copy(alpha = 0.97f))
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -378,9 +378,10 @@ fun MapSpotScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(CobaltSoft),
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(CobaltSoft)
+                            .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(6.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -397,7 +398,7 @@ fun MapSpotScreen(
                             color = CobaltAccent,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
+                            letterSpacing = 1.0.sp
                         )
                         Text(
                             text = "${mappedSightings.size} Pins • $ownCount Yours • $otherCount Others",
@@ -405,6 +406,8 @@ fun MapSpotScreen(
                             color = InkPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.2).sp,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -416,10 +419,10 @@ fun MapSpotScreen(
                 Button(
                     onClick = { isStreetMapMode = !isStreetMapMode },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InkPrimary,
+                        containerColor = CobaltAccent,
                         contentColor = PureWhite
                     ),
-                    shape = RoundedCornerShape(999.dp),
+                    shape = RoundedCornerShape(6.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                     modifier = Modifier.testTag("toggle_map_view_mode")
                 ) {
@@ -438,20 +441,20 @@ fun MapSpotScreen(
             }
 
             if (showPermissionBanner) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("notification_permission_banner"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite.copy(alpha = 0.97f)),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = CardSurface.copy(alpha = 0.98f)),
                     border = BorderStroke(1.dp, HairlineBorder),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -461,8 +464,8 @@ fun MapSpotScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
+                                    .size(30.dp)
+                                    .clip(RoundedCornerShape(6.dp))
                                     .background(CobaltSoft),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -470,10 +473,10 @@ fun MapSpotScreen(
                                     imageVector = Icons.Default.Notifications,
                                     contentDescription = null,
                                     tint = CobaltAccent,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(15.dp)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
                             Column {
                                 Text(
                                     text = "Enable Live GPS & Spotter Radar",
@@ -483,7 +486,7 @@ fun MapSpotScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Pin your sightings accurately & see distance to nearby spots",
+                                    text = "Pin sightings accurately & see nearby spots",
                                     color = InkMuted,
                                     fontSize = 10.sp
                                 )
@@ -507,37 +510,37 @@ fun MapSpotScreen(
                                 containerColor = CobaltAccent,
                                 contentColor = PureWhite
                             ),
-                            shape = RoundedCornerShape(999.dp),
+                            shape = RoundedCornerShape(6.dp),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Text("Enable", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Enable", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Scope filter row (All Sightings / Yours / Others)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 SightingScopeFilter.entries.forEach { scope ->
                     val isSelected = scopeFilter == scope
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (isSelected) CobaltAccent else PureWhite.copy(alpha = 0.96f))
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isSelected) CobaltAccent else CardSurface.copy(alpha = 0.96f))
                             .border(
                                 1.dp,
                                 if (isSelected) CobaltAccent else HairlineBorder,
-                                RoundedCornerShape(999.dp)
+                                RoundedCornerShape(6.dp)
                             )
                             .clickable { scopeFilter = scope }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                             .testTag("map_scope_${scope.name.lowercase()}")
                     ) {
                         Text(
@@ -562,11 +565,11 @@ fun MapSpotScreen(
                 val isAll = selectedTierFilter == null
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (isAll) InkPrimary else PureWhite.copy(alpha = 0.95f))
-                        .border(1.dp, if (isAll) InkPrimary else HairlineBorder, RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (isAll) InkPrimary else CardSurface.copy(alpha = 0.96f))
+                        .border(1.dp, if (isAll) InkPrimary else HairlineBorder, RoundedCornerShape(6.dp))
                         .clickable { selectedTierFilter = null }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                         .testTag("map_filter_all")
                 ) {
                     Text(
@@ -582,11 +585,11 @@ fun MapSpotScreen(
                     val tierColor = Color(tier.colorHex)
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(if (isSelected) tierColor else PureWhite.copy(alpha = 0.95f))
-                            .border(1.dp, if (isSelected) tierColor else HairlineBorder, RoundedCornerShape(999.dp))
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (isSelected) tierColor else CardSurface.copy(alpha = 0.96f))
+                            .border(1.dp, if (isSelected) tierColor else HairlineBorder, RoundedCornerShape(6.dp))
                             .clickable { selectedTierFilter = tier }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
                             .testTag("map_filter_${tier.name}")
                     ) {
                         Text(
@@ -603,9 +606,9 @@ fun MapSpotScreen(
                 Spacer(modifier = Modifier.height(6.dp))
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(PureWhite.copy(alpha = 0.94f))
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(CardSurface.copy(alpha = 0.96f))
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -616,10 +619,10 @@ fun MapSpotScreen(
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        text = "Buffering HD tiles...",
-                        color = InkSecondary,
+                        text = "Syncing map tiles...",
+                        color = InkMuted,
                         fontSize = 10.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
@@ -630,10 +633,10 @@ fun MapSpotScreen(
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 14.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(PureWhite.copy(alpha = 0.96f))
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(16.dp)),
+                    .padding(end = 12.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(CardSurface.copy(alpha = 0.97f))
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 IconButton(
@@ -737,13 +740,20 @@ fun MapSpotScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (filteredSightings.isEmpty()) {
+                val hasActiveFilters = scopeFilter != SightingScopeFilter.ALL || selectedTierFilter != null
                 EmptyRadarNotice(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    scopeFilter = scopeFilter
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    scopeFilter = scopeFilter,
+                    hasActiveFilters = hasActiveFilters,
+                    onResetFilters = {
+                        scopeFilter = SightingScopeFilter.ALL
+                        selectedTierFilter = null
+                    },
+                    onSpotCar = { viewModel.setTab(TabDestination.SPOT) }
                 )
             } else {
                 RecentSightingsStrip(
@@ -765,7 +775,7 @@ fun MapSpotScreen(
 
             AnimatedVisibility(
                 visible = selectedSighting != null,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                modifier = Modifier.padding(horizontal = 14.dp),
                 enter = slideInVertically(initialOffsetY = { it }),
                 exit = slideOutVertically(targetOffsetY = { it })
             ) {
@@ -800,26 +810,30 @@ fun MapSpotScreen(
 @Composable
 private fun EmptyRadarNotice(
     modifier: Modifier = Modifier,
-    scopeFilter: SightingScopeFilter
+    scopeFilter: SightingScopeFilter,
+    hasActiveFilters: Boolean,
+    onResetFilters: () -> Unit,
+    onSpotCar: () -> Unit
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite.copy(alpha = 0.96f)),
-        border = BorderStroke(1.dp, HairlineBorder)
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface.copy(alpha = 0.98f)),
+        border = BorderStroke(1.dp, HairlineBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(6.dp))
                     .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, CircleShape),
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -829,13 +843,13 @@ private fun EmptyRadarNotice(
                     modifier = Modifier.size(16.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = when (scopeFilter) {
-                        SightingScopeFilter.ALL -> "No Live Sightings on Radar Yet"
-                        SightingScopeFilter.YOURS -> "No Personal Sightings Match Filters"
-                        SightingScopeFilter.OTHERS -> "No Other Spotters Nearby Yet"
+                        SightingScopeFilter.ALL -> "No Live Sightings on Radar"
+                        SightingScopeFilter.YOURS -> "No Personal Sightings Match"
+                        SightingScopeFilter.OTHERS -> "No Other Spotters Nearby"
                     },
                     fontFamily = OutfitDisplayFont,
                     color = InkPrimary,
@@ -843,9 +857,25 @@ private fun EmptyRadarNotice(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Snap a car from the Spot tab to drop the next live sighting pin.",
+                    text = "Snap a car or reset filters to view radar pins.",
                     color = InkMuted,
                     fontSize = 11.sp
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Button(
+                onClick = if (hasActiveFilters) onResetFilters else onSpotCar,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = CobaltAccent,
+                    contentColor = PureWhite
+                ),
+                shape = RoundedCornerShape(6.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = if (hasActiveFilters) "Reset" else "Spot Car",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -860,7 +890,7 @@ private fun RecentSightingsStrip(
     onChipClick: (RadarSighting) -> Unit
 ) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
+        contentPadding = PaddingValues(horizontal = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -884,28 +914,28 @@ private fun RecentSightingsStrip(
 
             Card(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable { onChipClick(sighting) }
                     .testTag("radar_strip_item_${spot.id}"),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(8.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isSelected) InkPrimary else PureWhite.copy(alpha = 0.96f)
+                    containerColor = if (isSelected) CobaltAccent else CardSurface.copy(alpha = 0.97f)
                 ),
                 border = BorderStroke(
-                    width = if (isSelected) 1.5.dp else 1.dp,
-                    color = if (isSelected) InkPrimary else HairlineBorder
+                    width = 1.dp,
+                    color = if (isSelected) CobaltAccent else HairlineBorder
                 ),
-                elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 4.dp else 1.dp)
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
+                            .size(8.dp)
                             .clip(CircleShape)
-                            .background(tierColor)
+                            .background(if (isSelected) PureWhite else tierColor)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
@@ -919,8 +949,9 @@ private fun RecentSightingsStrip(
                         )
                         Text(
                             text = "${if (sighting.isOwnSpot) "You" else sighting.spotterHandle} • ${formatSightingAgo(spot.timestamp)}$distText",
-                            color = if (isSelected) PureWhite.copy(alpha = 0.78f) else InkMuted,
+                            color = if (isSelected) PureWhite.copy(alpha = 0.85f) else InkMuted,
                             fontSize = 10.sp,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
                             maxLines = 1
                         )
                     }
@@ -957,22 +988,22 @@ private fun SelectedSightingPreviewCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("map_pin_preview_card"),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        shape = RoundedCornerShape(8.dp),
+        colors = CardDefaults.cardColors(containerColor = CardSurface),
         border = BorderStroke(1.dp, HairlineBorder),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .size(72.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .size(68.dp)
+                        .clip(RoundedCornerShape(6.dp))
                         .background(PorcelainSurface)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(14.dp))
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                 ) {
                     CarSpotImage(
                         car = spot,
@@ -990,8 +1021,9 @@ private fun SelectedSightingPreviewCard(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(tierColor.copy(alpha = 0.12f))
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .background(PorcelainSurface)
+                                .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = spot.rarityTier.label.uppercase(),
@@ -1004,7 +1036,7 @@ private fun SelectedSightingPreviewCard(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(if (sighting.isOwnSpot) CobaltSoft else MistSurface)
-                                .padding(horizontal = 7.dp, vertical = 2.dp)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = if (sighting.isOwnSpot) "YOUR SPOT" else sighting.spotterName.uppercase(),
@@ -1017,7 +1049,8 @@ private fun SelectedSightingPreviewCard(
                         Text(
                             text = formatSightingAgo(spot.timestamp),
                             color = InkMuted,
-                            fontSize = 10.sp
+                            fontSize = 10.sp,
+                            style = TextStyle(fontFeatureSettings = "tnum")
                         )
                     }
 
@@ -1027,8 +1060,10 @@ private fun SelectedSightingPreviewCard(
                         text = "${spot.year} ${spot.make} ${spot.model}",
                         fontFamily = OutfitDisplayFont,
                         color = InkPrimary,
-                        fontSize = 15.sp,
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.3).sp,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1037,6 +1072,7 @@ private fun SelectedSightingPreviewCard(
                         text = "${spot.horsepower} HP • ${spot.topSpeedMph} MPH • +${spot.pointsAwarded} pts",
                         color = InkSecondary,
                         fontSize = 11.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum"),
                         maxLines = 1
                     )
 
@@ -1053,6 +1089,7 @@ private fun SelectedSightingPreviewCard(
                             color = CobaltAccent,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Medium,
+                            style = TextStyle(fontFeatureSettings = "tnum"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1081,28 +1118,28 @@ private fun SelectedSightingPreviewCard(
                 Button(
                     onClick = onInspect,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InkPrimary,
+                        containerColor = CobaltAccent,
                         contentColor = PureWhite
                     ),
-                    shape = RoundedCornerShape(999.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
                         .testTag("map_inspect_button")
                 ) {
-                    Text("Inspect Specs", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Inspect Specs", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
 
                 if (hasCoords) {
                     OutlinedButton(
                         onClick = onOpenGoogleMaps,
-                        shape = RoundedCornerShape(999.dp),
+                        shape = RoundedCornerShape(6.dp),
                         border = BorderStroke(1.dp, HairlineBorder),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = PureWhite,
+                            containerColor = CardSurface,
                             contentColor = InkPrimary
                         ),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("map_open_google_maps_button")
@@ -1554,23 +1591,16 @@ private fun TacticalRadarMapCanvas(
             val center = Offset(size.width / 2f, size.height / 2f)
             val maxRadius = minOf(size.width, size.height) * 0.42f
 
-            // Animated sweep line
+            // Animated sweep line (flat muted accent)
             val sweepRad = Math.toRadians((sweepAngleDeg - 90f).toDouble())
             drawLine(
-                brush = Brush.linearGradient(
-                    colors = listOf(CobaltAccent.copy(alpha = 0.35f), CobaltAccent.copy(alpha = 0.04f)),
-                    start = center,
-                    end = Offset(
-                        x = center.x + (cos(sweepRad) * maxRadius).toFloat(),
-                        y = center.y + (sin(sweepRad) * maxRadius).toFloat()
-                    )
-                ),
+                color = CobaltAccent.copy(alpha = 0.3f),
                 start = center,
                 end = Offset(
                     x = center.x + (cos(sweepRad) * maxRadius).toFloat(),
                     y = center.y + (sin(sweepRad) * maxRadius).toFloat()
                 ),
-                strokeWidth = 2.5.dp.toPx()
+                strokeWidth = 2.dp.toPx()
             )
 
             // Concentric distance rings

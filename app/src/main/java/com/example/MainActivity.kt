@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,17 +30,12 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Login
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.DirectionsCar
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Stars
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocationOn
@@ -52,7 +46,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -80,6 +73,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -99,12 +93,14 @@ import com.example.ui.CarSpotterViewModel
 import com.example.ui.TabDestination
 import com.example.ui.components.CarDetailSheet
 import com.example.ui.components.PassShopSheet
+import com.example.ui.components.SkeletonBox
 import com.example.ui.components.TrophyRevealDialog
 import com.example.ui.screens.CameraCaptureScreen
 import com.example.ui.screens.CollectionScreen
 import com.example.ui.screens.CommunityScreen
 import com.example.ui.screens.FriendsScreen
 import com.example.ui.screens.MapSpotScreen
+import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CarSpotterTheme
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.CobaltSoft
@@ -267,21 +263,6 @@ fun AuthGateScreen(
             .testTag("auth_gate_screen"),
         contentAlignment = Alignment.Center
     ) {
-        // Subtle editorial geometric backdrop
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val step = 48.dp.toPx()
-            var x = step
-            while (x < size.width) {
-                drawLine(
-                    color = HairlineBorder.copy(alpha = 0.45f),
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = 1f
-                )
-                x += step
-            }
-        }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -290,11 +271,11 @@ fun AuthGateScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(96.dp)
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(26.dp))
-                    .padding(10.dp),
+                    .size(72.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(CardSurface)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                    .padding(6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
@@ -303,115 +284,111 @@ fun AuthGateScreen(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(18.dp))
+                        .clip(RoundedCornerShape(6.dp))
                 )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(CobaltSoft)
-                    .border(1.dp, CobaltAccent.copy(alpha = 0.2f), RoundedCornerShape(999.dp))
-                    .padding(horizontal = 12.dp, vertical = 5.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(CardSurface)
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.CloudSync,
                     contentDescription = null,
                     tint = CobaltAccent,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(13.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "ACCOUNT-SYNCED GARAGE",
-                    color = CobaltAccent,
+                    color = InkSecondary,
                     fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.8.sp
                 )
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
-                text = "Auto Spotter.",
+                text = "Auto Spotter",
                 fontFamily = OutfitDisplayFont,
                 color = InkPrimary,
-                fontSize = 36.sp,
+                fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-1.0).sp
+                letterSpacing = (-0.8).sp
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = "Sign in with your Google account to save spotted cars to your personal cloud garage, add real friends, and climb the live leaderboard.",
-                color = InkSecondary,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
+                text = "Sign in with your Google account to save spotted cars to your cloud garage, add friends, and view community standings.",
+                color = InkMuted,
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
                 textAlign = TextAlign.Center
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
             if (!errorMessage.isNullOrBlank()) {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    shape = RoundedCornerShape(14.dp),
+                        .padding(bottom = 12.dp),
+                    shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(containerColor = RacingRedSoft),
-                    border = BorderStroke(1.dp, RacingRed.copy(alpha = 0.25f))
+                    border = BorderStroke(1.dp, RacingRed.copy(alpha = 0.28f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Text(
                         text = errorMessage,
                         color = RacingRed,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(12.dp),
                         textAlign = TextAlign.Center
                     )
                 }
             }
 
-            Button(
-                onClick = onSignInClick,
-                enabled = !isCheckingSession && !isSigningIn,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = InkPrimary,
-                    contentColor = PureWhite
-                ),
-                shape = RoundedCornerShape(999.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .testTag("google_signin_button")
-            ) {
-                if (isCheckingSession || isSigningIn) {
-                    CircularProgressIndicator(
-                        color = PureWhite,
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        text = if (isCheckingSession) "Checking Session..." else "Signing In...",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                } else {
+            if (isCheckingSession || isSigningIn) {
+                SkeletonBox(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("google_signin_button"),
+                    cornerRadius = 6.dp
+                )
+            } else {
+                Button(
+                    onClick = onSignInClick,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CobaltAccent,
+                        contentColor = CardSurface
+                    ),
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("google_signin_button")
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Login,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Continue with Google",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
                     )
                 }
             }
@@ -555,13 +532,13 @@ fun CarSpotterBottomBar(
     incomingRequestsCount: Int = 0,
     onTabSelected: (TabDestination) -> Unit
 ) {
-    Column(modifier = Modifier.background(PureWhite)) {
+    Column(modifier = Modifier.background(CardSurface)) {
         HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
         NavigationBar(
             modifier = Modifier
                 .navigationBarsPadding()
                 .testTag("carspotter_bottom_nav"),
-            containerColor = PureWhite,
+            containerColor = CardSurface,
             tonalElevation = 0.dp
         ) {
             NavigationBarItem(
@@ -569,9 +546,9 @@ fun CarSpotterBottomBar(
                 onClick = { onTabSelected(TabDestination.COLLECTION) },
                 icon = {
                     Icon(
-                        imageVector = if (currentTab == TabDestination.COLLECTION) Icons.Filled.DirectionsCar else Icons.Outlined.DirectionsCar,
+                        imageVector = Icons.Outlined.DirectionsCar,
                         contentDescription = "Garage Collection",
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 },
                 label = {
@@ -582,9 +559,9 @@ fun CarSpotterBottomBar(
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = InkPrimary,
-                    selectedTextColor = InkPrimary,
-                    indicatorColor = MistSurface,
+                    selectedIconColor = CobaltAccent,
+                    selectedTextColor = CobaltAccent,
+                    indicatorColor = CobaltSoft,
                     unselectedIconColor = InkMuted,
                     unselectedTextColor = InkMuted
                 ),
@@ -596,9 +573,9 @@ fun CarSpotterBottomBar(
                 onClick = { onTabSelected(TabDestination.MAP) },
                 icon = {
                     Icon(
-                        imageVector = if (currentTab == TabDestination.MAP) Icons.Filled.LocationOn else Icons.Outlined.LocationOn,
+                        imageVector = Icons.Outlined.LocationOn,
                         contentDescription = "Radar Map",
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 },
                 label = {
@@ -609,9 +586,9 @@ fun CarSpotterBottomBar(
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = InkPrimary,
-                    selectedTextColor = InkPrimary,
-                    indicatorColor = MistSurface,
+                    selectedIconColor = CobaltAccent,
+                    selectedTextColor = CobaltAccent,
+                    indicatorColor = CobaltSoft,
                     unselectedIconColor = InkMuted,
                     unselectedTextColor = InkMuted
                 ),
@@ -624,20 +601,20 @@ fun CarSpotterBottomBar(
                 icon = {
                     Box(
                         modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(if (currentTab == TabDestination.SPOT) InkPrimary else PorcelainSurface)
+                            .size(34.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(if (currentTab == TabDestination.SPOT) CobaltAccent else PorcelainSurface)
                             .border(
-                                1.5.dp,
-                                if (currentTab == TabDestination.SPOT) InkPrimary else HairlineBorder,
-                                CircleShape
+                                1.dp,
+                                if (currentTab == TabDestination.SPOT) CobaltAccent else HairlineBorder,
+                                RoundedCornerShape(6.dp)
                             ),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.CameraAlt,
+                            imageVector = Icons.Outlined.CameraAlt,
                             contentDescription = "Spot Car",
-                            tint = if (currentTab == TabDestination.SPOT) PureWhite else InkPrimary,
+                            tint = if (currentTab == TabDestination.SPOT) CardSurface else InkPrimary,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -646,13 +623,13 @@ fun CarSpotterBottomBar(
                     Text(
                         text = "Spot",
                         fontSize = 10.sp,
-                        color = if (currentTab == TabDestination.SPOT) InkPrimary else InkMuted,
+                        color = if (currentTab == TabDestination.SPOT) CobaltAccent else InkMuted,
                         fontWeight = FontWeight.Bold
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = PureWhite,
-                    selectedTextColor = InkPrimary,
+                    selectedIconColor = CardSurface,
+                    selectedTextColor = CobaltAccent,
                     indicatorColor = Color.Transparent,
                     unselectedIconColor = InkPrimary,
                     unselectedTextColor = InkMuted
@@ -668,22 +645,23 @@ fun CarSpotterBottomBar(
                         badge = {
                             if (incomingRequestsCount > 0) {
                                 Badge(
-                                    containerColor = RacingRed,
-                                    contentColor = PureWhite
+                                    containerColor = CobaltAccent,
+                                    contentColor = CardSurface
                                 ) {
                                     Text(
                                         text = if (incomingRequestsCount > 9) "9+" else "$incomingRequestsCount",
                                         fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        style = TextStyle(fontFeatureSettings = "tnum")
                                     )
                                 }
                             }
                         }
                     ) {
                         Icon(
-                            imageVector = if (currentTab == TabDestination.FRIENDS) Icons.Filled.People else Icons.Outlined.People,
+                            imageVector = Icons.Outlined.People,
                             contentDescription = "Friends",
-                            modifier = Modifier.size(22.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 },
@@ -695,9 +673,9 @@ fun CarSpotterBottomBar(
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = InkPrimary,
-                    selectedTextColor = InkPrimary,
-                    indicatorColor = MistSurface,
+                    selectedIconColor = CobaltAccent,
+                    selectedTextColor = CobaltAccent,
+                    indicatorColor = CobaltSoft,
                     unselectedIconColor = InkMuted,
                     unselectedTextColor = InkMuted
                 ),
@@ -709,9 +687,9 @@ fun CarSpotterBottomBar(
                 onClick = { onTabSelected(TabDestination.COMMUNITY) },
                 icon = {
                     Icon(
-                        imageVector = if (currentTab == TabDestination.COMMUNITY) Icons.Filled.EmojiEvents else Icons.Outlined.EmojiEvents,
+                        imageVector = Icons.Outlined.EmojiEvents,
                         contentDescription = "Community",
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 },
                 label = {
@@ -722,9 +700,9 @@ fun CarSpotterBottomBar(
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = InkPrimary,
-                    selectedTextColor = InkPrimary,
-                    indicatorColor = MistSurface,
+                    selectedIconColor = CobaltAccent,
+                    selectedTextColor = CobaltAccent,
+                    indicatorColor = CobaltSoft,
                     unselectedIconColor = InkMuted,
                     unselectedTextColor = InkMuted
                 ),
@@ -741,12 +719,12 @@ fun CarSpotterTopBar(
     onOpenShopClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    Column(modifier = Modifier.background(PureWhite)) {
+    Column(modifier = Modifier.background(CardSurface)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(PureWhite)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
+                .background(CardSurface)
+                .padding(horizontal = 14.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -756,10 +734,10 @@ fun CarSpotterTopBar(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(PureWhite)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(12.dp)),
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(PorcelainSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -769,46 +747,37 @@ fun CarSpotterTopBar(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
                         text = "Auto Spotter",
                         fontFamily = OutfitDisplayFont,
                         color = InkPrimary,
-                        fontSize = 19.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.4).sp
+                        letterSpacing = (-0.5).sp
                     )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(RacingRed)
-                        )
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = "GARAGE EDITION",
-                            color = InkMuted,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
-                        )
-                    }
+                    Text(
+                        text = "GARAGE EDITION",
+                        color = InkMuted,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.8.sp
+                    )
                 }
             }
 
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(WarmGoldSoft)
-                        .border(1.dp, WarmGold.copy(alpha = 0.38f), RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(PorcelainSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                         .clickable(onClick = onOpenShopClick)
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                         .testTag("topbar_wallet_pill")
@@ -816,15 +785,16 @@ fun CarSpotterTopBar(
                     Icon(
                         imageVector = Icons.Default.Stars,
                         contentDescription = "Spot Coins and Daily Snaps",
-                        tint = WarmGold,
-                        modifier = Modifier.size(15.dp)
+                        tint = CobaltAccent,
+                        modifier = Modifier.size(14.dp)
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = "${userWallet.coinBalance} • ${userWallet.remainingSnapsToday}/${userWallet.totalDailyLimit}",
                         color = InkPrimary,
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(fontFeatureSettings = "tnum")
                     )
                 }
 
@@ -832,11 +802,11 @@ fun CarSpotterTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(PorcelainSurface)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(CardSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                         .clickable(onClick = onProfileClick)
-                        .padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp)
+                        .padding(start = 6.dp, end = 8.dp, top = 6.dp, bottom = 6.dp)
                         .testTag("topbar_user_profile")
                 ) {
                     if (authUser.photoUrl != null) {
@@ -844,21 +814,22 @@ fun CarSpotterTopBar(
                             model = authUser.photoUrl,
                             contentDescription = "Avatar",
                             modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
+                                .size(22.dp)
+                                .clip(RoundedCornerShape(4.dp))
                         )
                     } else {
                         Box(
                             modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(CobaltAccent),
+                                .size(22.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(CobaltSoft)
+                                .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(4.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = authUser.displayName?.take(1)?.uppercase() ?: "S",
-                                color = PureWhite,
-                                fontSize = 11.sp,
+                                color = CobaltAccent,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
