@@ -28,6 +28,7 @@
         <button class="btn-ghost muted tnum" id="topWalletBtn" type="button" aria-label="Open Daily Snaps and Spot Coins">
           <span id="topWalletText">5/5 &bull; 0 Coins</span>
         </button>
+        <button class="btn-beta-outline" id="topSignInBtn" type="button" aria-label="Open Sign In and Beta Access">Sign In</button>
         <button class="icon-btn" id="topSettingsBtn" type="button" aria-label="Open Camera and Settings">
           <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
@@ -68,6 +69,26 @@
               </div>
             </div>
           </div>
+
+          <!-- VISIBLE BETA SIGN-IN PORTAL -->
+          <section class="auth-portal-card" aria-label="Account Sign In Portal">
+            <div class="auth-portal-header">
+              <div class="auth-portal-title-group">
+                <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <h2 class="auth-portal-title">Spotter Sign In</h2>
+              </div>
+              <span class="auth-beta-tag">Beta Testers Only</span>
+            </div>
+            <form class="auth-portal-form" id="inlineLoginForm" novalidate>
+              <label class="sr-only" for="inlineLoginEmail">Email or username</label>
+              <input class="auth-input" id="inlineLoginEmail" type="text" autocomplete="username" maxlength="120" placeholder="Email or username" required>
+              <label class="sr-only" for="inlineLoginPassword">Password</label>
+              <input class="auth-input" id="inlineLoginPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Password" required>
+              <button class="btn-flat-accent" id="inlineLoginSubmitBtn" type="submit">Sign In</button>
+              <button class="btn-beta-outline" id="inlineBetaSignupBtn" type="button">Sign Up &middot; Beta Only</button>
+            </form>
+            <p class="auth-status-note" id="inlineLoginStatus" role="status" aria-live="polite" hidden></p>
+          </section>
 
           <div class="search-sort-row">
             <label class="search-box" for="feedSearchInput">
@@ -574,6 +595,66 @@
       <div class="modal-actions-stack">
         <button class="btn-danger-solid" id="confirmDeleteBtn" type="button" style="width:100%;">Clear Everything</button>
         <button class="btn-ghost muted" type="button" data-close-modal="deleteConfirmModal" style="width:100%;">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SIGN IN ==================== -->
+  <div class="modal-backdrop" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle" hidden>
+    <div class="dialog-panel">
+      <div class="sheet-header">
+        <div>
+          <div class="kicker">Account Access</div>
+          <h2 class="sheet-title" id="loginModalTitle">Spotter Sign In</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal="loginModal" aria-label="Close sign in">
+          <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="modalLoginForm" style="display:flex; flex-direction:column; gap:12px;" novalidate>
+        <div class="field-group">
+          <label class="field-label" for="modalLoginEmail">Email or Username</label>
+          <input class="text-input" id="modalLoginEmail" type="text" autocomplete="username" maxlength="120" placeholder="you@example.com or @handle" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="modalLoginPassword">Password</label>
+          <input class="text-input" id="modalLoginPassword" type="password" autocomplete="current-password" maxlength="128" placeholder="Enter password" required>
+        </div>
+        <p class="auth-status-note" id="modalLoginStatus" role="status" aria-live="polite" hidden></p>
+        <div class="modal-actions-stack">
+          <button class="btn-primary-tactile" id="modalLoginSubmitBtn" type="submit" style="width:100%;">Sign In</button>
+          <button class="btn-beta-outline" id="modalBetaSignupBtn" type="button" style="width:100%; min-height:44px;">Sign Up &mdash; Beta Testers Only</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BETA TESTER REQUEST ==================== -->
+  <div class="modal-backdrop" id="betaAccessModal" role="dialog" aria-modal="true" aria-labelledby="betaModalTitle" hidden>
+    <div class="dialog-panel">
+      <div class="sheet-header">
+        <div>
+          <div class="kicker">Invite Only</div>
+          <h2 class="sheet-title" id="betaModalTitle">Beta Testers Only</h2>
+        </div>
+        <button class="icon-btn" type="button" data-close-modal="betaAccessModal" aria-label="Close beta tester info">
+          <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <p class="field-hint" style="font-size:13px; color:var(--ink-secondary); line-height:1.5;">
+        New account registration is currently limited to approved beta testers. To request tester privileges, email Arjun below and include your preferred username.
+      </p>
+
+      <div class="beta-email-row">
+        <span class="beta-email-text">arjunspatel8@gmail.com</span>
+        <button class="btn-ghost" id="copyBetaEmailBtn" type="button">Copy</button>
+      </div>
+
+      <div class="modal-actions-stack">
+        <a class="btn-primary-tactile" id="requestBetaMailLink" href="mailto:arjunspatel8@gmail.com?subject=Auto%20Spotter%20Beta%20Tester%20Access" style="width:100%;">Email to Request Access</a>
+        <button class="btn-ghost muted" type="button" data-close-modal="betaAccessModal" style="width:100%;">Back to Feed</button>
       </div>
     </div>
   </div>

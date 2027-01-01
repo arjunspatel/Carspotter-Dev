@@ -2,8 +2,7 @@
 
 An independent, free-only Android portfolio app for spotting real-world vehicles with Gemini AI, organizing your cloud garage in Firebase, and exploring approximate community sightings on a Radar map.
 
-> **Companion Website:** `https://autospotter.netlify.app/`
-> **Downloads:** `https://github.com/arjunspatel/Autospotter/releases` 
+## [Web App: https://autospotter.netlify.app/](https://autospotter.netlify.app/)
 
 ## Highlights
 
@@ -64,8 +63,8 @@ See [SECURITY.md](SECURITY.md) for the complete manual Firebase, Google Cloud, a
    firebase emulators:exec --only firestore,auth "./gradlew :app:testDebugUnitTest --no-daemon"
    firebase emulators:exec --only firestore "node --test firestore.test.js"
    ```
-4. **Companion Website (Netlify):**
+4. **Companion Website (Netlify — [https://autospotter.netlify.app/](https://autospotter.netlify.app/)):**
    - Connect this repository to Netlify — `netlify.toml` sets `base = "website"` and `publish = "."` with zero build step and security headers.
-   - Replace `[your-support-email]`, GitHub placeholder links, and Netlify placeholder URLs in `website/` before publishing.
+   - Replace `[your-support-email]` and any remaining placeholder links in `website/privacy.html` and `website/terms.html` before publishing.
 
 See [CHANGELOG.md](CHANGELOG.md) for current unreleased work.

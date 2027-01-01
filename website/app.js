@@ -1784,8 +1784,106 @@
     });
   }
 
+  // ==================== BETA SIGN-IN PORTAL & REQUEST ACCESS ====================
+  const BETA_CONTACT_EMAIL = 'arjunspatel8@gmail.com';
+  const BETA_MAILTO_HREF = 'mailto:arjunspatel8@gmail.com?subject=Auto%20Spotter%20Beta%20Tester%20Access';
+
+  function renderAuthStatus(el, text, isError, showMailLink) {
+    if (!el) return;
+    el.classList.toggle('is-error', Boolean(isError));
+    el.textContent = '';
+    el.appendChild(document.createTextNode(text));
+    if (showMailLink) {
+      el.appendChild(document.createTextNode(' '));
+      const link = document.createElement('a');
+      link.href = BETA_MAILTO_HREF;
+      link.textContent = BETA_CONTACT_EMAIL;
+      el.appendChild(link);
+      el.appendChild(document.createTextNode('.'));
+    }
+    el.hidden = false;
+  }
+
+  function handleBetaLoginSubmit(formEl, emailEl, passwordEl, statusEl) {
+    formEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const identifier = (emailEl.value || '').trim();
+      const pw = passwordEl.value || '';
+      // Clear password field immediately; never store or log credentials in browser storage.
+      passwordEl.value = '';
+
+      if (!identifier) {
+        renderAuthStatus(statusEl, 'Enter your email address or username.', true, false);
+        emailEl.focus();
+        return;
+      }
+      if (pw.length < 6) {
+        renderAuthStatus(statusEl, 'Password must be at least 6 characters.', true, false);
+        passwordEl.focus();
+        return;
+      }
+
+      renderAuthStatus(
+        statusEl,
+        'Web sign-in is currently restricted to approved beta tester accounts. Request access by emailing',
+        false,
+        true
+      );
+    });
+  }
+
+  function bindAuthPortal() {
+    const topSignInBtn = document.getElementById('topSignInBtn');
+    if (topSignInBtn) {
+      topSignInBtn.addEventListener('click', () => {
+        const status = document.getElementById('modalLoginStatus');
+        if (status) status.hidden = true;
+        openModal('loginModal');
+        setTimeout(() => document.getElementById('modalLoginEmail')?.focus(), 40);
+      });
+    }
+
+    const inlineForm = document.getElementById('inlineLoginForm');
+    if (inlineForm) {
+      handleBetaLoginSubmit(
+        inlineForm,
+        document.getElementById('inlineLoginEmail'),
+        document.getElementById('inlineLoginPassword'),
+        document.getElementById('inlineLoginStatus')
+      );
+    }
+
+    const modalForm = document.getElementById('modalLoginForm');
+    if (modalForm) {
+      handleBetaLoginSubmit(
+        modalForm,
+        document.getElementById('modalLoginEmail'),
+        document.getElementById('modalLoginPassword'),
+        document.getElementById('modalLoginStatus')
+      );
+    }
+
+    const openBetaModal = () => {
+      closeModal('loginModal');
+      openModal('betaAccessModal');
+    };
+    document.getElementById('inlineBetaSignupBtn')?.addEventListener('click', openBetaModal);
+    document.getElementById('modalBetaSignupBtn')?.addEventListener('click', openBetaModal);
+
+    document.getElementById('copyBetaEmailBtn')?.addEventListener('click', () => {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(BETA_CONTACT_EMAIL)
+          .then(() => showToast('Beta access email copied.'))
+          .catch(() => showToast(BETA_CONTACT_EMAIL));
+      } else {
+        showToast(BETA_CONTACT_EMAIL);
+      }
+    });
+  }
+
   // ==================== INIT ====================
   bindEvents();
+  bindAuthPortal();
   bindCardTilt();
   renderAll();
   const initialHash = window.location.hash.replace('#', '');
