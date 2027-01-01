@@ -1511,6 +1511,28 @@ select:focus-visible,
   display: block;
 }
 
+.map-svg text {
+  font-family: var(--font-sans);
+  user-select: none;
+  pointer-events: none;
+}
+
+.radar-sweep-group {
+  transform-box: view-box;
+  animation: radarSweepSpin 7.5s linear infinite;
+}
+
+@keyframes radarSweepSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-sweep-group {
+    animation: none;
+  }
+}
+
 .map-pins-layer {
   position: absolute;
   inset: 0;

@@ -175,43 +175,14 @@
 
       <!-- 3. RADAR TAB -->
       <section class="tab-screen radar-screen" id="screen-radar" aria-label="Sightings Radar Map">
-        <div class="radar-viewport">
+        <div class="radar-viewport" id="radarViewport">
           <div class="radar-canvas" id="radarCanvas">
-            <svg class="map-svg" id="radarSvg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <g id="mapStreetLayer">
-                <rect x="0" y="0" width="800" height="500" fill="#F4F4F5"/>
-                <g stroke="#E4E4E7" stroke-width="1">
-                  <line x1="0" y1="100" x2="800" y2="100"/>
-                  <line x1="0" y1="200" x2="800" y2="200"/>
-                  <line x1="0" y1="300" x2="800" y2="300"/>
-                  <line x1="0" y1="400" x2="800" y2="400"/>
-                  <line x1="160" y1="0" x2="160" y2="500"/>
-                  <line x1="320" y1="0" x2="320" y2="500"/>
-                  <line x1="480" y1="0" x2="480" y2="500"/>
-                  <line x1="640" y1="0" x2="640" y2="500"/>
-                </g>
-                <g stroke="#FFFFFF" stroke-linecap="round" fill="none">
-                  <path d="M0 165 L800 165" stroke-width="10"/>
-                  <path d="M0 325 L800 325" stroke-width="8"/>
-                  <path d="M240 0 L240 500" stroke-width="10"/>
-                  <path d="M560 0 L560 500" stroke-width="10"/>
-                </g>
-              </g>
-
-              <g id="mapRadarLayer" hidden>
-                <rect x="0" y="0" width="800" height="500" fill="#FAFAFA"/>
-                <circle cx="400" cy="250" r="70" fill="none" stroke="#D4D4D8" stroke-width="1" stroke-dasharray="4 4"/>
-                <circle cx="400" cy="250" r="140" fill="none" stroke="#D4D4D8" stroke-width="1"/>
-                <circle cx="400" cy="250" r="210" fill="none" stroke="#D4D4D8" stroke-width="1" stroke-dasharray="4 4"/>
-                <line x1="400" y1="0" x2="400" y2="500" stroke="#E4E4E7" stroke-width="1"/>
-                <line x1="0" y1="250" x2="800" y2="250" stroke="#E4E4E7" stroke-width="1"/>
-              </g>
-            </svg>
+            <svg class="map-svg" id="radarSvg" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
 
             <div class="map-pins-layer" id="mapPinsLayer">
-              <div class="user-beacon" aria-hidden="true">
+              <div class="user-beacon" id="radarUserBeacon" aria-hidden="true">
                 <div class="user-beacon-ring"><div class="user-beacon-dot"></div></div>
-                <span class="user-beacon-label">IL</span>
+                <span class="user-beacon-label">IL HQ</span>
               </div>
               <div id="radarPinsContainer"></div>
             </div>
@@ -224,10 +195,11 @@
                 <div class="radar-header-meta">
                   <span id="radarCountLabel" class="tnum">0 pins plotted</span>
                   <span class="tnum" id="radarPrivacyBadge">~1.1 km</span>
+                  <span class="tnum" id="radarScaleLabel">20 mi range</span>
                 </div>
               </div>
               <button class="btn-ghost" id="radarModeToggle" type="button">
-                <span id="radarModeLabel">Radar</span>
+                <span id="radarModeLabel">Radar View</span>
               </button>
             </div>
             <div class="h-scroll" id="radarTierChips" role="group" aria-label="Filter sighting rarity"></div>

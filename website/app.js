@@ -764,11 +764,67 @@
     bindLoadedImageStates(listEl);
   }
 
-  // ==================== RADAR MAP (ONLY USER'S REAL SIGHTINGS) ====================
+  // ==================== RADAR MAP (CHICAGOLAND VECTOR MAP + DISTANCE RINGS) ====================
+  const RADAR_CENTER_LAT = 41.88;
+  const RADAR_CENTER_LNG = -87.86;
+  const MILES_PER_LAT = 69.0;
+  const MILES_PER_LNG = 69.0 * Math.cos((RADAR_CENTER_LAT * Math.PI) / 180);
+
+  // Geographic coordinates for Lake Michigan shoreline, Chicago River, major expressways, parks & suburbs
+  const LAKE_SHORELINE = [
+    [42.20, -87.80], [42.14, -87.74], [42.08, -87.69], [42.05, -87.67],
+    [42.00, -87.66], [41.96, -87.64], [41.92, -87.625], [41.885, -87.61],
+    [41.86, -87.605], [41.83, -87.595], [41.79, -87.575], [41.75, -87.54],
+    [41.70, -87.51], [41.64, -87.45]
+  ];
+
+  const HIGHWAYS = [
+    { id: 'I-90', label: 'I-90', labelAt: [42.03, -87.98], pts: [[42.14, -88.24], [42.07, -88.10], [42.04, -87.98], [41.99, -87.86], [41.96, -87.74], [41.885, -87.645], [41.79, -87.63], [41.71, -87.58], [41.66, -87.52]] },
+    { id: 'I-94', label: 'I-94', labelAt: [42.09, -87.78], pts: [[42.20, -87.88], [42.12, -87.80], [42.06, -87.76], [41.99, -87.74], [41.93, -87.69], [41.885, -87.645], [41.78, -87.63], [41.68, -87.60], [41.58, -87.58]] },
+    { id: 'I-294', label: 'I-294', labelAt: [41.94, -87.88], pts: [[42.19, -87.90], [42.09, -87.87], [42.00, -87.86], [41.91, -87.89], [41.83, -87.91], [41.76, -87.86], [41.68, -87.77], [41.62, -87.66]] },
+    { id: 'I-88', label: 'I-88', labelAt: [41.81, -88.09], pts: [[41.87, -87.91], [41.83, -87.98], [41.81, -88.09], [41.80, -88.24], [41.79, -88.36]] },
+    { id: 'I-55', label: 'I-55', labelAt: [41.76, -87.98], pts: [[41.86, -87.64], [41.82, -87.73], [41.79, -87.84], [41.76, -87.96], [41.72, -88.08], [41.66, -88.18]] },
+    { id: 'I-355', label: 'I-355', labelAt: [41.95, -88.04], pts: [[42.08, -88.02], [41.99, -88.04], [41.90, -88.05], [41.81, -88.06], [41.72, -88.05], [41.64, -88.03]] },
+    { id: 'I-290', label: 'I-290', labelAt: [41.87, -87.77], pts: [[42.05, -88.03], [41.98, -88.01], [41.91, -87.96], [41.87, -87.85], [41.87, -87.74], [41.875, -87.63]] }
+  ];
+
+  const WATERWAYS = [
+    [[42.08, -87.86], [42.00, -87.85], [41.92, -87.84], [41.84, -87.83], [41.76, -87.88], [41.69, -87.98]],
+    [[41.98, -87.70], [41.94, -87.68], [41.90, -87.65], [41.886, -87.635], [41.886, -87.61]]
+  ];
+
+  const PARK_ZONES = [
+    { lat: 41.93, lng: -87.635, rx: 0.9, ry: 2.2 }, // Lincoln Park
+    { lat: 42.01, lng: -87.90, rx: 2.0, ry: 1.4 },  // Des Plaines Woods / O'Hare
+    { lat: 41.81, lng: -87.92, rx: 1.4, ry: 1.0 },  // Fullersburg / Waterfall Glen
+    { lat: 41.80, lng: -88.06, rx: 1.8, ry: 1.1 },  // Morton Arboretum
+    { lat: 41.70, lng: -87.87, rx: 2.1, ry: 1.5 }   // Palos Preserves
+  ];
+
+  const MAP_CITIES = [
+    { name: 'CHICAGO', lat: 41.885, lng: -87.635, major: true },
+    { name: 'Evanston', lat: 42.055, lng: -87.69 },
+    { name: 'Schaumburg', lat: 42.05, lng: -88.06 },
+    { name: 'Arlington Hts', lat: 42.09, lng: -87.98 },
+    { name: "O'Hare", lat: 41.98, lng: -87.90 },
+    { name: 'Oak Brook', lat: 41.84, lng: -87.96 },
+    { name: 'Hinsdale', lat: 41.795, lng: -87.93 },
+    { name: 'Downers Grove', lat: 41.785, lng: -88.015 },
+    { name: 'Naperville', lat: 41.765, lng: -88.155 },
+    { name: 'Aurora', lat: 41.76, lng: -88.31 },
+    { name: 'Oak Lawn', lat: 41.72, lng: -87.75 },
+    { name: 'LAKE MICHIGAN', lat: 41.95, lng: -87.52, water: true }
+  ];
+
+  function milesFromCenter(lat, lng) {
+    const dx = (lng - RADAR_CENTER_LNG) * MILES_PER_LNG;
+    const dy = (RADAR_CENTER_LAT - lat) * MILES_PER_LAT;
+    return Math.hypot(dx, dy);
+  }
+
   function renderRadar() {
-    document.getElementById('mapStreetLayer').hidden = state.radarMode !== 'street';
-    document.getElementById('mapRadarLayer').hidden = state.radarMode !== 'radar';
-    document.getElementById('radarModeLabel').textContent = state.radarMode === 'radar' ? 'Radar' : 'Street';
+    const isRadarMode = state.radarMode === 'radar';
+    document.getElementById('radarModeLabel').textContent = isRadarMode ? 'Map View' : 'Radar View';
 
     document.getElementById('radarTierChips').innerHTML = [
       `<button class="chip ${!state.radarTier ? 'active' : ''}" type="button" data-rtier="ALL">All Ranks</button>`,
@@ -792,28 +848,195 @@
     document.getElementById('radarCountLabel').textContent = `${pinned.length} ${pinned.length === 1 ? 'pin' : 'pins'} plotted`;
     document.getElementById('radarEmptyBanner').hidden = pinned.length > 0;
 
+    const svgEl = document.getElementById('radarSvg');
+    const canvasEl = document.getElementById('radarCanvas');
     const container = document.getElementById('radarPinsContainer');
+    const w = canvasEl.clientWidth || 800;
+    const h = canvasEl.clientHeight || 520;
+    const cx = w / 2;
+    const cy = h / 2;
+    const minSide = Math.min(w, h);
+    const pxPerMile = (minSide / 44) * state.radarZoom;
+
+    const project = (lat, lng) => ({
+      x: cx + (lng - RADAR_CENTER_LNG) * MILES_PER_LNG * pxPerMile,
+      y: cy + (RADAR_CENTER_LAT - lat) * MILES_PER_LAT * pxPerMile
+    });
+
+    const ringStepMi = state.radarZoom >= 2.0 ? 2 : state.radarZoom >= 1.3 ? 3 : 5;
+    const rings = [1, 2, 3, 4].map((i) => i * ringStepMi);
+    const maxRangeMi = rings[rings.length - 1];
+    document.getElementById('radarScaleLabel').textContent = `${maxRangeMi} mi range`;
+
+    svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+    const parts = [];
+    // Base surface
+    parts.push(`<rect x="0" y="0" width="${w}" height="${h}" fill="${isRadarMode ? '#FAFAFA' : '#F4F4F5'}"/>`);
+
+    // Subtle lat/lng gridlines every 5 miles
+    const gridLines = [];
+    const maxMiX = Math.ceil((w / 2) / pxPerMile / 5) * 5;
+    const maxMiY = Math.ceil((h / 2) / pxPerMile / 5) * 5;
+    for (let mx = -maxMiX; mx <= maxMiX; mx += 5) {
+      const gx = (cx + mx * pxPerMile).toFixed(1);
+      gridLines.push(`<line x1="${gx}" y1="0" x2="${gx}" y2="${h}"/>`);
+    }
+    for (let my = -maxMiY; my <= maxMiY; my += 5) {
+      const gy = (cy + my * pxPerMile).toFixed(1);
+      gridLines.push(`<line x1="0" y1="${gy}" x2="${w}" y2="${gy}"/>`);
+    }
+    parts.push(`<g stroke="${isRadarMode ? '#E4E4E7' : '#E8E8EC'}" stroke-width="1">${gridLines.join('')}</g>`);
+
+    // Lake Michigan polygon (extending to the right/east edge)
+    const shorePts = LAKE_SHORELINE.map(([lat, lng]) => {
+      const p = project(lat, lng);
+      return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    });
+    const topShore = project(LAKE_SHORELINE[0][0], LAKE_SHORELINE[0][1]);
+    const botShore = project(LAKE_SHORELINE[LAKE_SHORELINE.length - 1][0], LAKE_SHORELINE[LAKE_SHORELINE.length - 1][1]);
+    const lakePoly = `${shorePts.join(' ')} ${w + 200},${botShore.y.toFixed(1)} ${w + 200},${topShore.y.toFixed(1)}`;
+    parts.push(`<polygon points="${lakePoly}" fill="${isRadarMode ? 'rgba(51,92,129,0.06)' : '#E2E9F0'}" stroke="${isRadarMode ? 'rgba(51,92,129,0.28)' : '#B8C9DA'}" stroke-width="1.25"/>`);
+
+    if (!isRadarMode) {
+      // Subtle forest preserves / parks
+      const parks = PARK_ZONES.map((z) => {
+        const p = project(z.lat, z.lng);
+        return `<ellipse cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" rx="${(z.rx * pxPerMile).toFixed(1)}" ry="${(z.ry * pxPerMile).toFixed(1)}" fill="#E7ECE6"/>`;
+      }).join('');
+      parts.push(`<g opacity="0.9">${parks}</g>`);
+
+      // Rivers
+      const riverPaths = WATERWAYS.map((line) => {
+        const d = line.map(([lat, lng], idx) => {
+          const p = project(lat, lng);
+          return `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+        }).join(' ');
+        return `<path d="${d}" fill="none" stroke="#CBD8E6" stroke-width="${Math.max(1.5, Math.min(3.5, pxPerMile * 0.14)).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }).join('');
+      parts.push(`<g>${riverPaths}</g>`);
+    }
+
+    // Major expressways (crisp road casing in Map view, subtle dashed vectors in Radar view)
+    const hwySvg = HIGHWAYS.map((hw) => {
+      const d = hw.pts.map(([lat, lng], idx) => {
+        const p = project(lat, lng);
+        return `${idx === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+      }).join(' ');
+      if (isRadarMode) {
+        return `<path d="${d}" fill="none" stroke="rgba(113,113,122,0.24)" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }
+      const lp = project(hw.labelAt[0], hw.labelAt[1]);
+      return `
+        <path d="${d}" fill="none" stroke="#D4D4D8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g transform="translate(${lp.x.toFixed(1)}, ${lp.y.toFixed(1)})">
+          <rect x="-15" y="-7.5" width="30" height="15" rx="3" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="1"/>
+          <text x="0" y="3" text-anchor="middle" font-size="8" font-weight="700" fill="#52525B">${hw.label}</text>
+        </g>
+      `;
+    }).join('');
+    parts.push(`<g>${hwySvg}</g>`);
+
+    // City / landmark labels
+    const citySvg = MAP_CITIES.map((c) => {
+      const p = project(c.lat, c.lng);
+      if (p.x < 16 || p.x > w - 16 || p.y < 16 || p.y > h - 16) return '';
+      if (c.water) {
+        return `<text x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" letter-spacing="0.16em" fill="${isRadarMode ? 'rgba(51,92,129,0.42)' : '#6C849C'}">${c.name}</text>`;
+      }
+      if (c.major) {
+        return `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#18181B"/>
+          <text x="${(p.x + 7).toFixed(1)}" y="${(p.y + 3).toFixed(1)}" font-size="10.5" font-weight="800" letter-spacing="0.06em" fill="#18181B">${c.name}</text>
+        `;
+      }
+      return `
+        <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="1.8" fill="#71717A"/>
+        <text x="${(p.x + 5).toFixed(1)}" y="${(p.y + 3).toFixed(1)}" font-size="9" font-weight="600" fill="${isRadarMode ? '#71717A' : '#52525B'}">${c.name}</text>
+      `;
+    }).join('');
+    parts.push(`<g>${citySvg}</g>`);
+
+    // Radial compass spokes (every 30 deg in Radar mode, cardinal axes in Map view)
+    const outerR = maxRangeMi * pxPerMile;
+    const spokeAngles = isRadarMode ? [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330] : [0, 90, 180, 270];
+    const spokeLines = spokeAngles.map((deg) => {
+      const rad = (deg * Math.PI) / 180;
+      const ex = cx + Math.sin(rad) * outerR;
+      const ey = cy - Math.cos(rad) * outerR;
+      const isCard = deg % 90 === 0;
+      return `<line x1="${cx}" y1="${cy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" stroke="${isCard ? 'rgba(51,92,129,0.22)' : 'rgba(113,113,122,0.18)'}" stroke-width="1" ${isCard ? '' : 'stroke-dasharray="3 5"'}/>`;
+    }).join('');
+    parts.push(`<g>${spokeLines}</g>`);
+
+    // Demarcated circular distance rings (5 mi, 10 mi, 15 mi, 20 mi...)
+    const ringsSvg = rings.map((distMi, idx) => {
+      const r = distMi * pxPerMile;
+      const isMajor = idx % 2 === 1;
+      const stroke = isRadarMode
+        ? (isMajor ? 'rgba(51,92,129,0.52)' : 'rgba(51,92,129,0.32)')
+        : (isMajor ? 'rgba(51,92,129,0.36)' : 'rgba(51,92,129,0.22)');
+      const labelY = cy - r;
+      const showTop = labelY > 24 && labelY < h - 24;
+      const showRight = cx + r < w - 34;
+      return `
+        <circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="none" stroke="${stroke}" stroke-width="${isMajor ? 1.35 : 1}" ${isMajor ? '' : 'stroke-dasharray="5 5"'}/>
+        ${showTop ? `
+          <rect x="${(cx - 21).toFixed(1)}" y="${(labelY - 8).toFixed(1)}" width="42" height="15" rx="3" fill="rgba(255,255,255,0.90)" stroke="rgba(51,92,129,0.22)" stroke-width="0.75"/>
+          <text x="${cx}" y="${(labelY + 3).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="#335C81">${distMi} mi</text>
+        ` : ''}
+        ${showRight && isRadarMode ? `
+          <rect x="${(cx + r - 21).toFixed(1)}" y="${(cy - 8).toFixed(1)}" width="42" height="15" rx="3" fill="rgba(255,255,255,0.90)" stroke="rgba(51,92,129,0.22)" stroke-width="0.75"/>
+          <text x="${(cx + r).toFixed(1)}" y="${(cy + 3).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#335C81">${distMi} mi</text>
+        ` : ''}
+      `;
+    }).join('');
+    parts.push(`<g>${ringsSvg}</g>`);
+
+    // Compass rose cardinal markers outside outer ring
+    if (outerR > 60) {
+      const cardOffset = outerR + 14;
+      const cardinals = [
+        { lbl: 'N', x: cx, y: Math.max(14, cy - cardOffset) },
+        { lbl: 'S', x: cx, y: Math.min(h - 10, cy + cardOffset + 4) },
+        { lbl: 'E', x: Math.min(w - 14, cx + cardOffset), y: cy + 3 },
+        { lbl: 'W', x: Math.max(14, cx - cardOffset), y: cy + 3 }
+      ];
+      parts.push(`<g>${cardinals.map((c) => `<text x="${c.x.toFixed(1)}" y="${c.y.toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="#335C81">${c.lbl}</text>`).join('')}</g>`);
+    }
+
+    // Subtle rotating sweep beam line in Radar view (flat, zero gradients)
+    if (isRadarMode) {
+      const sweepPts = [
+        `${cx},${cy}`,
+        `${cx},${(cy - outerR).toFixed(1)}`,
+        `${(cx + Math.sin(0.22) * outerR).toFixed(1)},${(cy - Math.cos(0.22) * outerR).toFixed(1)}`
+      ].join(' ');
+      parts.push(`
+        <g class="radar-sweep-group" style="transform-origin: ${cx}px ${cy}px;">
+          <polygon points="${sweepPts}" fill="rgba(51,92,129,0.08)"/>
+          <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${(cy - outerR).toFixed(1)}" stroke="rgba(51,92,129,0.55)" stroke-width="1.5"/>
+        </g>
+      `);
+    }
+
+    svgEl.innerHTML = parts.join('');
+
     if (pinned.length === 0) {
       container.innerHTML = '';
       document.getElementById('sightingPreviewCard').hidden = true;
       return;
     }
 
-    // Center on Chicagoland so suburban Illinois pins spread cleanly around downtown Chicago
-    const centerLat = 41.88;
-    const centerLng = -87.86;
-    const spreadLng = 0.42 / state.radarZoom;
-    const spreadLat = 0.24 / state.radarZoom;
-
     container.innerHTML = pinned.map((car) => {
       const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
-      const dx = ((car.lng - centerLng) / spreadLng) * 44;
-      const dy = ((centerLat - car.lat) / spreadLat) * 40;
-      const left = Math.max(10, Math.min(90, 50 + dx));
-      const top = Math.max(18, Math.min(80, 50 + dy));
+      const p = project(car.lat, car.lng);
+      const clampedX = Math.max(38, Math.min(w - 38, p.x));
+      const clampedY = Math.max(92, Math.min(h - 92, p.y));
       const selected = state.selectedRadarId === car.id;
       return `
-        <button class="map-pin-btn ${selected ? 'selected' : ''}" type="button" data-radar-id="${escapeHtml(car.id)}" style="left:${left}%; top:${top}%;">
+        <button class="map-pin-btn ${selected ? 'selected' : ''}" type="button" data-radar-id="${escapeHtml(car.id)}" style="left:${clampedX.toFixed(1)}px; top:${clampedY.toFixed(1)}px;">
           <span class="pin-dot" style="background:${selected ? '#FFFFFF' : tier.color};"></span>
           <span>${escapeHtml(car.model)}</span>
         </button>
@@ -823,9 +1046,10 @@
     const activePin = pinned.find((c) => c.id === state.selectedRadarId);
     const previewCard = document.getElementById('sightingPreviewCard');
     if (activePin) {
+      const dist = milesFromCenter(activePin.lat, activePin.lng).toFixed(1);
       document.getElementById('previewImg').src = activePin.imageDataUrl;
       document.getElementById('previewTitle').textContent = `${activePin.year} ${activePin.make} ${activePin.model}`;
-      document.getElementById('previewMeta').textContent = activePin.locationName;
+      document.getElementById('previewMeta').textContent = `${activePin.locationName} • ${dist} mi`;
       previewCard.hidden = false;
     } else {
       previewCard.hidden = true;
@@ -1924,6 +2148,10 @@
       }
     });
   }
+
+  window.addEventListener('resize', () => {
+    if (state.activeTab === 'radar') renderRadar();
+  });
 
   // ==================== INIT ====================
   bindEvents();
