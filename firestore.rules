@@ -27,13 +27,14 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function isValidServerTimestamp(ts) {
+      return ts is timestamp && ts <= request.time + duration.value(5, 's');
+    }
+
     function isValidRecentSpot(item) {
       return item is map
+        && item.keys().size() == 9
         && item.keys().hasAll([
-          'id', 'carName', 'rarityTier', 'pointsEarned', 'horsepower',
-          'topSpeedMph', 'locationName', 'timestamp', 'isVerified'
-        ])
-        && item.keys().hasOnly([
           'id', 'carName', 'rarityTier', 'pointsEarned', 'horsepower',
           'topSpeedMph', 'locationName', 'timestamp', 'isVerified'
         ])
@@ -50,18 +51,20 @@ service cloud.firestore {
 
     function isValidSpotterData(expectedUserId) {
       let data = incoming();
-      return data.keys().hasAll([
+      let keys = data.keys();
+      let spots = data.recentSpots;
+      return keys.hasAll([
           'userId', 'username', 'handle', 'totalScore', 'uniqueSpotsCount',
           'totalSpotsCount', 'rankTitle', 'topCar', 'topHorsepower',
           'topSpeedMph', 'isPublicProfile', 'recentSpots', 'createdAt', 'updatedAt'
         ])
-        && data.keys().hasOnly([
+        && keys.hasOnly([
           'userId', 'username', 'handle', 'avatarUrl', 'totalScore',
           'uniqueSpotsCount', 'totalSpotsCount', 'rankTitle', 'topCar',
           'topHorsepower', 'topSpeedMph', 'isPublicProfile', 'recentSpots',
           'createdAt', 'updatedAt'
         ])
-        && data.userId is string && data.userId == expectedUserId
+        && data.userId == expectedUserId
         && data.username is string && data.username.size() >= 1 && data.username.size() <= 60
         && data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 60
         && (!('avatarUrl' in data) || data.avatarUrl == null || (data.avatarUrl is string && data.avatarUrl.size() <= 512))
@@ -72,15 +75,11 @@ service cloud.firestore {
         && data.topCar is string && data.topCar.size() <= 140
         && data.topHorsepower is int && data.topHorsepower >= 0 && data.topHorsepower <= 10000
         && data.topSpeedMph is int && data.topSpeedMph >= 0 && data.topSpeedMph <= 1000
-        && data.isPublicProfile is bool && data.isPublicProfile == true
-        && data.recentSpots is list && data.recentSpots.size() <= 5
-        && (data.recentSpots.size() == 0 || isValidRecentSpot(data.recentSpots[0]))
-        && (data.recentSpots.size() < 2 || isValidRecentSpot(data.recentSpots[1]))
-        && (data.recentSpots.size() < 3 || isValidRecentSpot(data.recentSpots[2]))
-        && (data.recentSpots.size() < 4 || isValidRecentSpot(data.recentSpots[3]))
-        && (data.recentSpots.size() < 5 || isValidRecentSpot(data.recentSpots[4]))
-        && data.createdAt is timestamp && data.createdAt <= request.time
-        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+        && data.isPublicProfile == true
+        && spots is list && spots.size() <= 5
+        && (spots.size() == 0 || isValidRecentSpot(spots[0]))
+        && isValidServerTimestamp(data.createdAt)
+        && isValidServerTimestamp(data.updatedAt);
     }
 
     function isValidCarSpotData(expectedUserId) {
@@ -126,8 +125,8 @@ service cloud.firestore {
         && data.antiCheatConfidence is number && data.antiCheatConfidence >= 0 && data.antiCheatConfidence <= 1.0
         && data.antiCheatDetails is string && data.antiCheatDetails.size() <= 1500
         && data.isFirstDiscovery is bool
-        && data.createdAt is timestamp && data.createdAt <= request.time
-        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+        && isValidServerTimestamp(data.createdAt)
+        && isValidServerTimestamp(data.updatedAt);
     }
 
     function isValidPublicSightingData(expectedUserId) {
@@ -176,8 +175,74 @@ service cloud.firestore {
         && data.antiCheatConfidence is number && data.antiCheatConfidence >= 0 && data.antiCheatConfidence <= 1.0
         && data.antiCheatDetails is string && data.antiCheatDetails.size() <= 1500
         && data.isPublic is bool && data.isPublic == true
-        && data.createdAt is timestamp && data.createdAt <= request.time
-        && data.updatedAt is timestamp && data.updatedAt <= request.time;
+        && isValidServerTimestamp(data.createdAt)
+        && isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidFriendRequestData() {
+      let data = incoming();
+      return data.keys().hasAll([
+          'senderId', 'receiverId', 'senderName', 'senderHandle',
+          'receiverName', 'receiverHandle', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'senderId', 'receiverId', 'senderName', 'senderHandle', 'senderAvatarUrl',
+          'receiverName', 'receiverHandle', 'receiverAvatarUrl', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128
+        && data.receiverId is string && data.receiverId.size() >= 1 && data.receiverId.size() <= 128
+        && data.senderId != data.receiverId
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 60
+        && data.senderHandle is string && data.senderHandle.size() >= 1 && data.senderHandle.size() <= 60
+        && (!('senderAvatarUrl' in data) || data.senderAvatarUrl == null || (data.senderAvatarUrl is string && data.senderAvatarUrl.size() <= 512))
+        && data.receiverName is string && data.receiverName.size() >= 1 && data.receiverName.size() <= 60
+        && data.receiverHandle is string && data.receiverHandle.size() >= 1 && data.receiverHandle.size() <= 60
+        && (!('receiverAvatarUrl' in data) || data.receiverAvatarUrl == null || (data.receiverAvatarUrl is string && data.receiverAvatarUrl.size() <= 512))
+        && data.status in ['pending', 'accepted', 'declined']
+        && isValidServerTimestamp(data.createdAt)
+        && isValidServerTimestamp(data.updatedAt);
+    }
+
+    function isValidFriendLinkData(userId, friendId) {
+      let data = incoming();
+      return isValidId(friendId)
+        && friendId != userId
+        && data.keys().hasAll(['userId', 'friendId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'friendId', 'createdAt'])
+        && data.userId is string && data.userId == userId
+        && data.friendId is string && data.friendId == friendId
+        && isValidServerTimestamp(data.createdAt);
+    }
+
+    function isFriendAcceptanceBatch(senderId, receiverId) {
+      return exists(/databases/$(database)/documents/friend_requests/$(senderId + '__' + receiverId))
+        && get(/databases/$(database)/documents/friend_requests/$(senderId + '__' + receiverId)).data.status == 'pending'
+        && existsAfter(/databases/$(database)/documents/friend_requests/$(senderId + '__' + receiverId))
+        && getAfter(/databases/$(database)/documents/friend_requests/$(senderId + '__' + receiverId)).data.status == 'accepted';
+    }
+
+    function isValidUserWalletData(expectedUserId) {
+      let data = incoming();
+      return data.keys().hasAll([
+          'userId', 'tier', 'coinBalance', 'dailySnapsUsed',
+          'bonusSnapsToday', 'quotaDate', 'premiumSinceMs',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'tier', 'coinBalance', 'dailySnapsUsed',
+          'bonusSnapsToday', 'quotaDate', 'premiumSinceMs',
+          'lastPurchaseToken', 'createdAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == expectedUserId
+        && data.tier in ['FREE', 'PREMIUM']
+        && data.coinBalance is int && data.coinBalance >= 0 && data.coinBalance <= 10000000
+        && data.dailySnapsUsed is int && data.dailySnapsUsed >= 0 && data.dailySnapsUsed <= 1000
+        && data.bonusSnapsToday is int && data.bonusSnapsToday >= 0 && data.bonusSnapsToday <= 1000
+        && data.quotaDate is string && data.quotaDate.size() >= 8 && data.quotaDate.size() <= 16
+        && data.premiumSinceMs is int && data.premiumSinceMs >= 0
+        && (!('lastPurchaseToken' in data) || data.lastPurchaseToken == null || (data.lastPurchaseToken is string && data.lastPurchaseToken.size() <= 512))
+        && isValidServerTimestamp(data.createdAt)
+        && isValidServerTimestamp(data.updatedAt);
     }
 
     match /spotters/{userId} {
@@ -214,7 +279,56 @@ service cloud.firestore {
         ])
         && incoming().createdAt == existing().createdAt
         && incoming().userId == existing().userId;
-      allow delete: if isOwner(existing().userId);
+      allow delete: if isSignedIn() && resource != null && isOwner(existing().userId);
+    }
+
+    match /friend_requests/{requestId} {
+      allow get: if isSignedIn() && (
+        (resource != null && (isOwner(existing().senderId) || isOwner(existing().receiverId)))
+        || (resource == null && (
+          requestId.matches('^' + request.auth.uid + '__.*')
+          || requestId.matches('.*__' + request.auth.uid + '$')
+        ))
+      );
+      allow list: if isSignedIn() && (
+        resource.data.senderId == request.auth.uid
+        || resource.data.receiverId == request.auth.uid
+      );
+      allow create: if isSignedIn()
+        && isValidId(requestId)
+        && isValidFriendRequestData()
+        && isOwner(incoming().senderId)
+        && incoming().status == 'pending'
+        && requestId == (incoming().senderId + '__' + incoming().receiverId);
+      allow update: if isSignedIn()
+        && isValidId(requestId)
+        && isValidFriendRequestData()
+        && isOwner(existing().receiverId)
+        && existing().status == 'pending'
+        && (incoming().status == 'accepted' || incoming().status == 'declined')
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().createdAt == existing().createdAt
+        && incoming().senderId == existing().senderId
+        && incoming().receiverId == existing().receiverId;
+      allow delete: if isSignedIn()
+        && resource != null
+        && (isOwner(existing().senderId) || isOwner(existing().receiverId));
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserWalletData(userId);
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWalletData(userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tier', 'coinBalance', 'dailySnapsUsed', 'bonusSnapsToday',
+          'quotaDate', 'premiumSinceMs', 'lastPurchaseToken', 'updatedAt'
+        ])
+        && incoming().createdAt == existing().createdAt
+        && incoming().userId == existing().userId;
+      allow delete: if isOwner(userId);
     }
 
     match /users/{userId}/car_spots/{spotId} {
@@ -237,17 +351,25 @@ service cloud.firestore {
     }
 
     match /users/{userId}/friends/{friendId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId)
-        && isValidId(friendId)
-        && friendId != userId
-        && incoming().keys().hasAll(['userId', 'friendId', 'createdAt'])
-        && incoming().keys().hasOnly(['userId', 'friendId', 'createdAt'])
-        && incoming().userId is string && incoming().userId == userId
-        && incoming().friendId is string && incoming().friendId == friendId
-        && incoming().createdAt is timestamp && incoming().createdAt <= request.time;
-      allow update: if false;
-      allow delete: if isOwner(userId);
+      allow get: if isOwner(userId) || isOwner(friendId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn()
+        && isValidFriendLinkData(userId, friendId)
+        && (
+          (isOwner(userId) && isFriendAcceptanceBatch(friendId, userId))
+          || (isOwner(friendId) && isFriendAcceptanceBatch(userId, friendId))
+        );
+      allow update: if isSignedIn()
+        && isValidFriendLinkData(userId, friendId)
+        && incoming().userId == existing().userId
+        && incoming().friendId == existing().friendId
+        && (
+          (isOwner(userId) && isFriendAcceptanceBatch(friendId, userId))
+          || (isOwner(friendId) && isFriendAcceptanceBatch(userId, friendId))
+        );
+      allow delete: if isSignedIn()
+        && resource != null
+        && (isOwner(userId) || isOwner(friendId));
     }
   }
 }

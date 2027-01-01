@@ -33,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -355,34 +356,35 @@ fun CarDetailSheet(
                 ) {
                     SocialPlatformButton(
                         platformName = "X / Twitter",
-                        containerColor = Color(0xFF0F172A),
-                        contentColor = Color.White,
+                        containerColor = InkPrimary,
+                        contentColor = PureWhite,
                         onClick = { SocialShareUtil.shareToTwitter(context, car) },
                         modifier = Modifier.weight(1f),
                         testTag = "detail_share_twitter"
                     )
                     SocialPlatformButton(
                         platformName = "Instagram",
-                        containerColor = Color(0xFFE1306C),
-                        contentColor = Color.White,
+                        containerColor = RacingRed,
+                        contentColor = PureWhite,
                         onClick = { SocialShareUtil.shareToInstagram(context, car) },
                         modifier = Modifier.weight(1f),
                         testTag = "detail_share_instagram"
                     )
                     SocialPlatformButton(
                         platformName = "Facebook",
-                        containerColor = Color(0xFF1877F2),
-                        contentColor = Color.White,
+                        containerColor = CobaltAccent,
+                        contentColor = PureWhite,
                         onClick = { SocialShareUtil.shareToFacebook(context, car) },
                         modifier = Modifier.weight(1f),
                         testTag = "detail_share_facebook"
                     )
                     Box(
                         modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .minimumInteractiveComponentSize()
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(PureWhite)
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                            .border(1.dp, HairlineBorder, RoundedCornerShape(12.dp))
                             .clickable { SocialShareUtil.shareGeneric(context, car) },
                         contentAlignment = Alignment.Center
                     ) {

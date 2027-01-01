@@ -227,15 +227,35 @@ test("Spotter directory: rejects unfiltered list, PII/ghost fields, cross-user w
   );
 });
 
-// --- FRIEND LINKS TESTS ---
+// --- TWO-WAY FRIEND REQUESTS & FRIEND LINKS TESTS ---
 
-test("Friend links: owner can add/list/remove another user; rejects self-friend, update, and cross-user access", async () => {
+function validFriendRequestPayload(senderId, receiverId, overrides = {}) {
+  const pastTime = new Date(Date.now() - 5000);
+  return {
+    senderId,
+    receiverId,
+    senderName: "Alice Spotter",
+    senderHandle: "@alice_123",
+    senderAvatarUrl: null,
+    receiverName: "Bob Driver",
+    receiverHandle: "@bob_456",
+    receiverAvatarUrl: null,
+    status: "pending",
+    createdAt: pastTime,
+    updatedAt: pastTime,
+    ...overrides,
+  };
+}
+
+test("Friend requests: sender cannot auto-accept or bypass into friends; receiver accepts via batch to create mutual friends", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const charlieDb = testEnv.authenticatedContext("charlie_789").firestore();
   const pastTime = new Date(Date.now() - 5000);
+  const reqId = `${ALICE_UID}__${BOB_UID}`;
 
-  // Valid friend add
-  await assertSucceeds(
+  // Cannot bypass friend request by writing directly into /users/alice/friends/bob
+  await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).set({
       userId: ALICE_UID,
       friendId: BOB_UID,
@@ -243,29 +263,101 @@ test("Friend links: owner can add/list/remove another user; rejects self-friend,
     })
   );
 
-  // Cannot self-friend
+  // Cannot send a pre-accepted request or self-request
   await assertFails(
-    aliceDb.collection("users").doc(ALICE_UID).collection("friends").doc(ALICE_UID).set({
-      userId: ALICE_UID,
-      friendId: ALICE_UID,
-      createdAt: pastTime,
+    aliceDb.collection("friend_requests").doc(reqId).set(
+      validFriendRequestPayload(ALICE_UID, BOB_UID, { status: "accepted" })
+    )
+  );
+  await assertFails(
+    aliceDb.collection("friend_requests").doc(`${ALICE_UID}__${ALICE_UID}`).set(
+      validFriendRequestPayload(ALICE_UID, ALICE_UID)
+    )
+  );
+
+  // Can probe missing doc for own requestId, third party cannot
+  await assertSucceeds(aliceDb.collection("friend_requests").doc(reqId).get());
+  await assertFails(charlieDb.collection("friend_requests").doc(reqId).get());
+
+  // Alice sends pending request to Bob
+  await assertSucceeds(
+    aliceDb.collection("friend_requests").doc(reqId).set(validFriendRequestPayload(ALICE_UID, BOB_UID))
+  );
+
+  // Sender and receiver can list their own scoped requests; unfiltered list fails
+  await assertSucceeds(aliceDb.collection("friend_requests").where("senderId", "==", ALICE_UID).get());
+  await assertSucceeds(bobDb.collection("friend_requests").where("receiverId", "==", BOB_UID).get());
+  await assertFails(bobDb.collection("friend_requests").get());
+
+  // Alice cannot self-accept her own request; Charlie cannot read or accept it
+  await assertFails(
+    aliceDb.collection("friend_requests").doc(reqId).update({
+      status: "accepted",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    charlieDb.collection("friend_requests").doc(reqId).update({
+      status: "accepted",
+      updatedAt: new Date(Date.now() - 1000),
     })
   );
 
-  // Cannot update friend link
+  // Bob accepts request atomically via batch -> updates status to 'accepted' & creates both mutual friend links
+  const acceptBatch = bobDb.batch();
+  acceptBatch.update(bobDb.collection("friend_requests").doc(reqId), {
+    status: "accepted",
+    updatedAt: new Date(Date.now() - 1000),
+  });
+  acceptBatch.set(bobDb.collection("users").doc(BOB_UID).collection("friends").doc(ALICE_UID), {
+    userId: BOB_UID,
+    friendId: ALICE_UID,
+    createdAt: new Date(Date.now() - 1000),
+  });
+  acceptBatch.set(bobDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID), {
+    userId: ALICE_UID,
+    friendId: BOB_UID,
+    createdAt: new Date(Date.now() - 1000),
+  });
+  await assertSucceeds(acceptBatch.commit());
+
+  // Both Alice and Bob see each other in friends
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("friends").get());
+  await assertSucceeds(bobDb.collection("users").doc(BOB_UID).collection("friends").get());
+
+  // Cannot update friend link outside acceptance
   await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).update({
       friendId: "someone_else",
     })
   );
 
-  // Bob cannot read or delete Alice's friends
-  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("friends").get());
-  await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).delete());
+  // Charlie cannot read or delete Alice's friends
+  await assertFails(charlieDb.collection("users").doc(ALICE_UID).collection("friends").get());
+  await assertFails(charlieDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).delete());
 
-  // Alice can list and remove friend
-  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("friends").get());
+  // Alice can unfriend Bob mutually
   await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).collection("friends").doc(BOB_UID).delete());
+  await assertSucceeds(aliceDb.collection("users").doc(BOB_UID).collection("friends").doc(ALICE_UID).delete());
+  await assertSucceeds(aliceDb.collection("friend_requests").doc(reqId).delete());
+});
+
+test("Friend requests: receiver can decline or sender can cancel pending request", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const reqId = `${ALICE_UID}__${BOB_UID}`;
+
+  await assertSucceeds(
+    aliceDb.collection("friend_requests").doc(reqId).set(validFriendRequestPayload(ALICE_UID, BOB_UID))
+  );
+  // Bob declines by deleting request
+  await assertSucceeds(bobDb.collection("friend_requests").doc(reqId).delete());
+
+  // Alice sends again and then cancels
+  await assertSucceeds(
+    aliceDb.collection("friend_requests").doc(reqId).set(validFriendRequestPayload(ALICE_UID, BOB_UID))
+  );
+  await assertSucceeds(aliceDb.collection("friend_requests").doc(reqId).delete());
 });
 
 // --- PUBLIC SIGHTINGS RADAR TESTS ---
@@ -325,6 +417,192 @@ test("Public sightings radar: signed-in users can create own sighting and query 
   await assertFails(
     aliceDb.collection("public_sightings").doc("bad_coords").set(validPublicSightingPayload(ALICE_UID, { latitude: 120.0 }))
   );
-  await assertSucceeds(aliceDb.collection("public_sightings").doc("sighting_1").delete());
+  await assertSucceeds(
+    aliceDb.collection("public_sightings").doc("sighting_1").update({
+      pointsAwarded: 900,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("public_sightings").doc("sighting_1").delete()
+      .then(() => aliceDb.collection("public_sightings").doc("sighting_1").delete())
+  );
 });
+
+test("Spotter update preserves immutable fields and allows null or string avatarUrl", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const spotterRef = aliceDb.collection("spotters").doc(ALICE_UID);
+  await assertSucceeds(spotterRef.set(validSpotterPayload(ALICE_UID)));
+  await assertSucceeds(
+    spotterRef.update({
+      username: "Alice Updated",
+      avatarUrl: null,
+      totalScore: 1200,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertSucceeds(
+    spotterRef.update({
+      avatarUrl: "https://lh3.googleusercontent.com/a/ACg8ocTestAvatar=s96-c",
+      updatedAt: new Date(Date.now() + 2000),
+    })
+  );
+  // Far-future timestamp spoofing must still be rejected
+  await assertFails(
+    spotterRef.update({
+      updatedAt: new Date(Date.now() + 60 * 60 * 1000),
+    })
+  );
+});
+
+test("Spotter create rejects far-future createdAt and accepts valid 28-char UID with 0 or 5 recentSpots", async () => {
+  const uid = "FFpfo5GqrkVDZAXw2UZB2QKaYfX2";
+  const userDb = testEnv.authenticatedContext(uid).firestore();
+  const ref = userDb.collection("spotters").doc(uid);
+
+  await assertFails(
+    ref.set(validSpotterPayload(uid, { createdAt: new Date(Date.now() + 60 * 60 * 1000) }))
+  );
+
+  // 0 recentSpots with Google avatar URL and slight server clock drift
+  await assertSucceeds(
+    ref.set(
+      validSpotterPayload(uid, {
+        username: "Arjun Patel",
+        handle: "@arjun_patel_ffpf",
+        avatarUrl: "https://lh3.googleusercontent.com/a/ACg8ocTest=s96-c",
+        totalScore: 0,
+        uniqueSpotsCount: 0,
+        totalSpotsCount: 0,
+        topCar: "",
+        topHorsepower: 0,
+        topSpeedMph: 0,
+        recentSpots: [],
+        createdAt: new Date(Date.now() + 1000),
+        updatedAt: new Date(Date.now() + 1000),
+      })
+    )
+  );
+
+  // 5 recentSpots (maximum allowed)
+  const fiveSpots = Array.from({ length: 5 }, (_, i) => ({
+    id: `spot_${i}`,
+    carName: `2024 Porsche 911 GT3 ${i}`,
+    rarityTier: "EXOTIC",
+    pointsEarned: 850,
+    horsepower: 518,
+    topSpeedMph: 184,
+    locationName: "San Francisco, CA",
+    timestamp: Date.now() - i * 1000,
+    isVerified: true,
+  }));
+  await assertSucceeds(
+    ref.update({
+      recentSpots: fiveSpots,
+      totalSpotsCount: 5,
+      uniqueSpotsCount: 5,
+      totalScore: 4250,
+      updatedAt: new Date(Date.now() + 1000),
+    })
+  );
+
+  // Direct create with 5 recentSpots also succeeds without hitting expression limits
+  const secondUid = "GGpfo5GqrkVDZAXw2UZB2QKaYfX3";
+  const secondDb = testEnv.authenticatedContext(secondUid).firestore();
+  await assertSucceeds(
+    secondDb.collection("spotters").doc(secondUid).set(
+      validSpotterPayload(secondUid, {
+        recentSpots: fiveSpots,
+        totalSpotsCount: 5,
+        uniqueSpotsCount: 5,
+        totalScore: 4250,
+        createdAt: new Date(Date.now() + 1000),
+        updatedAt: new Date(Date.now() + 1000),
+      })
+    )
+  );
+
+  // Invalid recentSpots[0] (missing key / wrong type / extra key) is rejected
+  await assertFails(
+    ref.update({
+      recentSpots: [{ id: "bad", carName: "Test", extra: true }],
+      updatedAt: new Date(Date.now() + 1000),
+    })
+  );
+});
+
+// --- USER WALLET, DAILY SNAP QUOTA & PREMIUM TIER TESTS ---
+
+function validWalletPayload(userId, overrides = {}) {
+  const pastTime = new Date(Date.now() - 5000);
+  return {
+    userId,
+    tier: "FREE",
+    coinBalance: 150,
+    dailySnapsUsed: 0,
+    bonusSnapsToday: 0,
+    quotaDate: "2026-12-07",
+    premiumSinceMs: 0,
+    createdAt: pastTime,
+    updatedAt: pastTime,
+    ...overrides,
+  };
+}
+
+test("User wallet: owner-only read/create/update, prevents negative coins, ghost fields, and cross-user tampering", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const aliceWallet = aliceDb.collection("users").doc(ALICE_UID);
+
+  // Unauthenticated denied
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).set(validWalletPayload(ALICE_UID)));
+
+  // Reject negative coinBalance, invalid tier, or ghost field
+  await assertFails(aliceWallet.set(validWalletPayload(ALICE_UID, { coinBalance: -10 })));
+  await assertFails(aliceWallet.set(validWalletPayload(ALICE_UID, { tier: "VIP" })));
+  await assertFails(aliceWallet.set(validWalletPayload(ALICE_UID, { admin: true })));
+
+  // Valid wallet create succeeds
+  await assertSucceeds(aliceWallet.set(validWalletPayload(ALICE_UID)));
+  await assertSucceeds(aliceWallet.get());
+
+  // Valid partial updates: spend coins for bonus snap & upgrade to PREMIUM
+  await assertSucceeds(
+    aliceWallet.update({
+      coinBalance: 100,
+      bonusSnapsToday: 1,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertSucceeds(
+    aliceWallet.update({
+      tier: "PREMIUM",
+      coinBalance: 600,
+      premiumSinceMs: Date.now(),
+      lastPurchaseToken: "play_tok_abc",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Immutable createdAt / userId tampering rejected
+  await assertFails(
+    aliceWallet.update({
+      createdAt: new Date(Date.now() - 1000),
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Cross-user read/list/write denied
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("users").get());
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).update({
+      coinBalance: 0,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+});
+
 

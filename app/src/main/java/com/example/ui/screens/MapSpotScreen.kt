@@ -43,15 +43,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CenterFocusStrong
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Remove
@@ -59,22 +60,27 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -89,7 +95,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import coil.ImageLoader
 import coil.compose.AsyncImage
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
+import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.model.CarSpot
 import com.example.model.RadarSighting
@@ -111,6 +121,11 @@ import com.example.ui.theme.RacingRed
 import com.example.ui.theme.WarmGold
 import com.example.util.LocationHelper
 import com.example.util.SpotCoordinates
+import kotlinx.coroutines.delay
+import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
+import okhttp3.OkHttpClient
+import java.io.File
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.PI
@@ -131,6 +146,11 @@ private enum class SightingScopeFilter(val label: String) {
     OTHERS("Others")
 }
 
+private enum class StreetMapLayer(val label: String) {
+    STREETS("Streets"),
+    SATELLITE("Satellite")
+}
+
 private const val DEFAULT_LAT = 34.0522
 private const val DEFAULT_LNG = -118.2437
 private const val TILE_BASE_DP = 256.0
@@ -146,9 +166,12 @@ fun MapSpotScreen(
     val userLocation by viewModel.currentUserLocation.collectAsState()
 
     var isStreetMapMode by remember { mutableStateOf(true) }
+    var streetLayer by remember { mutableStateOf(StreetMapLayer.STREETS) }
     var scopeFilter by remember { mutableStateOf(SightingScopeFilter.ALL) }
     var selectedTierFilter by remember { mutableStateOf<RarityTier?>(null) }
     var selectedSightingId by remember { mutableStateOf<String?>(null) }
+    var pendingCenterOnMe by remember { mutableStateOf(false) }
+    var isBufferingMapTiles by remember { mutableStateOf(false) }
 
     var hasLocationPermission by remember {
         mutableStateOf(LocationHelper.hasLocationPermission(context))
@@ -276,6 +299,14 @@ fun MapSpotScreen(
         }
     }
 
+    LaunchedEffect(userLocation, pendingCenterOnMe) {
+        val loc = userLocation
+        if (pendingCenterOnMe && loc != null) {
+            focusCameraOn(loc.latitude, loc.longitude, maxOf(zoomLevel, 13.5))
+            pendingCenterOnMe = false
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -287,6 +318,7 @@ fun MapSpotScreen(
                 sightings = mappedSightings,
                 userLocation = userLocation,
                 selectedSighting = selectedSighting,
+                streetLayer = streetLayer,
                 centerLat = centerLat,
                 centerLng = centerLng,
                 zoomLevel = zoomLevel,
@@ -296,6 +328,7 @@ fun MapSpotScreen(
                     zoomLevel = newZoom
                     hasInitializedCamera = true
                 },
+                onBufferingChanged = { isBufferingMapTiles = it },
                 onSightingSelected = { sighting ->
                     selectedSightingId = sighting.carSpot.id
                     if (hasValidCoordinates(sighting.carSpot)) {
@@ -308,6 +341,7 @@ fun MapSpotScreen(
                 }
             )
         } else {
+            isBufferingMapTiles = false
             TacticalRadarMapCanvas(
                 sightings = mappedSightings,
                 userLocation = userLocation,
@@ -564,6 +598,31 @@ fun MapSpotScreen(
                     }
                 }
             }
+
+            if (isStreetMapMode && isBufferingMapTiles) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(PureWhite.copy(alpha = 0.94f))
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        color = CobaltAccent,
+                        strokeWidth = 2.dp,
+                        modifier = Modifier.size(12.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Buffering HD tiles...",
+                        color = InkSecondary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
         }
 
         // Right-side Street Map Controls (Zoom +, -, Center on GPS, Fit All)
@@ -611,13 +670,16 @@ fun MapSpotScreen(
                         val loc = userLocation
                         if (loc != null) {
                             focusCameraOn(loc.latitude, loc.longitude, maxOf(zoomLevel, 13.5))
-                        } else if (!hasLocationPermission) {
-                            permissionLauncher.launch(
-                                arrayOf(
-                                    Manifest.permission.ACCESS_FINE_LOCATION,
-                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                        } else {
+                            pendingCenterOnMe = true
+                            if (!hasLocationPermission) {
+                                permissionLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
                                 )
-                            )
+                            }
                         }
                     },
                     modifier = Modifier
@@ -628,6 +690,26 @@ fun MapSpotScreen(
                         imageVector = Icons.Default.MyLocation,
                         contentDescription = "Center on my location",
                         tint = if (userLocation != null) CobaltAccent else InkSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.width(32.dp), thickness = 1.dp, color = HairlineBorder)
+                IconButton(
+                    onClick = {
+                        streetLayer = if (streetLayer == StreetMapLayer.STREETS) {
+                            StreetMapLayer.SATELLITE
+                        } else {
+                            StreetMapLayer.STREETS
+                        }
+                    },
+                    modifier = Modifier
+                        .size(48.dp)
+                        .testTag("map_toggle_layer")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Layers,
+                        contentDescription = "Switch map layer (${streetLayer.label})",
+                        tint = if (streetLayer == StreetMapLayer.SATELLITE) CobaltAccent else InkPrimary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -979,7 +1061,7 @@ private fun SelectedSightingPreviewCard(
 
                 IconButton(
                     onClick = onClose,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -1040,28 +1122,97 @@ private fun SelectedSightingPreviewCard(
     }
 }
 
+private object MapTileLoader {
+    @Volatile
+    private var instance: ImageLoader? = null
+
+    fun get(context: android.content.Context): ImageLoader {
+        return instance ?: synchronized(this) {
+            instance ?: buildLoader(context.applicationContext).also { instance = it }
+        }
+    }
+
+    private fun buildLoader(appContext: android.content.Context): ImageLoader {
+        val dispatcher = Dispatcher().apply {
+            maxRequests = 32
+            maxRequestsPerHost = 12
+        }
+        val okHttpClient = OkHttpClient.Builder()
+            .dispatcher(dispatcher)
+            .connectionPool(ConnectionPool(10, 5, TimeUnit.MINUTES))
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .build()
+
+        return ImageLoader.Builder(appContext)
+            .okHttpClient(okHttpClient)
+            .memoryCache {
+                MemoryCache.Builder(appContext)
+                    .maxSizePercent(0.28)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(File(appContext.cacheDir, "map_tiles_cache"))
+                    .maxSizeBytes(150L * 1024L * 1024L)
+                    .build()
+            }
+            .respectCacheHeaders(false)
+            .crossfade(false)
+            .build()
+    }
+}
+
+private fun buildTileUrl(
+    streetLayer: StreetMapLayer,
+    zoom: Int,
+    wrappedTx: Int,
+    ty: Int,
+    useOsmFallback: Boolean
+): String {
+    if (useOsmFallback && streetLayer == StreetMapLayer.STREETS) {
+        return "https://tile.openstreetmap.org/$zoom/$wrappedTx/$ty.png"
+    }
+    return when (streetLayer) {
+        StreetMapLayer.STREETS ->
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$zoom/$ty/$wrappedTx"
+        StreetMapLayer.SATELLITE ->
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/$zoom/$ty/$wrappedTx"
+    }
+}
+
 /**
- * Pure Jetpack Compose interactive Slippy-Tile street map powered by CartoDB Voyager light-mode raster tiles
- * over a crisp #FFFFFF architectural canvas grid, with zero WebView renderer dependencies.
+ * Pure Jetpack Compose interactive Slippy-Tile street & satellite map powered by Esri World Street Map
+ * (with OpenStreetMap automatic fallback), multi-zoom parent tile pyramid, pan overdraw buffer,
+ * and proactive adjacent-zoom prefetching so zooming and panning never leave blank white gaps.
  */
 @Composable
 private fun InteractiveStreetTileMap(
     sightings: List<RadarSighting>,
     userLocation: SpotCoordinates?,
     selectedSighting: RadarSighting?,
+    streetLayer: StreetMapLayer,
     centerLat: Double,
     centerLng: Double,
     zoomLevel: Double,
     onCameraMoved: (Double, Double, Double) -> Unit,
+    onBufferingChanged: (Boolean) -> Unit,
     onSightingSelected: (RadarSighting) -> Unit
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
+    val tileImageLoader = remember(context) { MapTileLoader.get(context) }
+    val activeLoadingTiles = remember { mutableStateMapOf<String, Boolean>() }
 
-    val tileZoom = floor(zoomLevel).toInt().coerceIn(MIN_MAP_ZOOM.toInt(), MAX_MAP_ZOOM.toInt())
+    LaunchedEffect(activeLoadingTiles.size) {
+        onBufferingChanged(activeLoadingTiles.isNotEmpty())
+    }
+
+    val minZoomInt = MIN_MAP_ZOOM.toInt()
+    val maxZoomInt = MAX_MAP_ZOOM.toInt()
+    val tileZoom = floor(zoomLevel).toInt().coerceIn(minZoomInt, maxZoomInt)
     val scaleFactor = 2.0.pow(zoomLevel - tileZoom)
     val renderedTileDp = TILE_BASE_DP * scaleFactor
-    val n = 1 shl tileZoom
 
     val currentLat by androidx.compose.runtime.rememberUpdatedState(centerLat)
     val currentLng by androidx.compose.runtime.rememberUpdatedState(centerLng)
@@ -1070,6 +1221,7 @@ private fun InteractiveStreetTileMap(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
+            .clipToBounds()
             .background(PureWhite)
             .pointerInput(Unit) {
                 detectTransformGestures { _, pan, zoom, _ ->
@@ -1078,7 +1230,7 @@ private fun InteractiveStreetTileMap(
                     } else {
                         currentZoom
                     }
-                    val activeTileZoom = floor(nextZoom).toInt().coerceIn(MIN_MAP_ZOOM.toInt(), MAX_MAP_ZOOM.toInt())
+                    val activeTileZoom = floor(nextZoom).toInt().coerceIn(minZoomInt, maxZoomInt)
                     val activeTileDp = TILE_BASE_DP * 2.0.pow(nextZoom - activeTileZoom)
                     val activeN = (1 shl activeTileZoom).toDouble()
                     val (cx, cy) = latLngToTileCoords(currentLat, currentLng, activeTileZoom)
@@ -1096,7 +1248,53 @@ private fun InteractiveStreetTileMap(
         val viewportH = maxHeight
         val (centerTileX, centerTileY) = latLngToTileCoords(centerLat, centerLng, tileZoom)
 
-        // Architectural #FFFFFF canvas grid under street tiles for instant visual continuity while panning/offline
+        // Proactive background pre-buffering for pan margin + next zoom-in + zoom-out levels
+        val anchorTileX = floor(centerTileX).toInt()
+        val anchorTileY = floor(centerTileY).toInt()
+        LaunchedEffect(streetLayer, tileZoom, anchorTileX, anchorTileY, viewportW, viewportH) {
+            delay(50L)
+            val snapLat = currentLat
+            val snapLng = currentLng
+            val snapZoom = currentZoom
+
+            fun enqueueTilesForZoom(z: Int, extraRing: Int) {
+                if (z !in minZoomInt..maxZoomInt) return
+                val zn = 1 shl z
+                val zScaleDp = TILE_BASE_DP * 2.0.pow(snapZoom - z)
+                val zHalfW = (viewportW.value / 2.0) / zScaleDp
+                val zHalfH = (viewportH.value / 2.0) / zScaleDp
+                val (zcx, zcy) = latLngToTileCoords(snapLat, snapLng, z)
+                val zMinTx = floor(zcx - zHalfW).toInt() - extraRing
+                val zMaxTx = ceil(zcx + zHalfW).toInt() + extraRing
+                val zMinTy = (floor(zcy - zHalfH).toInt() - extraRing).coerceIn(0, zn - 1)
+                val zMaxTy = (ceil(zcy + zHalfH).toInt() + extraRing).coerceIn(0, zn - 1)
+                for (tx in zMinTx..zMaxTx) {
+                    val wtx = ((tx % zn) + zn) % zn
+                    for (ty in zMinTy..zMaxTy) {
+                        val url = buildTileUrl(streetLayer, z, wtx, ty, useOsmFallback = false)
+                        val req = ImageRequest.Builder(context)
+                            .data(url)
+                            .memoryCacheKey(url)
+                            .diskCacheKey(url)
+                            .memoryCachePolicy(CachePolicy.ENABLED)
+                            .diskCachePolicy(CachePolicy.ENABLED)
+                            .addHeader("User-Agent", "CarSpotter/1.0 (Android)")
+                            .build()
+                        tileImageLoader.enqueue(req)
+                    }
+                }
+            }
+
+            // Keep 2-tile pan ring around current zoom
+            enqueueTilesForZoom(tileZoom, extraRing = 2)
+            // Pre-buffer next zoom-in level around viewport center so zooming in is instant
+            enqueueTilesForZoom(tileZoom + 1, extraRing = 0)
+            // Pre-buffer parent zoom-out levels for smooth fallback
+            enqueueTilesForZoom(tileZoom - 1, extraRing = 1)
+            enqueueTilesForZoom(tileZoom - 2, extraRing = 0)
+        }
+
+        // Architectural #FFFFFF canvas grid under street tiles for instant visual continuity while offline
         Canvas(modifier = Modifier.fillMaxSize()) {
             val step = 48.dp.toPx()
             var x = step
@@ -1121,40 +1319,92 @@ private fun InteractiveStreetTileMap(
             }
         }
 
-        // Visible street map tiles
-        val halfTilesW = (viewportW.value / 2.0) / renderedTileDp
-        val halfTilesH = (viewportH.value / 2.0) / renderedTileDp
-        val minTx = floor(centerTileX - halfTilesW).toInt()
-        val maxTx = ceil(centerTileX + halfTilesW).toInt()
-        val minTy = floor(centerTileY - halfTilesH).toInt().coerceIn(0, n - 1)
-        val maxTy = ceil(centerTileY + halfTilesH).toInt().coerceIn(0, n - 1)
+        // Multi-Zoom Tile Pyramid: render cached grandparent (z-2) & parent (z-1) tiles underneath target (z)
+        // so zooming in/out or panning never exposes blank white slots while HD tiles download.
+        val renderZoomLayers = remember(tileZoom) {
+            listOf(tileZoom - 2, tileZoom - 1, tileZoom)
+                .filter { it in minZoomInt..maxZoomInt }
+                .distinct()
+                .sorted()
+        }
 
-        for (tx in minTx..maxTx) {
-            val wrappedTx = ((tx % n) + n) % n
-            for (ty in minTy..maxTy) {
-                val screenX = viewportW / 2 + ((tx - centerTileX) * renderedTileDp).dp
-                val screenY = viewportH / 2 + ((ty - centerTileY) * renderedTileDp).dp
-                val sub = when (abs(wrappedTx + ty) % 3) {
-                    0 -> "a"
-                    1 -> "b"
-                    else -> "c"
+        renderZoomLayers.forEach { layerZoom ->
+            val isTargetLayer = layerZoom == tileZoom
+            val layerN = 1 shl layerZoom
+            val layerTileDp = TILE_BASE_DP * 2.0.pow(zoomLevel - layerZoom)
+            val (layerCx, layerCy) = latLngToTileCoords(centerLat, centerLng, layerZoom)
+
+            val halfTilesW = (viewportW.value / 2.0) / layerTileDp
+            val halfTilesH = (viewportH.value / 2.0) / layerTileDp
+            val visMinTx = floor(layerCx - halfTilesW).toInt()
+            val visMaxTx = ceil(layerCx + halfTilesW).toInt()
+            val visMinTy = floor(layerCy - halfTilesH).toInt().coerceIn(0, layerN - 1)
+            val visMaxTy = ceil(layerCy + halfTilesH).toInt().coerceIn(0, layerN - 1)
+
+            val bufferMargin = if (isTargetLayer) 1 else 0
+            val minTx = visMinTx - bufferMargin
+            val maxTx = visMaxTx + bufferMargin
+            val minTy = (visMinTy - bufferMargin).coerceIn(0, layerN - 1)
+            val maxTy = (visMaxTy + bufferMargin).coerceIn(0, layerN - 1)
+
+            for (tx in minTx..maxTx) {
+                val wrappedTx = ((tx % layerN) + layerN) % layerN
+                for (ty in minTy..maxTy) {
+                    val screenX = viewportW / 2 + ((tx - layerCx) * layerTileDp).dp
+                    val screenY = viewportH / 2 + ((ty - layerCy) * layerTileDp).dp
+                    val tileKey = "${streetLayer.name}/$layerZoom/$wrappedTx/$ty"
+                    val isVisibleTargetTile = isTargetLayer &&
+                        tx in visMinTx..visMaxTx &&
+                        ty in visMinTy..visMaxTy
+
+                    key(tileKey) {
+                        var useOsmFallback by remember { mutableStateOf(false) }
+                        val tileUrl = buildTileUrl(streetLayer, layerZoom, wrappedTx, ty, useOsmFallback)
+                        val request = remember(tileUrl) {
+                            ImageRequest.Builder(context)
+                                .data(tileUrl)
+                                .memoryCacheKey(tileUrl)
+                                .diskCacheKey(tileUrl)
+                                .memoryCachePolicy(CachePolicy.ENABLED)
+                                .diskCachePolicy(CachePolicy.ENABLED)
+                                .addHeader("User-Agent", "CarSpotter/1.0 (Android)")
+                                .crossfade(false)
+                                .build()
+                        }
+
+                        if (isVisibleTargetTile) {
+                            DisposableEffect(tileKey) {
+                                onDispose {
+                                    activeLoadingTiles.remove(tileKey)
+                                }
+                            }
+                        }
+
+                        AsyncImage(
+                            model = request,
+                            imageLoader = tileImageLoader,
+                            contentDescription = null,
+                            contentScale = ContentScale.FillBounds,
+                            onLoading = {
+                                if (isVisibleTargetTile) {
+                                    activeLoadingTiles[tileKey] = true
+                                }
+                            },
+                            onSuccess = {
+                                activeLoadingTiles.remove(tileKey)
+                            },
+                            onError = {
+                                activeLoadingTiles.remove(tileKey)
+                                if (!useOsmFallback && streetLayer == StreetMapLayer.STREETS) {
+                                    useOsmFallback = true
+                                }
+                            },
+                            modifier = Modifier
+                                .offset(x = screenX, y = screenY)
+                                .size((layerTileDp + 1.0).dp)
+                        )
+                    }
                 }
-                val tileUrl = "https://$sub.basemaps.cartocdn.com/rastertiles/voyager/$tileZoom/$wrappedTx/$ty@2x.png"
-                val request = remember(tileUrl) {
-                    ImageRequest.Builder(context)
-                        .data(tileUrl)
-                        .addHeader("User-Agent", "CarSpotter/20.0 (Android)")
-                        .crossfade(false)
-                        .build()
-                }
-                AsyncImage(
-                    model = request,
-                    contentDescription = null,
-                    contentScale = ContentScale.FillBounds,
-                    modifier = Modifier
-                        .offset(x = screenX, y = screenY)
-                        .size((renderedTileDp + 1.0).dp)
-                )
             }
         }
 

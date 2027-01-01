@@ -51,7 +51,8 @@ data class RecognitionResult(
     val antiCheatResult: AntiCheatResult,
     val isSuccess: Boolean,
     val status: RecognitionStatus = if (isSuccess) RecognitionStatus.SUCCESS else RecognitionStatus.REJECTED_CHEAT,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val coinsAwarded: Int = 0
 )
 
 class CarRecognitionEngine(private val context: Context) {

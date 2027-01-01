@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,7 +90,7 @@ fun TrophyRevealDialog(
     val context = LocalContext.current
     val car = result.carSpot
     val borderAccent = when {
-        result.isSuccess && car != null -> HairlineBorder
+        result.isSuccess && car != null -> Color(car.rarityTier.colorHex).copy(alpha = 0.42f)
         result.status == RecognitionStatus.NETWORK_OR_TIMEOUT ||
             result.status == RecognitionStatus.AI_SERVICE_ERROR -> WarmGold.copy(alpha = 0.45f)
         else -> RacingRed.copy(alpha = 0.4f)
@@ -128,6 +130,7 @@ fun TrophyRevealDialog(
                 } else {
                     TrophySuccessContent(
                         car = car,
+                        coinsAwarded = result.coinsAwarded,
                         capturedBitmap = capturedBitmap,
                         context = context,
                         onDismiss = onDismiss
@@ -141,56 +144,121 @@ fun TrophyRevealDialog(
 @Composable
 private fun TrophySuccessContent(
     car: CarSpot,
+    coinsAwarded: Int,
     capturedBitmap: Bitmap? = null,
     context: Context,
     onDismiss: () -> Unit
 ) {
     val tierColor = Color(car.rarityTier.colorHex)
 
-    // Top Header: Trophy & Points
+    // Top Rarity Header Banner (immediately visible right when snapped)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(tierColor.copy(alpha = 0.10f))
+            .border(1.dp, tierColor.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("trophy_rarity_header"),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f)
+        ) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
-                    .background(WarmGoldSoft),
+                    .background(PureWhite)
+                    .border(1.5.dp, tierColor, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Star,
                     contentDescription = null,
-                    tint = WarmGold,
-                    modifier = Modifier.size(16.dp)
+                    tint = tierColor,
+                    modifier = Modifier.size(17.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "TROPHY UNLOCKED",
-                color = WarmGold,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                letterSpacing = 1.2.sp
-            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Column {
+                Text(
+                    text = "RARITY • TROPHY UNLOCKED",
+                    color = InkSecondary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 9.sp,
+                    letterSpacing = 0.9.sp
+                )
+                Text(
+                    text = car.rarityTier.label.uppercase(),
+                    fontFamily = OutfitDisplayFont,
+                    color = tierColor,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp,
+                    letterSpacing = 0.3.sp
+                )
+            }
         }
 
-        // Points Pill
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(InkPrimary)
-                .padding(horizontal = 12.dp, vertical = 5.dp)
+        Spacer(modifier = Modifier.width(8.dp))
+
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
-                text = "+${car.pointsAwarded} PTS",
-                color = PureWhite,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(PureWhite)
+                        .border(1.dp, tierColor.copy(alpha = 0.35f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 9.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "${car.rarityScore}/100",
+                        color = tierColor,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(InkPrimary)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "+${car.pointsAwarded} PTS",
+                        color = PureWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+
+            if (coinsAwarded > 0) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(WarmGoldSoft)
+                        .border(1.dp, WarmGold.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                        .testTag("trophy_coins_awarded_pill")
+                ) {
+                    Text(
+                        text = "+$coinsAwarded COINS",
+                        color = WarmGold,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp
+                    )
+                }
+            }
         }
     }
 
@@ -216,42 +284,6 @@ private fun TrophySuccessContent(
             CarSpotImage(
                 car = car,
                 modifier = Modifier.matchParentSize()
-            )
-        }
-
-        // Crisp White Rarity Floating Pill
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(10.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(PureWhite.copy(alpha = 0.95f))
-                .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = car.rarityTier.label.uppercase(),
-                color = tierColor,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp
-            )
-        }
-
-        // Rarity Score Pill
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(10.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .background(PureWhite.copy(alpha = 0.95f))
-                .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
-                .padding(horizontal = 10.dp, vertical = 4.dp)
-        ) {
-            Text(
-                text = "${car.rarityScore}/100",
-                color = InkPrimary,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp
             )
         }
     }
@@ -484,24 +516,24 @@ private fun TrophySuccessContent(
         ) {
             SocialPlatformButton(
                 platformName = "X / Twitter",
-                containerColor = Color(0xFF0F172A),
-                contentColor = Color.White,
+                containerColor = InkPrimary,
+                contentColor = PureWhite,
                 onClick = { SocialShareUtil.shareToTwitter(context, car) },
                 modifier = Modifier.weight(1f),
                 testTag = "share_twitter_button"
             )
             SocialPlatformButton(
                 platformName = "Instagram",
-                containerColor = Color(0xFFE1306C),
-                contentColor = Color.White,
+                containerColor = RacingRed,
+                contentColor = PureWhite,
                 onClick = { SocialShareUtil.shareToInstagram(context, car) },
                 modifier = Modifier.weight(1f),
                 testTag = "share_instagram_button"
             )
             SocialPlatformButton(
                 platformName = "Facebook",
-                containerColor = Color(0xFF1877F2),
-                contentColor = Color.White,
+                containerColor = CobaltAccent,
+                contentColor = PureWhite,
                 onClick = { SocialShareUtil.shareToFacebook(context, car) },
                 modifier = Modifier.weight(1f),
                 testTag = "share_facebook_button"
@@ -509,10 +541,11 @@ private fun TrophySuccessContent(
 
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .minimumInteractiveComponentSize()
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(PureWhite)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(12.dp))
                     .clickable { SocialShareUtil.shareGeneric(context, car) }
                     .testTag("share_generic_button"),
                 contentAlignment = Alignment.Center
@@ -559,8 +592,9 @@ fun SocialPlatformButton(
 ) {
     Box(
         modifier = modifier
-            .height(38.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .minimumInteractiveComponentSize()
+            .heightIn(min = 44.dp)
+            .clip(RoundedCornerShape(12.dp))
             .background(containerColor)
             .clickable(onClick = onClick)
             .testTag(testTag),

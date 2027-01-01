@@ -1,5 +1,6 @@
 package com.example
 
+import android.app.Activity
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,10 +42,14 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Stars
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.People
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -67,6 +73,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,15 +91,17 @@ import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.example.ai.CarRecognitionEngine
 import com.example.auth.AuthService
-import com.example.data.CarSpotterDatabase
 import com.example.data.FirestoreCollectionService
+import com.example.model.UserWallet
 import com.example.ui.CarSpotterViewModel
 import com.example.ui.TabDestination
 import com.example.ui.components.CarDetailSheet
+import com.example.ui.components.PassShopSheet
 import com.example.ui.components.TrophyRevealDialog
 import com.example.ui.screens.CameraCaptureScreen
 import com.example.ui.screens.CollectionScreen
@@ -112,9 +121,12 @@ import com.example.ui.theme.PorcelainSurface
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RacingRed
 import com.example.ui.theme.RacingRedSoft
+import com.example.ui.theme.WarmGold
+import com.example.ui.theme.WarmGoldDark
+import com.example.ui.theme.WarmGoldSoft
 import com.example.util.configureAppCheck
 import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -125,16 +137,14 @@ class MainActivity : ComponentActivity() {
         // STEP 1: Mandatory App Check configuration with launch intent before UI/Firebase
         configureAppCheck(this, intent)
 
-        // Purge any legacy un-scoped Room database so garages stay strictly per Google account
-        CarSpotterDatabase.clearLegacyLocalGarage(this)
-
-        // Initialize Firebase Firestore with provisioned database ID
-        try {
-            val dbId = getString(R.string.firestore_database_id)
-            FirebaseFirestore.getInstance(dbId)
-            Log.d("MainActivity", "Firebase Firestore initialized with database: $dbId")
-        } catch (e: Exception) {
-            Log.e("MainActivity", "Firestore initialization: ${e.message}")
+        // Purge any legacy un-scoped local garage database off the main thread so first frame never stalls
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                if (applicationContext.getDatabasePath("carspotter_db").exists()) {
+                    applicationContext.deleteDatabase("carspotter_db")
+                }
+            } catch (_: Exception) {
+            }
         }
 
         enableEdgeToEdge(
@@ -169,6 +179,7 @@ fun CarSpotterRoot() {
 
     LaunchedEffect(Unit) {
         if (authService.currentUser == null) {
+            withFrameNanos { }
             authService.attemptAutoSignIn()
         }
         isCheckingSession = false
@@ -408,7 +419,16 @@ fun CarSpotterApp(
     val latestResult by viewModel.latestRecognitionResult.collectAsState()
     val inspectedSighting by viewModel.inspectedSighting.collectAsState()
     val latestCapturedBitmap by viewModel.latestCapturedBitmap.collectAsState()
+    val incomingRequests by viewModel.incomingFriendRequests.collectAsState()
     val syncError by viewModel.syncError.collectAsState()
+    val userWallet by viewModel.userWallet.collectAsState()
+    val showPassShopSheet by viewModel.showPassShopSheet.collectAsState()
+    val storeListings by viewModel.storeListings.collectAsState()
+    val isBillingConnected by viewModel.isBillingConnected.collectAsState()
+    val isCatalogLoading by viewModel.isCatalogLoading.collectAsState()
+    val shopActionBusy by viewModel.shopActionBusy.collectAsState()
+    val shopMessage by viewModel.shopMessage.collectAsState()
+    val activity = LocalContext.current as? Activity
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(syncError) {
@@ -416,6 +436,14 @@ fun CarSpotterApp(
         if (!msg.isNullOrBlank()) {
             snackbarHostState.showSnackbar(msg)
             viewModel.clearSyncError()
+        }
+    }
+
+    LaunchedEffect(shopMessage, showPassShopSheet) {
+        val msg = shopMessage
+        if (!msg.isNullOrBlank() && !showPassShopSheet) {
+            snackbarHostState.showSnackbar(msg)
+            viewModel.clearShopMessage()
         }
     }
 
@@ -434,6 +462,8 @@ fun CarSpotterApp(
             if (currentTab != TabDestination.SPOT) {
                 CarSpotterTopBar(
                     authUser = authUser,
+                    userWallet = userWallet,
+                    onOpenShopClick = { viewModel.openPassShop() },
                     onProfileClick = { viewModel.setTab(TabDestination.COMMUNITY) }
                 )
             }
@@ -441,6 +471,7 @@ fun CarSpotterApp(
         bottomBar = {
             CarSpotterBottomBar(
                 currentTab = currentTab,
+                incomingRequestsCount = incomingRequests.size,
                 onTabSelected = { viewModel.setTab(it) }
             )
         },
@@ -489,11 +520,29 @@ fun CarSpotterApp(
             }
         )
     }
+
+    if (showPassShopSheet) {
+        PassShopSheet(
+            userWallet = userWallet,
+            storeListings = storeListings,
+            isBillingConnected = isBillingConnected,
+            isCatalogLoading = isCatalogLoading,
+            isBusy = shopActionBusy,
+            shopMessage = shopMessage,
+            onBuyBooster = { pack -> viewModel.buySnapBoosterWithCoins(pack) },
+            onBuyIap = { productId -> viewModel.startIapPurchase(activity, productId) },
+            onRetryBilling = { viewModel.retryBillingConnection() },
+            onRestorePurchases = { viewModel.restorePurchases() },
+            onDismissMessage = { viewModel.clearShopMessage() },
+            onDismiss = { viewModel.dismissPassShop() }
+        )
+    }
 }
 
 @Composable
 fun CarSpotterBottomBar(
     currentTab: TabDestination,
+    incomingRequestsCount: Int = 0,
     onTabSelected: (TabDestination) -> Unit
 ) {
     Column(modifier = Modifier.background(PureWhite)) {
@@ -605,11 +654,28 @@ fun CarSpotterBottomBar(
                 selected = currentTab == TabDestination.FRIENDS,
                 onClick = { onTabSelected(TabDestination.FRIENDS) },
                 icon = {
-                    Icon(
-                        imageVector = if (currentTab == TabDestination.FRIENDS) Icons.Filled.People else Icons.Outlined.People,
-                        contentDescription = "Friends",
-                        modifier = Modifier.size(22.dp)
-                    )
+                    BadgedBox(
+                        badge = {
+                            if (incomingRequestsCount > 0) {
+                                Badge(
+                                    containerColor = RacingRed,
+                                    contentColor = PureWhite
+                                ) {
+                                    Text(
+                                        text = if (incomingRequestsCount > 9) "9+" else "$incomingRequestsCount",
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    ) {
+                        Icon(
+                            imageVector = if (currentTab == TabDestination.FRIENDS) Icons.Filled.People else Icons.Outlined.People,
+                            contentDescription = "Friends",
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
                 },
                 label = {
                     Text(
@@ -661,6 +727,8 @@ fun CarSpotterBottomBar(
 @Composable
 fun CarSpotterTopBar(
     authUser: FirebaseUser,
+    userWallet: UserWallet,
+    onOpenShopClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
     Column(modifier = Modifier.background(PureWhite)) {
@@ -668,7 +736,7 @@ fun CarSpotterTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(PureWhite)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -706,12 +774,12 @@ fun CarSpotterTopBar(
                             modifier = Modifier
                                 .size(6.dp)
                                 .clip(CircleShape)
-                                .background(RacingRed)
+                                .background(if (userWallet.isPremium) WarmGold else RacingRed)
                         )
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = "GARAGE EDITION",
-                            color = InkMuted,
+                            text = if (userWallet.isPremium) "APEX PRO" else "GARAGE EDITION",
+                            color = if (userWallet.isPremium) WarmGoldDark else InkMuted,
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.2.sp
@@ -721,46 +789,78 @@ fun CarSpotterTopBar(
             }
 
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
-                    .clickable(onClick = onProfileClick)
-                    .padding(start = 5.dp, end = 12.dp, top = 5.dp, bottom = 5.dp)
-                    .testTag("topbar_user_profile")
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (authUser.photoUrl != null) {
-                    AsyncImage(
-                        model = authUser.photoUrl,
-                        contentDescription = "Avatar",
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(WarmGoldSoft)
+                        .border(1.dp, WarmGold.copy(alpha = 0.38f), RoundedCornerShape(999.dp))
+                        .clickable(onClick = onOpenShopClick)
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .testTag("topbar_wallet_pill")
+                ) {
+                    Icon(
+                        imageVector = if (userWallet.isPremium) Icons.Default.WorkspacePremium else Icons.Default.Stars,
+                        contentDescription = "Spot Coins and Daily Snaps",
+                        tint = WarmGold,
+                        modifier = Modifier.size(15.dp)
                     )
-                } else {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(CobaltAccent),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = authUser.displayName?.take(1)?.uppercase() ?: "S",
-                            color = PureWhite,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "${userWallet.coinBalance} • ${userWallet.remainingSnapsToday}/${userWallet.totalDailyLimit}",
+                        color = InkPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = authUser.displayName?.split(" ")?.firstOrNull()?.takeIf { it.isNotBlank() } ?: "Spotter",
-                    color = InkPrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(PorcelainSurface)
+                        .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
+                        .clickable(onClick = onProfileClick)
+                        .padding(start = 6.dp, end = 10.dp, top = 6.dp, bottom = 6.dp)
+                        .testTag("topbar_user_profile")
+                ) {
+                    if (authUser.photoUrl != null) {
+                        AsyncImage(
+                            model = authUser.photoUrl,
+                            contentDescription = "Avatar",
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .clip(CircleShape)
+                                .background(CobaltAccent),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = authUser.displayName?.take(1)?.uppercase() ?: "S",
+                                color = PureWhite,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = authUser.displayName?.split(" ")?.firstOrNull()?.takeIf { it.isNotBlank() } ?: "Spotter",
+                        color = InkPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
         HorizontalDivider(thickness = 1.dp, color = HairlineBorder)

@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
@@ -8,29 +9,45 @@ import androidx.lifecycle.viewModelScope
 import com.example.ai.CarRecognitionEngine
 import com.example.ai.RecognitionResult
 import com.example.ai.RecognitionStatus
+import com.example.billing.BillingManager
+import com.example.billing.StoreListing
 import com.example.data.FirestoreCollectionService
 import com.example.model.AntiCheatResult
 import com.example.model.CarSpot
 import com.example.model.FriendActivity
+import com.example.model.FriendRelationStatus
+import com.example.model.FriendRequest
+import com.example.model.LeaderboardCategory
 import com.example.model.LeaderboardEntry
+import com.example.model.LeaderboardTimeframe
 import com.example.model.PlayerSearchResult
 import com.example.model.RadarSighting
 import com.example.model.RarityTier
+import com.example.model.SnapBoosterPack
+import com.example.model.SpotEconomyConfig
 import com.example.model.SpotterProfile
 import com.example.model.UserProfile
+import com.example.model.UserWallet
 import com.example.util.LocationHelper
 import com.example.util.SpotCoordinates
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import java.util.concurrent.TimeUnit
 
 enum class TabDestination(val label: String) {
@@ -39,6 +56,16 @@ enum class TabDestination(val label: String) {
     SPOT("Spot"),
     FRIENDS("Friends"),
     COMMUNITY("Community")
+}
+
+enum class CommunitySection(val label: String) {
+    STANDINGS("Leaderboard"),
+    SEARCH("Search Accounts")
+}
+
+enum class FriendsSection(val label: String) {
+    FEED("Friends"),
+    REQUESTS("Requests")
 }
 
 enum class SortOrder(val label: String) {
@@ -56,11 +83,25 @@ class CarSpotterViewModel(
     private val firestoreService: FirestoreCollectionService,
     val currentUserId: String,
     val userDisplayName: String?,
-    val userAvatarUrl: String?
+    val userAvatarUrl: String?,
+    private val billingManager: BillingManager = BillingManager(appContext)
 ) : ViewModel() {
 
     private val _syncError = MutableStateFlow<String?>(null)
     val syncError: StateFlow<String?> = _syncError.asStateFlow()
+
+    private val _showPassShopSheet = MutableStateFlow(false)
+    val showPassShopSheet: StateFlow<Boolean> = _showPassShopSheet.asStateFlow()
+
+    private val _shopActionBusy = MutableStateFlow(false)
+    val shopActionBusy: StateFlow<Boolean> = _shopActionBusy.asStateFlow()
+
+    private val _shopMessage = MutableStateFlow<String?>(null)
+    val shopMessage: StateFlow<String?> = _shopMessage.asStateFlow()
+
+    val storeListings: StateFlow<Map<String, StoreListing>> = billingManager.listings
+    val isBillingConnected: StateFlow<Boolean> = billingManager.isBillingConnected
+    val isCatalogLoading: StateFlow<Boolean> = billingManager.isCatalogLoading
 
     // Live GPS coordinates for current user's Radar position and geotagging new spots
     private val _currentUserLocation = MutableStateFlow<SpotCoordinates?>(null)
@@ -70,22 +111,75 @@ class CarSpotterViewModel(
     private val _currentTab = MutableStateFlow(TabDestination.SPOT)
     val currentTab: StateFlow<TabDestination> = _currentTab.asStateFlow()
 
+    // Community sub-section (Leaderboard vs Cross-Account Search)
+    private val _communitySection = MutableStateFlow(CommunitySection.STANDINGS)
+    val communitySection: StateFlow<CommunitySection> = _communitySection.asStateFlow()
+
+    // Friends sub-section (Friends Feed vs Incoming/Sent Requests)
+    private val _friendsSection = MutableStateFlow(FriendsSection.FEED)
+    val friendsSection: StateFlow<FriendsSection> = _friendsSection.asStateFlow()
+
+    // Leaderboard category & timeframe filters
+    private val _leaderboardCategory = MutableStateFlow(LeaderboardCategory.POINTS)
+    val leaderboardCategory: StateFlow<LeaderboardCategory> = _leaderboardCategory.asStateFlow()
+
+    private val _leaderboardTimeframe = MutableStateFlow(LeaderboardTimeframe.ALL_TIME)
+    val leaderboardTimeframe: StateFlow<LeaderboardTimeframe> = _leaderboardTimeframe.asStateFlow()
+
+    private val _isCommunityLoading = MutableStateFlow(true)
+    val isCommunityLoading: StateFlow<Boolean> = _isCommunityLoading.asStateFlow()
+
+    private val _communityRefreshTick = MutableStateFlow(0)
+    private var hasActiveSpottersStream = false
+
+    private fun <T> Flow<T>.retryTransient(maxRetries: Int = 3): Flow<T> =
+        retryWhen { cause, attempt ->
+            if (cause is CancellationException) throw cause
+            Log.w(TAG, "Firestore stream retry #$attempt: ${cause.message}")
+            if (attempt < maxRetries) {
+                delay(1200L * (attempt + 1))
+                true
+            } else {
+                false
+            }
+        }
+
     // Player Search State
     private val _playerSearchQuery = MutableStateFlow("")
     val playerSearchQuery: StateFlow<String> = _playerSearchQuery.asStateFlow()
 
+    // Live User Wallet, Tier & Daily Snap Quota scoped to currentUserId
+    val userWallet: StateFlow<UserWallet> = firestoreService.observeUserWallet(currentUserId)
+        .retryTransient()
+        .catch { e ->
+            if (e is CancellationException) throw e
+            Log.e(TAG, "Wallet listener error: ${e.message}", e)
+            emit(UserWallet(userId = currentUserId, quotaDate = SpotEconomyConfig.currentQuotaDate()))
+        }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            UserWallet(userId = currentUserId, quotaDate = SpotEconomyConfig.currentQuotaDate())
+        )
+
     // Live Cloud Garage scoped strictly to currentUserId
     val allSpots: StateFlow<List<CarSpot>> = firestoreService.observeUserGarage(currentUserId)
+        .retryTransient()
         .catch { e ->
+            if (e is CancellationException) throw e
             Log.e(TAG, "Garage listener error: ${e.message}", e)
-            _syncError.value = e.localizedMessage ?: "Failed syncing garage"
+            if (isSessionStillActive()) {
+                _syncError.value = e.localizedMessage ?: "Failed syncing garage"
+            }
             emit(emptyList())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Live Public Sightings across ALL accounts for the Google Maps Radar
     private val publicSightings: StateFlow<List<RadarSighting>> = firestoreService.observePublicSightings(currentUserId)
+        .retryTransient()
         .catch { e ->
+            if (e is CancellationException) throw e
             Log.e(TAG, "Public sightings listener error: ${e.message}", e)
             emit(emptyList())
         }
@@ -115,21 +209,69 @@ class CarSpotterViewModel(
         merged.values.sortedByDescending { it.carSpot.timestamp }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Live Public Spotters Directory
-    private val publicSpotters: StateFlow<List<SpotterProfile>> = firestoreService.observePublicSpotters()
-        .catch { e ->
-            Log.e(TAG, "Public spotters listener error: ${e.message}", e)
-            emit(emptyList())
+    // Live Public Spotters Directory (auto-retries transient failures & supports manual refresh)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val publicSpotters: StateFlow<List<SpotterProfile>> = _communityRefreshTick
+        .flatMapLatest {
+            firestoreService.observePublicSpotters()
+                .onEach {
+                    hasActiveSpottersStream = true
+                    _isCommunityLoading.value = false
+                }
+                .retryWhen { cause, attempt ->
+                    if (cause is CancellationException) throw cause
+                    Log.w(TAG, "Public spotters listener retry #$attempt: ${cause.message}")
+                    if (attempt < 3) {
+                        delay(1200L * (attempt + 1))
+                        true
+                    } else {
+                        false
+                    }
+                }
+                .catch { e ->
+                    if (e is CancellationException) throw e
+                    hasActiveSpottersStream = false
+                    Log.e(TAG, "Public spotters listener error: ${e.message}", e)
+                    _isCommunityLoading.value = false
+                    if (isSessionStillActive()) {
+                        _syncError.value = e.localizedMessage ?: "Failed loading community spotters"
+                    }
+                    emit(emptyList())
+                }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Live Added Friends UIDs scoped to currentUserId
-    private val friendIds: StateFlow<Set<String>> = firestoreService.observeFriendIds(currentUserId)
+    // Live Accepted Mutual Friends UIDs scoped to currentUserId
+    val friendIds: StateFlow<Set<String>> = firestoreService.observeFriendIds(currentUserId)
+        .retryTransient()
         .catch { e ->
+            if (e is CancellationException) throw e
             Log.e(TAG, "Friends listener error: ${e.message}", e)
             emit(emptySet())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptySet())
+
+    // Live Incoming Friend Requests addressed to currentUserId
+    val incomingFriendRequests: StateFlow<List<FriendRequest>> =
+        firestoreService.observeIncomingFriendRequests(currentUserId)
+            .retryTransient()
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.e(TAG, "Incoming friend requests listener error: ${e.message}", e)
+                emit(emptyList())
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Live Outgoing Friend Requests sent by currentUserId
+    val outgoingFriendRequests: StateFlow<List<FriendRequest>> =
+        firestoreService.observeOutgoingFriendRequests(currentUserId)
+            .retryTransient()
+            .catch { e ->
+                if (e is CancellationException) throw e
+                Log.e(TAG, "Outgoing friend requests listener error: ${e.message}", e)
+                emit(emptyList())
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Filtering & Sorting state for Garage / Collection
     private val _searchQuery = MutableStateFlow("")
@@ -195,60 +337,141 @@ class CarSpotterViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val leaderboard: StateFlow<List<LeaderboardEntry>> = combine(
-        publicSpotters,
-        allSpots,
-        totalScore
-    ) { spotters, mySpots, myScore ->
+        combine(publicSpotters, publicSightings, allSpots) { spotters, sightings, mySpots ->
+            Triple(spotters, sightings, mySpots)
+        },
+        _leaderboardCategory,
+        _leaderboardTimeframe
+    ) { (spotters, pubSightings, mySpots), category, timeframe ->
+        val windowStartMs = computeTimeframeStartMillis(timeframe)
         val myName = FirestoreCollectionService.sanitizeDisplayName(userDisplayName)
         val myHandle = FirestoreCollectionService.buildPublicHandle(myName, currentUserId)
-        val myUniqueModels = mySpots.map { "${it.make}_${it.model}" }.distinct().size
-        val myTopCar = (mySpots.maxByOrNull { it.horsepower } ?: mySpots.maxByOrNull { it.pointsAwarded })
-            ?.let { "${it.year} ${it.make} ${it.model}".trim() } ?: "No Spots Yet"
+
+        val otherSightingsByUser = pubSightings
+            .filter { it.spotterUserId != currentUserId }
+            .groupBy { it.spotterUserId }
 
         val entriesMap = LinkedHashMap<String, LeaderboardEntry>()
-        spotters.forEach { sp ->
-            val isMe = sp.userId == currentUserId
-            entriesMap[sp.userId] = LeaderboardEntry(
-                userId = sp.userId,
-                rank = 0,
-                username = if (isMe) myName else sp.username,
-                handle = if (isMe) myHandle else sp.handle,
-                totalScore = if (isMe) myScore else sp.totalScore,
-                uniqueSpots = if (isMe) myUniqueModels else sp.uniqueSpotsCount,
-                topCar = if (isMe) myTopCar else sp.topCar.ifBlank { "No Spots Yet" },
-                isCurrentUser = isMe,
-                badge = FirestoreCollectionService.computeRankTitle(if (isMe) myScore else sp.totalScore)
-            )
-        }
 
-        if (!entriesMap.containsKey(currentUserId)) {
-            entriesMap[currentUserId] = LeaderboardEntry(
-                userId = currentUserId,
-                rank = 0,
-                username = myName,
-                handle = myHandle,
-                totalScore = myScore,
-                uniqueSpots = myUniqueModels,
-                topCar = myTopCar,
-                isCurrentUser = true,
-                badge = FirestoreCollectionService.computeRankTitle(myScore)
-            )
+        // Real other accounts
+        spotters
+            .filter { it.userId != currentUserId }
+            .forEach { sp ->
+                val userWindowSpots = otherSightingsByUser[sp.userId]
+                    .orEmpty()
+                    .filter { it.carSpot.timestamp >= windowStartMs }
+
+                val score: Int
+                val carsCount: Int
+                val uniqueCount: Int
+                val topHp: Int
+                val topCarName: String
+
+                if (timeframe == LeaderboardTimeframe.ALL_TIME) {
+                    score = sp.totalScore
+                    carsCount = sp.totalSpotsCount
+                    uniqueCount = sp.uniqueSpotsCount
+                    topHp = sp.topHorsepower
+                    topCarName = sp.topCar.ifBlank { "No Spots Yet" }
+                } else {
+                    score = userWindowSpots.sumOf { it.carSpot.pointsAwarded }
+                    carsCount = userWindowSpots.size
+                    uniqueCount = userWindowSpots
+                        .map { "${it.carSpot.make.lowercase()}_${it.carSpot.model.lowercase()}" }
+                        .distinct()
+                        .size
+                    val topVehicle = userWindowSpots.maxByOrNull { it.carSpot.horsepower }
+                        ?: userWindowSpots.maxByOrNull { it.carSpot.pointsAwarded }
+                    topHp = topVehicle?.carSpot?.horsepower ?: 0
+                    topCarName = topVehicle?.let {
+                        "${it.carSpot.year} ${it.carSpot.make} ${it.carSpot.model}".trim()
+                    } ?: "No Spots Yet"
+                }
+
+                entriesMap[sp.userId] = LeaderboardEntry(
+                    userId = sp.userId,
+                    rank = 0,
+                    username = sp.username,
+                    handle = sp.handle,
+                    totalScore = score,
+                    totalCars = carsCount,
+                    uniqueSpots = uniqueCount,
+                    topHorsepower = topHp,
+                    topCar = topCarName,
+                    isCurrentUser = false,
+                    badge = FirestoreCollectionService.computeRankTitle(sp.totalScore),
+                    avatarUrl = sp.avatarUrl
+                )
+            }
+
+        // Current authenticated user computed directly from live garage
+        val myWindowSpots = mySpots.filter { it.timestamp >= windowStartMs }
+        val myWindowScore = myWindowSpots.sumOf { it.pointsAwarded }
+        val myWindowCars = myWindowSpots.size
+        val myWindowUnique = myWindowSpots
+            .map { "${it.make.lowercase()}_${it.model.lowercase()}" }
+            .distinct()
+            .size
+        val myTopVehicle = myWindowSpots.maxByOrNull { it.horsepower }
+            ?: myWindowSpots.maxByOrNull { it.pointsAwarded }
+        val myTopHp = myTopVehicle?.horsepower ?: 0
+        val myTopCarName = myTopVehicle?.let { "${it.year} ${it.make} ${it.model}".trim() } ?: "No Spots Yet"
+
+        entriesMap[currentUserId] = LeaderboardEntry(
+            userId = currentUserId,
+            rank = 0,
+            username = myName,
+            handle = myHandle,
+            totalScore = myWindowScore,
+            totalCars = myWindowCars,
+            uniqueSpots = myWindowUnique,
+            topHorsepower = myTopHp,
+            topCar = myTopCarName,
+            isCurrentUser = true,
+            badge = FirestoreCollectionService.computeRankTitle(mySpots.sumOf { it.pointsAwarded }),
+            avatarUrl = userAvatarUrl
+        )
+
+        val comparator = when (category) {
+            LeaderboardCategory.POINTS ->
+                compareByDescending<LeaderboardEntry> { it.totalScore }
+                    .thenByDescending { it.totalCars }
+                    .thenByDescending { it.uniqueSpots }
+            LeaderboardCategory.CARS_SNAPPED ->
+                compareByDescending<LeaderboardEntry> { it.totalCars }
+                    .thenByDescending { it.totalScore }
+                    .thenByDescending { it.uniqueSpots }
+            LeaderboardCategory.UNIQUE_MODELS ->
+                compareByDescending<LeaderboardEntry> { it.uniqueSpots }
+                    .thenByDescending { it.totalScore }
+                    .thenByDescending { it.totalCars }
+            LeaderboardCategory.MAX_HORSEPOWER ->
+                compareByDescending<LeaderboardEntry> { it.topHorsepower }
+                    .thenByDescending { it.totalScore }
+                    .thenByDescending { it.totalCars }
         }
 
         entriesMap.values
-            .sortedWith(compareByDescending<LeaderboardEntry> { it.totalScore }.thenByDescending { it.uniqueSpots })
+            .sortedWith(comparator)
             .mapIndexed { index, entry -> entry.copy(rank = index + 1) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val userProfile: StateFlow<UserProfile> = combine(
+        publicSpotters,
         allSpots,
-        totalScore,
-        leaderboard
-    ) { spots, score, board ->
+        totalScore
+    ) { spotters, spots, score ->
         val name = FirestoreCollectionService.sanitizeDisplayName(userDisplayName)
         val handle = FirestoreCollectionService.buildPublicHandle(name, currentUserId)
         val uniqueModels = spots.map { "${it.make}_${it.model}" }.distinct().size
-        val rankPosition = board.firstOrNull { it.isCurrentUser }?.rank ?: 1
+        val globalStandings = buildMap<String, Int> {
+            spotters.forEach { put(it.userId, it.totalScore) }
+            put(currentUserId, score)
+        }
+        val rankPosition = globalStandings.entries
+            .sortedByDescending { it.value }
+            .indexOfFirst { it.key == currentUserId }
+            .let { if (it >= 0) it + 1 else 1 }
         UserProfile(
             id = currentUserId,
             username = name,
@@ -275,13 +498,44 @@ class CarSpotterViewModel(
     )
 
     val searchResults: StateFlow<List<PlayerSearchResult>> = combine(
-        publicSpotters,
-        friendIds,
+        combine(publicSpotters, friendIds, incomingFriendRequests, outgoingFriendRequests) { spotters, friends, incoming, outgoing ->
+            Quadruple(spotters, friends, incoming, outgoing)
+        },
+        radarSightings,
         _playerSearchQuery
-    ) { spotters, myFriends, query ->
+    ) { (spotters, myFriends, incoming, outgoing), sightings, rawQuery ->
+        val query = rawQuery.trim()
+        val normalizedQuery = query.removePrefix("@").trim()
+        val sightingsByUser = sightings.groupBy { it.spotterUserId }
+        val incomingSenderIds = incoming.map { it.senderId }.toSet()
+        val outgoingReceiverIds = outgoing.map { it.receiverId }.toSet()
+
         spotters
             .filter { it.userId != currentUserId }
+            .filter { sp ->
+                if (query.isBlank()) {
+                    true
+                } else {
+                    val handleBody = sp.handle.removePrefix("@")
+                    val userSightings = sightingsByUser[sp.userId].orEmpty()
+                    sp.username.contains(query, ignoreCase = true) ||
+                        sp.handle.contains(query, ignoreCase = true) ||
+                        (normalizedQuery.isNotEmpty() && handleBody.contains(normalizedQuery, ignoreCase = true)) ||
+                        sp.topCar.contains(query, ignoreCase = true) ||
+                        sp.rankTitle.contains(query, ignoreCase = true) ||
+                        sp.recentSpots.any { it.carName.contains(query, ignoreCase = true) } ||
+                        userSightings.any { s ->
+                            "${s.carSpot.year} ${s.carSpot.make} ${s.carSpot.model}".contains(query, ignoreCase = true)
+                        }
+                }
+            }
             .map { sp ->
+                val status = when {
+                    myFriends.contains(sp.userId) -> FriendRelationStatus.FRIENDS
+                    incomingSenderIds.contains(sp.userId) -> FriendRelationStatus.REQUEST_RECEIVED
+                    outgoingReceiverIds.contains(sp.userId) -> FriendRelationStatus.REQUEST_SENT
+                    else -> FriendRelationStatus.NONE
+                }
                 PlayerSearchResult(
                     id = sp.userId,
                     username = sp.username,
@@ -293,16 +547,15 @@ class CarSpotterViewModel(
                     topCar = sp.topCar.ifBlank { "No Spots Yet" },
                     topHorsepower = sp.topHorsepower,
                     topSpeedMph = sp.topSpeedMph,
-                    isFriend = myFriends.contains(sp.userId)
+                    friendStatus = status,
+                    isFriend = status == FriendRelationStatus.FRIENDS
                 )
             }
-            .filter { player ->
-                query.isBlank() ||
-                    player.username.contains(query, ignoreCase = true) ||
-                    player.handle.contains(query, ignoreCase = true) ||
-                    player.topCar.contains(query, ignoreCase = true)
-            }
-            .sortedByDescending { it.totalScore }
+            .sortedWith(
+                compareByDescending<PlayerSearchResult> { it.friendStatus == FriendRelationStatus.REQUEST_RECEIVED }
+                    .thenByDescending { it.isFriend }
+                    .thenByDescending { it.totalScore }
+            )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val addedFriends: StateFlow<List<SpotterProfile>> = combine(
@@ -344,18 +597,118 @@ class CarSpotterViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     init {
-        warmUpAi()
-        refreshUserLocation()
+        refreshCommunity()
         viewModelScope.launch {
-            runCatching {
+            firestoreService.ensureUserWallet(currentUserId)
+        }
+        viewModelScope.launch {
+            // Defer non-visual startup IPC so the first window frame completes SurfaceSyncGroup cleanly
+            delay(400L)
+            warmUpAi()
+            refreshUserLocation()
+            delay(800L)
+            billingManager.connect()
+        }
+        viewModelScope.launch {
+            billingManager.verifiedPurchases.collect { event ->
+                val result = firestoreService.applyInAppPurchaseGrant(
+                    userId = currentUserId,
+                    productId = event.productId,
+                    purchaseToken = event.purchaseToken
+                )
+                result.onSuccess {
+                    val offer = SpotEconomyConfig.allIapOffers.firstOrNull { it.productId == event.productId }
+                    _shopMessage.value = when {
+                        offer?.grantsPremium == true -> "Welcome to Apex Pro! 25 daily snaps + 500 bonus coins unlocked."
+                        offer != null -> "Added +${offer.coinsGranted} Spot Coins to your wallet!"
+                        else -> "Purchase applied!"
+                    }
+                }.onFailure { e ->
+                    _shopMessage.value = e.localizedMessage ?: "Failed applying purchase"
+                }
+            }
+        }
+        viewModelScope.launch {
+            billingManager.billingNotice.collect { notice ->
+                if (!notice.isNullOrBlank()) {
+                    _shopMessage.value = notice
+                    billingManager.clearNotice()
+                }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        billingManager.release()
+    }
+
+    fun openPassShop() {
+        billingManager.connect()
+        _showPassShopSheet.value = true
+    }
+
+    fun dismissPassShop() {
+        _showPassShopSheet.value = false
+    }
+
+    fun clearShopMessage() {
+        _shopMessage.value = null
+    }
+
+    fun retryBillingConnection() {
+        billingManager.connect(notifyOnFailure = true)
+    }
+
+    fun restorePurchases() {
+        billingManager.restorePurchases()
+    }
+
+    fun buySnapBoosterWithCoins(pack: SnapBoosterPack) {
+        if (_shopActionBusy.value) return
+        viewModelScope.launch {
+            _shopActionBusy.value = true
+            val result = firestoreService.purchaseSnapBoosterWithCoins(currentUserId, pack)
+            _shopActionBusy.value = false
+            result.onSuccess {
+                _shopMessage.value = "Unlocked +${pack.extraSnaps} extra ${if (pack.extraSnaps == 1) "snap" else "snaps"} for today!"
+            }.onFailure { e ->
+                _shopMessage.value = e.localizedMessage ?: "Not enough Spot Coins"
+            }
+        }
+    }
+
+    fun startIapPurchase(activity: Activity?, productId: String) {
+        if (productId == SpotEconomyConfig.PRODUCT_APEX_PRO && userWallet.value.isPremium) {
+            _shopMessage.value = "Apex Pro Pass is already active on your account!"
+            return
+        }
+        billingManager.launchPurchase(activity, productId)
+    }
+
+    fun refreshCommunity() {
+        viewModelScope.launch {
+            if (!hasActiveSpottersStream && publicSpotters.value.isEmpty()) {
+                _isCommunityLoading.value = true
+            }
+            try {
                 firestoreService.ensureSpotterProfile(
                     userId = currentUserId,
                     displayName = userDisplayName,
                     avatarUrl = userAvatarUrl
                 )
-            }.onFailure { e ->
-                Log.e(TAG, "Failed ensuring initial spotter profile: ${e.message}", e)
-                _syncError.value = e.localizedMessage
+                if (!hasActiveSpottersStream) {
+                    _communityRefreshTick.value += 1
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed syncing spotter profile: ${e.message}", e)
+                if (isSessionStillActive()) {
+                    _syncError.value = e.localizedMessage ?: "Failed syncing community profile"
+                }
+            } finally {
+                _isCommunityLoading.value = false
             }
         }
     }
@@ -375,6 +728,32 @@ class CarSpotterViewModel(
 
     fun setTab(tab: TabDestination) {
         _currentTab.value = tab
+    }
+
+    fun setCommunitySection(section: CommunitySection) {
+        _communitySection.value = section
+    }
+
+    fun setFriendsSection(section: FriendsSection) {
+        _friendsSection.value = section
+    }
+
+    fun setLeaderboardCategory(category: LeaderboardCategory) {
+        _leaderboardCategory.value = category
+    }
+
+    fun setLeaderboardTimeframe(timeframe: LeaderboardTimeframe) {
+        _leaderboardTimeframe.value = timeframe
+    }
+
+    fun navigateToCommunitySearch() {
+        _communitySection.value = CommunitySection.SEARCH
+        _currentTab.value = TabDestination.COMMUNITY
+    }
+
+    fun navigateToFriendRequests() {
+        _friendsSection.value = FriendsSection.REQUESTS
+        _currentTab.value = TabDestination.FRIENDS
     }
 
     fun setSearchQuery(query: String) {
@@ -397,20 +776,134 @@ class CarSpotterViewModel(
         _playerSearchQuery.value = query
     }
 
-    fun toggleFriend(playerId: String) {
-        if (playerId == currentUserId) return
-        val currentlyFriend = friendIds.value.contains(playerId)
+    private val pendingFriendUpdates = mutableSetOf<String>()
+
+    fun sendFriendRequest(playerId: String) {
+        if (playerId.isBlank() || playerId == currentUserId) return
+        if (!pendingFriendUpdates.add(playerId)) return
+        val targetProfile = publicSpotters.value.firstOrNull { it.userId == playerId }
         viewModelScope.launch {
-            runCatching {
-                if (currentlyFriend) {
-                    firestoreService.removeFriend(currentUserId, playerId)
-                } else {
-                    firestoreService.addFriend(currentUserId, playerId)
+            try {
+                firestoreService.sendFriendRequest(
+                    senderId = currentUserId,
+                    receiverId = playerId,
+                    senderName = userDisplayName,
+                    senderAvatarUrl = userAvatarUrl,
+                    receiverName = targetProfile?.username,
+                    receiverHandle = targetProfile?.handle,
+                    receiverAvatarUrl = targetProfile?.avatarUrl
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed sending friend request to $playerId: ${e.message}", e)
+                if (isSessionStillActive()) {
+                    _syncError.value = e.localizedMessage ?: "Failed sending friend request"
                 }
-            }.onFailure { e ->
-                Log.e(TAG, "Failed updating friend $playerId: ${e.message}", e)
-                _syncError.value = e.localizedMessage ?: "Failed updating friend"
+            } finally {
+                pendingFriendUpdates.remove(playerId)
             }
+        }
+    }
+
+    fun cancelFriendRequest(playerId: String) {
+        if (playerId.isBlank() || playerId == currentUserId) return
+        if (!pendingFriendUpdates.add(playerId)) return
+        viewModelScope.launch {
+            try {
+                firestoreService.cancelFriendRequest(currentUserId, playerId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed cancelling friend request to $playerId: ${e.message}", e)
+                if (isSessionStillActive()) {
+                    _syncError.value = e.localizedMessage ?: "Failed cancelling friend request"
+                }
+            } finally {
+                pendingFriendUpdates.remove(playerId)
+            }
+        }
+    }
+
+    fun acceptFriendRequest(request: FriendRequest) {
+        val senderId = request.senderId
+        if (request.id.isBlank() || senderId.isBlank() || senderId == currentUserId) return
+        if (!pendingFriendUpdates.add(senderId)) return
+        viewModelScope.launch {
+            try {
+                firestoreService.acceptFriendRequest(
+                    requestId = request.id,
+                    currentUserId = currentUserId,
+                    senderId = senderId
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed accepting friend request ${request.id}: ${e.message}", e)
+                if (isSessionStillActive()) {
+                    _syncError.value = e.localizedMessage ?: "Failed accepting friend request"
+                }
+            } finally {
+                pendingFriendUpdates.remove(senderId)
+            }
+        }
+    }
+
+    fun acceptFriendRequestFromUser(senderId: String) {
+        val req = incomingFriendRequests.value.firstOrNull { it.senderId == senderId } ?: return
+        acceptFriendRequest(req)
+    }
+
+    fun declineFriendRequest(request: FriendRequest) {
+        if (request.id.isBlank()) return
+        if (!pendingFriendUpdates.add(request.senderId)) return
+        viewModelScope.launch {
+            try {
+                firestoreService.declineFriendRequest(
+                    requestId = request.id,
+                    currentUserId = currentUserId
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed declining friend request ${request.id}: ${e.message}", e)
+                if (isSessionStillActive()) {
+                    _syncError.value = e.localizedMessage ?: "Failed declining friend request"
+                }
+            } finally {
+                pendingFriendUpdates.remove(request.senderId)
+            }
+        }
+    }
+
+    fun removeFriend(friendId: String) {
+        if (friendId.isBlank() || friendId == currentUserId) return
+        if (!pendingFriendUpdates.add(friendId)) return
+        viewModelScope.launch {
+            try {
+                firestoreService.removeFriend(currentUserId, friendId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed removing friend $friendId: ${e.message}", e)
+                if (isSessionStillActive()) {
+                    _syncError.value = e.localizedMessage ?: "Failed removing friend"
+                }
+            } finally {
+                pendingFriendUpdates.remove(friendId)
+            }
+        }
+    }
+
+    private fun isSessionStillActive(): Boolean {
+        return try {
+            if (com.google.firebase.FirebaseApp.getApps(appContext).isEmpty()) {
+                true
+            } else {
+                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid == currentUserId
+            }
+        } catch (_: Exception) {
+            true
         }
     }
 
@@ -469,16 +962,28 @@ class CarSpotterViewModel(
         }
     }
 
-    fun beginCapture() {
-        if (isCaptureInProgress || _isAnalyzing.value) return
+    fun beginCapture(): Boolean {
+        if (isCaptureInProgress || _isAnalyzing.value) return false
+        if (userWallet.value.remainingSnapsToday <= 0) {
+            _shopMessage.value = "Daily snap limit reached! Unlock more spots with Spot Coins or upgrade to Apex Pro."
+            _showPassShopSheet.value = true
+            return false
+        }
         isCaptureInProgress = true
         _isAnalyzing.value = true
         _scanningStepText.value = "Capturing optical frame..."
+        return true
     }
 
     fun snapCar(photoUri: String? = null, bitmap: Bitmap? = null, captureError: String? = null) {
         if (_isAnalyzing.value && !isCaptureInProgress) return
         isCaptureInProgress = false
+        if (captureError == null && userWallet.value.remainingSnapsToday <= 0) {
+            _isAnalyzing.value = false
+            _shopMessage.value = "Daily snap limit reached! Unlock more spots with Spot Coins or upgrade to Apex Pro."
+            _showPassShopSheet.value = true
+            return
+        }
         _latestCapturedBitmap.value = bitmap
         latestCapturedPhotoUri = photoUri
         viewModelScope.launch {
@@ -507,6 +1012,10 @@ class CarSpotterViewModel(
 
     fun retryLastAnalysis() {
         if (_isAnalyzing.value) return
+        if (userWallet.value.remainingSnapsToday <= 0) {
+            _showPassShopSheet.value = true
+            return
+        }
         val uri = latestCapturedPhotoUri
         val bmp = _latestCapturedBitmap.value
         if (uri == null && bmp == null) {
@@ -548,7 +1057,7 @@ class CarSpotterViewModel(
             _currentUserLocation.value = coords
         }
 
-        val finalResult = if (rawResult.isSuccess && rawResult.carSpot != null) {
+        val baseResult = if (rawResult.isSuccess && rawResult.carSpot != null) {
             val enrichedSpot = if (coords != null) {
                 rawResult.carSpot.copy(
                     latitude = coords.latitude,
@@ -562,17 +1071,29 @@ class CarSpotterViewModel(
                     locationName = if (LocationHelper.hasLocationPermission(appContext)) "GPS Unavailable" else "Location Off"
                 )
             }
-            rawResult.copy(carSpot = enrichedSpot)
+            val expectedCoins = SpotEconomyConfig.computeCoinsForSpot(
+                rarityTier = enrichedSpot.rarityTier,
+                isPremium = userWallet.value.isPremium
+            )
+            rawResult.copy(carSpot = enrichedSpot, coinsAwarded = expectedCoins)
         } else {
             rawResult
         }
 
-        _latestRecognitionResult.value = finalResult
+        _latestRecognitionResult.value = baseResult
         _isAnalyzing.value = false
         _showTrophyRevealDialog.value = true
 
-        val spotToSave = finalResult.carSpot
-        if (finalResult.isSuccess && spotToSave != null) {
+        val spotToSave = baseResult.carSpot
+        if (baseResult.isSuccess && spotToSave != null) {
+            firestoreService.consumeSnapAndAwardCoins(currentUserId, spotToSave.rarityTier)
+                .onSuccess { outcome ->
+                    _latestRecognitionResult.value = baseResult.copy(coinsAwarded = outcome.coinsEarned)
+                }
+                .onFailure { e ->
+                    Log.e(TAG, "Failed updating snap quota & coins: ${e.message}", e)
+                }
+
             runCatching {
                 firestoreService.saveCarSpotToFirestore(
                     userId = currentUserId,
@@ -601,4 +1122,29 @@ class CarSpotterViewModel(
             else -> "${days / 7}w ago"
         }
     }
+
+    private fun computeTimeframeStartMillis(timeframe: LeaderboardTimeframe): Long {
+        if (timeframe == LeaderboardTimeframe.ALL_TIME) return 0L
+        val cal = Calendar.getInstance()
+        cal.set(Calendar.HOUR_OF_DAY, 0)
+        cal.set(Calendar.MINUTE, 0)
+        cal.set(Calendar.SECOND, 0)
+        cal.set(Calendar.MILLISECOND, 0)
+        when (timeframe) {
+            LeaderboardTimeframe.MONTHLY -> cal.set(Calendar.DAY_OF_MONTH, 1)
+            LeaderboardTimeframe.YEARLY -> {
+                cal.set(Calendar.MONTH, Calendar.JANUARY)
+                cal.set(Calendar.DAY_OF_MONTH, 1)
+            }
+            LeaderboardTimeframe.ALL_TIME -> Unit
+        }
+        return cal.timeInMillis
+    }
 }
+
+private data class Quadruple<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D
+)

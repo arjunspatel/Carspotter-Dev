@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -42,6 +43,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -78,7 +80,6 @@ import com.example.ui.theme.PorcelainSurface
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RacingRed
 import com.example.ui.theme.WarmGold
-import com.example.ui.theme.WarmGoldSoft
 import com.example.util.SocialShareUtil
 import java.text.NumberFormat
 import java.util.Locale
@@ -441,7 +442,7 @@ fun CollectionScreen(
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Open the Spot camera tab to photograph a real car and add it to your white gallery.",
+                            text = "Open the Spot tab to photograph a car and add it to your garage.",
                             color = InkSecondary,
                             fontSize = 13.sp,
                             textAlign = TextAlign.Center
@@ -482,6 +483,63 @@ fun CarCollectionCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column {
+            // Top Rarity & Points Header Bar
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(tierColor.copy(alpha = 0.08f))
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .testTag("car_card_rarity_header_${car.id}"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Star,
+                        contentDescription = null,
+                        tint = tierColor,
+                        modifier = Modifier.size(15.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = car.rarityTier.label.uppercase(),
+                        fontFamily = OutfitDisplayFont,
+                        color = tierColor,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 12.sp,
+                        letterSpacing = 0.6.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "• ${car.rarityScore}/100",
+                        color = InkSecondary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 11.sp
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(InkPrimary)
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "+${car.pointsAwarded} PTS",
+                        color = PureWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 11.sp
+                    )
+                }
+            }
+
+            HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
+
             // Crisp Full-Bleed Vehicle Photo Banner
             Box(
                 modifier = Modifier
@@ -503,53 +561,18 @@ fun CarCollectionCard(
                                 colors = listOf(
                                     Color.Transparent,
                                     Color.Transparent,
-                                    Color.Black.copy(alpha = 0.25f)
+                                    InkPrimary.copy(alpha = 0.25f)
                                 )
                             )
                         )
                 )
-
-                // Crisp White Rarity Tag Top Left
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(PureWhite.copy(alpha = 0.94f))
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(999.dp))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = car.rarityTier.label.uppercase(),
-                        color = tierColor,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 10.sp,
-                        letterSpacing = 0.5.sp
-                    )
-                }
-
-                // Points Pill Top Right
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(12.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(InkPrimary.copy(alpha = 0.9f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = "+${car.pointsAwarded} PTS",
-                        color = PureWhite,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp
-                    )
-                }
 
                 // Clean White Floating Share Button
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(12.dp)
+                        .minimumInteractiveComponentSize()
                         .size(36.dp)
                         .clip(CircleShape)
                         .background(PureWhite.copy(alpha = 0.95f))
@@ -573,41 +596,21 @@ fun CarCollectionCard(
                     .background(PureWhite)
                     .padding(16.dp)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "${car.year} ${car.make} ${car.model}",
-                            fontFamily = OutfitDisplayFont,
-                            color = InkPrimary,
-                            fontSize = 19.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.3).sp
-                        )
-                        Text(
-                            text = car.trim,
-                            color = InkSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(WarmGoldSoft)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "${car.rarityScore}/100",
-                            color = WarmGold,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                Column {
+                    Text(
+                        text = "${car.year} ${car.make} ${car.model}",
+                        fontFamily = OutfitDisplayFont,
+                        color = InkPrimary,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.3).sp
+                    )
+                    Text(
+                        text = car.trim,
+                        color = InkSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))

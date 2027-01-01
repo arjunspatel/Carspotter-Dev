@@ -105,7 +105,7 @@
     },
     "PublicSighting": {
       "title": "PublicSighting",
-      "description": "Public non-PII vehicle radar sighting visible to authenticated spotters on the Radar Map",
+      "description": "Public non-PII vehicle radar sighting visible to authenticated spotters on the Radar Map and time-filtered leaderboards",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
@@ -169,9 +169,42 @@
         "updatedAt"
       ]
     },
+    "FriendRequest": {
+      "title": "FriendRequest",
+      "description": "Two-way friend request between two authenticated CarSpotter users",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "description": "Firebase Auth UID of requester" },
+        "receiverId": { "type": "string", "description": "Firebase Auth UID of requestee" },
+        "senderName": { "type": "string" },
+        "senderHandle": { "type": "string" },
+        "senderAvatarUrl": { "type": "string" },
+        "receiverName": { "type": "string" },
+        "receiverHandle": { "type": "string" },
+        "receiverAvatarUrl": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "declined"],
+          "description": "Current state of the friend request"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "senderId",
+        "receiverId",
+        "senderName",
+        "senderHandle",
+        "receiverName",
+        "receiverHandle",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "FriendLink": {
       "title": "FriendLink",
-      "description": "A user's added friend reference",
+      "description": "A user's accepted mutual friend reference",
       "type": "object",
       "properties": {
         "userId": { "type": "string" },
@@ -179,6 +212,34 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "friendId", "createdAt"]
+    },
+    "UserWallet": {
+      "title": "UserWallet",
+      "description": "Authenticated user's subscription tier, in-game coin balance, and daily car snap quota",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "tier": { "type": "string", "enum": ["FREE", "PREMIUM"] },
+        "coinBalance": { "type": "integer" },
+        "dailySnapsUsed": { "type": "integer" },
+        "bonusSnapsToday": { "type": "integer" },
+        "quotaDate": { "type": "string" },
+        "premiumSinceMs": { "type": "integer" },
+        "lastPurchaseToken": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "tier",
+        "coinBalance",
+        "dailySnapsUsed",
+        "bonusSnapsToday",
+        "quotaDate",
+        "premiumSinceMs",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -188,7 +249,15 @@
     },
     "/public_sightings/{sightingId}": {
       "schema": { "$ref": "#/entities/PublicSighting" },
-      "description": "Public non-PII recent sightings feed for the multi-account Radar Map"
+      "description": "Public non-PII recent sightings feed for the multi-account Radar Map and time-filtered leaderboards"
+    },
+    "/friend_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendRequest" },
+      "description": "Incoming and outgoing two-way friend requests between authenticated spotters"
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWallet" },
+      "description": "User-private tier, in-game coin wallet, and daily snap quota"
     },
     "/users/{userId}/car_spots/{spotId}": {
       "schema": { "$ref": "#/entities/CarSpot" },
@@ -196,7 +265,7 @@
     },
     "/users/{userId}/friends/{friendId}": {
       "schema": { "$ref": "#/entities/FriendLink" },
-      "description": "User-private list of friend UIDs"
+      "description": "User-private list of accepted friend UIDs"
     }
   }
 }

@@ -20,6 +20,7 @@ val CobaltSoft = Color(0xFFEFF6FF)
 val RacingRed = Color(0xFFDC2626)
 val RacingRedSoft = Color(0xFFFEF2F2)
 val WarmGold = Color(0xFFD97706)
+val WarmGoldDark = Color(0xFFB45309)
 val WarmGoldSoft = Color(0xFFFFFBEB)
 val SlateAccent = Color(0xFF334155)
 
