@@ -6,7 +6,7 @@ Please **do not** open a public GitHub issue for security vulnerabilities, expos
 
 Instead, report issues privately using one of these methods:
 - **GitHub Private Vulnerability Reporting** (Security tab &rarr; *Report a vulnerability*), or
-- Email **[your-support-email]** with the subject `[Security] Auto Spotter`.
+- Email **arjunspatel8@gmail.com** with the subject `[Security] Auto Spotter`.
 
 Please include steps to reproduce and the affected file or feature. Do not attach live user data or signing keys.
 

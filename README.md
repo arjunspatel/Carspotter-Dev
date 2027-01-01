@@ -55,7 +55,7 @@ See [SECURITY.md](SECURITY.md) for the complete manual Firebase, Google Cloud, a
 2. **Add local Firebase config** (never commit it):
    - Place your `google-services.json` in `app/google-services.json`.
    - For release builds, provide `recaptcha_site_key` in your string resources.
-   - Update `app/src/main/java/com/example/util/AppLinks.kt` with your deployed Netlify URL and GitHub repository URL.
+   - `app/src/main/java/com/example/util/AppLinks.kt` points to `https://autospotter.netlify.app` for Privacy Policy and Terms of Use.
 3. **Run local verification:**
    ```bash
    ./gradlew :app:compileDebugKotlin --no-daemon
@@ -63,8 +63,7 @@ See [SECURITY.md](SECURITY.md) for the complete manual Firebase, Google Cloud, a
    firebase emulators:exec --only firestore,auth "./gradlew :app:testDebugUnitTest --no-daemon"
    firebase emulators:exec --only firestore "node --test firestore.test.js"
    ```
-4. **Companion Website (Netlify — [https://autospotter.netlify.app/](https://autospotter.netlify.app/)):**
-   - Connect this repository to Netlify — `netlify.toml` sets `base = "website"` and `publish = "."` with zero build step and security headers.
-   - Replace `[your-support-email]` and any remaining placeholder links in `website/privacy.html` and `website/terms.html` before publishing.
+4. **Web App (Netlify — [https://autospotter.netlify.app/](https://autospotter.netlify.app/)):**
+   - Connected directly to this repository — `netlify.toml` sets `base = "website"` and `publish = "."` with zero build step and security headers.
 
 See [CHANGELOG.md](CHANGELOG.md) for current unreleased work.

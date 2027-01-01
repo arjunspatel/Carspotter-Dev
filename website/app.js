@@ -1404,21 +1404,65 @@
   function renderCommunity() {
     const totalXp = state.garage.reduce((s, c) => s + (Number(c.pointsAwarded) || 0), 0);
     const rarest = state.garage.reduce((best, c) => (!best || (c.rarityScore || 0) > (best.rarityScore || 0) ? c : best), null);
-    document.getElementById('communityLeaderboardList').innerHTML = `
-      <div class="leaderboard-row is-you">
-        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-          <span class="lb-rank tnum">#1</span>
-          <div class="avatar-circle">${escapeHtml((state.profile.username[0] || 'S').toUpperCase())}</div>
-          <div class="person-meta">
-            <div class="person-name">${escapeHtml(state.profile.username)}</div>
-            <div class="person-sub tnum">${escapeHtml(deriveHandle(state.profile.username))} &bull; ${state.garage.length} cars${rarest ? ` &bull; Best: ${escapeHtml(rarest.make)} ${escapeHtml(rarest.model)}` : ''}</div>
+
+    // Build combined standings from Illinois Feed spotters + current user
+    const byHandle = new Map();
+    for (const spot of ILLINOIS_FEED_SPOTS) {
+      const key = spot.spotterHandle.toLowerCase();
+      const existing = byHandle.get(key);
+      if (!existing) {
+        byHandle.set(key, {
+          name: spot.spotterName,
+          handle: spot.spotterHandle,
+          points: Number(spot.pointsAwarded) || 0,
+          count: 1,
+          bestSpot: spot,
+          isYou: false
+        });
+      } else {
+        existing.points += Number(spot.pointsAwarded) || 0;
+        existing.count += 1;
+        if ((spot.rarityScore || 0) > (existing.bestSpot.rarityScore || 0)) {
+          existing.bestSpot = spot;
+        }
+      }
+    }
+
+    const entries = Array.from(byHandle.values());
+    entries.push({
+      name: state.profile.username,
+      handle: deriveHandle(state.profile.username),
+      points: totalXp,
+      count: state.garage.length,
+      bestSpot: rarest,
+      isYou: true
+    });
+
+    entries.sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      return a.isYou ? -1 : b.isYou ? 1 : a.name.localeCompare(b.name);
+    });
+
+    document.getElementById('communityLeaderboardList').innerHTML = entries.map((entry, idx) => {
+      const initial = (entry.name[0] || 'S').toUpperCase();
+      const carLabel = entry.count === 1 ? '1 car' : `${entry.count} cars`;
+      const bestText = entry.bestSpot ? ` &bull; Best: ${escapeHtml(entry.bestSpot.make)} ${escapeHtml(entry.bestSpot.model)}` : '';
+      const clickableAttr = entry.bestSpot ? ` data-car-id="${escapeHtml(entry.bestSpot.id)}" tabindex="0" style="cursor:pointer;"` : '';
+      return `
+        <div class="leaderboard-row ${entry.isYou ? 'is-you' : ''}"${clickableAttr}>
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <span class="lb-rank tnum">#${idx + 1}</span>
+            <div class="avatar-circle">${escapeHtml(initial)}</div>
+            <div class="person-meta">
+              <div class="person-name">${escapeHtml(entry.name)}${entry.isYou ? ' <span class="feed-badge-own">You</span>' : ''}</div>
+              <div class="person-sub tnum">${escapeHtml(entry.handle)} &bull; ${carLabel}${bestText}</div>
+            </div>
           </div>
+          <span class="lb-metric tnum">${entry.points.toLocaleString('en-US')} pts</span>
         </div>
-        <span class="lb-metric tnum">${totalXp} pts</span>
-      </div>
-      <div class="empty-card" style="margin:4px 0 0; max-width:none;">
-        <p>Global multi-user standings and verified spotter search run on Cloud Firestore in the Auto Spotter Android app.</p>
-      </div>
+      `;
+    }).join('') + `
+      <p class="field-hint" style="padding:2px 4px;">Live cross-device cloud rankings sync via Cloud Firestore in the Auto Spotter Android app.</p>
     `;
   }
 
