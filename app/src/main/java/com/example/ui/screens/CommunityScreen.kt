@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -602,6 +604,7 @@ fun CommunityScreen(
         AlertDialog(
             onDismissRequest = { if (!isDeletingAccount) showDeleteConfirm = false },
             containerColor = PureWhite,
+            modifier = Modifier.widthIn(max = 448.dp),
             title = {
                 Text(
                     text = "Delete Account?",
@@ -629,7 +632,9 @@ fun CommunityScreen(
                         containerColor = RacingRed,
                         contentColor = PureWhite
                     ),
-                    modifier = Modifier.testTag("confirm_delete_account_button")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("confirm_delete_account_button")
                 ) {
                     Text("Delete Forever", fontWeight = FontWeight.Bold)
                 }
@@ -637,7 +642,8 @@ fun CommunityScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showDeleteConfirm = false },
-                    enabled = !isDeletingAccount
+                    enabled = !isDeletingAccount,
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text("Cancel", color = InkSecondary)
                 }
@@ -1079,34 +1085,30 @@ private fun ProfileStatusCard(
                     }
                 }
 
-                OutlinedButton(
+                TextButton(
                     onClick = onSignOut,
-                    shape = RoundedCornerShape(6.dp),
-                    border = BorderStroke(1.dp, RacingRed.copy(alpha = 0.35f)),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                    modifier = Modifier.testTag("signout_button")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("signout_button")
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Logout,
                         contentDescription = "Sign Out",
                         tint = RacingRed,
-                        modifier = Modifier.size(14.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
-                    Text("Sign Out", color = RacingRed, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Sign Out", color = RacingRed, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
 
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Membership Tier, Daily Snaps & Spot Coins Row
+            // Membership Tier, Daily Snaps & Spot Coins Row (borderless inline row)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
-                    .padding(10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1137,22 +1139,18 @@ private fun ProfileStatusCard(
                     )
                 }
 
-                Button(
+                TextButton(
                     onClick = onOpenPassShop,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CobaltAccent,
-                        contentColor = PureWhite
-                    ),
-                    shape = RoundedCornerShape(6.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier
-                        .height(48.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("profile_open_shop_button")
                 ) {
                     Text(
                         text = "Snaps & Coins",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
+                        color = CobaltAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
@@ -1257,7 +1255,9 @@ private fun ProfileStatusCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(
                         onClick = { openExternalLink(AppLinks.PRIVACY_POLICY_URL) },
-                        modifier = Modifier.testTag("privacy_policy_link_button")
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("privacy_policy_link_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Description,
@@ -1275,7 +1275,9 @@ private fun ProfileStatusCard(
                     }
                     TextButton(
                         onClick = { openExternalLink(AppLinks.TERMS_OF_USE_URL) },
-                        modifier = Modifier.testTag("terms_of_use_link_button")
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("terms_of_use_link_button")
                     ) {
                         Icon(
                             imageVector = Icons.Default.Gavel,
@@ -1296,7 +1298,9 @@ private fun ProfileStatusCard(
                 TextButton(
                     onClick = onRequestDeleteAccount,
                     enabled = !isDeletingAccount,
-                    modifier = Modifier.testTag("delete_account_button")
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("delete_account_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteForever,
@@ -1553,21 +1557,13 @@ private fun LeaderboardRow(
             Spacer(modifier = Modifier.width(8.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (entry.isCurrentUser) CardSurface else PorcelainSurface)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = formatLeaderboardMetric(entry, category),
-                        color = if (entry.isCurrentUser) CobaltAccent else InkPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
+                Text(
+                    text = formatLeaderboardMetric(entry, category),
+                    color = if (entry.isCurrentUser) CobaltAccent else InkPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    style = TextStyle(fontFeatureSettings = "tnum")
+                )
                 if (canInspect) {
                     Spacer(modifier = Modifier.width(4.dp))
                     Icon(
@@ -1641,10 +1637,13 @@ private fun SpotterDetailSheet(
     ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 448.dp)
                 .fillMaxWidth()
+                .align(Alignment.CenterHorizontally)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp)
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1691,7 +1690,9 @@ private fun SpotterDetailSheet(
                             ),
                             border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.35f)),
                             shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.testTag("detail_remove_friend_${spotter.userId}")
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("detail_remove_friend_${spotter.userId}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
@@ -1711,7 +1712,9 @@ private fun SpotterDetailSheet(
                             onClick = onCancelRequest,
                             border = BorderStroke(1.dp, HairlineBorder),
                             shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.testTag("detail_cancel_request_${spotter.userId}")
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("detail_cancel_request_${spotter.userId}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Schedule,
@@ -1736,7 +1739,9 @@ private fun SpotterDetailSheet(
                                 contentColor = PureWhite
                             ),
                             shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.testTag("detail_accept_request_${spotter.userId}")
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("detail_accept_request_${spotter.userId}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Check,
@@ -1759,7 +1764,9 @@ private fun SpotterDetailSheet(
                                 contentColor = PureWhite
                             ),
                             shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.testTag("detail_request_friend_${spotter.userId}")
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("detail_request_friend_${spotter.userId}")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PersonAdd,
@@ -1777,15 +1784,10 @@ private fun SpotterDetailSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
 
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(PorcelainSurface)
-                    .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
-                    .padding(vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
                 SpotterStatPill(label = "TOTAL XP", value = "${spotter.totalScore}")
@@ -1793,9 +1795,7 @@ private fun SpotterDetailSheet(
                 SpotterStatPill(label = "MODELS", value = "${spotter.uniqueSpotsCount}")
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
             HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
-            Spacer(modifier = Modifier.height(12.dp))
 
             Text(
                 text = "SPOTTED GARAGE (${if (sightings.isNotEmpty()) sightings.size else spotter.recentSpots.size})",
@@ -1805,8 +1805,6 @@ private fun SpotterDetailSheet(
                 letterSpacing = 1.0.sp,
                 style = TextStyle(fontFeatureSettings = "tnum")
             )
-
-            Spacer(modifier = Modifier.height(8.dp))
 
             if (sightings.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

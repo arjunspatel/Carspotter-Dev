@@ -4,98 +4,99 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Privacy Policy — Auto Spotter</title>
-  <meta name="description" content="Plain-language Privacy Policy for the Auto Spotter Android portfolio app.">
+  <meta name="description" content="Plain-language Privacy Policy for the Auto Spotter Android app and static web workspace.">
   <link rel="icon" type="image/jpeg" href="./assets/auto_spotter_logo.jpg">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <div class="app-shell">
+    <aside class="side-nav" aria-label="Workspace Navigation">
+      <div class="side-nav-top">
+        <a class="brand-group" href="./index.html#garage">
+          <div class="brand-logo"><img src="./assets/auto_spotter_logo.jpg" alt="Auto Spotter logo" width="34" height="34"></div>
+          <div class="brand-text">
+            <span class="brand-title">Auto Spotter</span>
+            <span class="brand-sub"><span class="brand-dot" aria-hidden="true"></span>GARAGE EDITION</span>
+          </div>
+        </a>
+        <nav class="side-nav-links" aria-label="Primary Tabs">
+          <a class="side-nav-item" href="./index.html#garage"><span class="side-nav-item-main">Garage</span></a>
+          <a class="side-nav-item" href="./index.html#radar"><span class="side-nav-item-main">Radar</span></a>
+          <a class="side-nav-item" href="./index.html#spot"><span class="side-nav-item-main">Spot Camera</span></a>
+          <a class="side-nav-item" href="./index.html#friends"><span class="side-nav-item-main">Friends</span></a>
+          <a class="side-nav-item active" href="./index.html#community"><span class="side-nav-item-main">Community</span></a>
+        </nav>
+      </div>
+      <div class="side-nav-bottom">
+        <div class="side-legal-links">
+          <a href="./privacy.html">Privacy</a>
+          <a href="./terms.html">Terms</a>
+        </div>
+      </div>
+    </aside>
+
     <header class="topbar">
       <a class="brand-group" href="./index.html#garage" aria-label="Auto Spotter Garage">
-        <div class="brand-logo">
-          <img src="./assets/auto_spotter_logo.jpg" alt="Auto Spotter logo" width="34" height="34">
-        </div>
+        <div class="brand-logo"><img src="./assets/auto_spotter_logo.jpg" alt="Auto Spotter logo" width="34" height="34"></div>
         <div class="brand-text">
           <span class="brand-title">Auto Spotter</span>
           <span class="brand-sub"><span class="brand-dot" aria-hidden="true"></span>GARAGE EDITION</span>
         </div>
       </a>
       <div class="topbar-actions">
-        <a class="profile-pill" href="./index.html#community" aria-label="Back to App">
-          <span class="profile-pill-avatar">A</span>
-          <span class="profile-pill-label">App</span>
-        </a>
+        <a class="btn-ghost" href="./index.html#community">Back to App</a>
       </div>
     </header>
 
     <main class="app-main">
       <div class="doc-page">
         <div class="doc-back-row">
-          <a class="btn-outline-pill" href="./index.html#community" style="min-height:36px; padding:0 10px; font-size:11.5px;">
-            <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            Back to Community
-          </a>
-          <a class="text-action-btn" href="./terms.html">
-            Terms
-            <svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-          </a>
+          <a class="btn-ghost muted" href="./index.html#community">Back to Community</a>
+          <a class="btn-ghost" href="./terms.html">Terms of Use</a>
         </div>
 
         <div class="garage-hero">
           <div class="kicker">Privacy &amp; Data Controls</div>
           <h1 class="screen-title">Privacy Policy.</h1>
-          <p class="screen-subtitle">Auto Spotter (Free Portfolio Edition) &bull; No ads, no trackers, no paid billing.</p>
+          <p class="screen-subtitle">Auto Spotter (Free Portfolio Edition) &bull; No ads, no analytics trackers, no paid billing.</p>
         </div>
 
         <article class="doc-card" style="background:var(--surface);">
           <h2>Summary</h2>
           <p>
-            Auto Spotter is an independent, free Android portfolio app with no advertising SDKs, no Google Play Billing,
-            and no data broker sharing. The browser preview runs purely in memory with sample data and no tracking.
+            Auto Spotter is an independent, free Android app and companion web workspace with no advertising SDKs, no Google Play Billing, and no data broker sharing.
           </p>
         </article>
 
         <article class="doc-card">
-          <h2>1. Account &amp; Profile Data</h2>
+          <h2>1. Account &amp; Local Storage</h2>
           <ul>
-            <li><strong>Google Sign-In (Firebase Authentication &amp; Credential Manager):</strong> Used in the Android app to link your garage, Spot Coins balance, daily snap counter, and friend connections to your account ID.</li>
-            <li><strong>Public Spotter Profile:</strong> Your display name, handle, avatar URL (if set), rank title, and top garage stats appear on the Community leaderboard and search directory. Your private email is never written to Firestore.</li>
+            <li><strong>Android App (Firebase Authentication &amp; Cloud Firestore):</strong> Google Sign-In links your garage, Spot Coins, daily snap counter, and friend connections to your account ID. Your private email is never written to Firestore.</li>
+            <li><strong>Web Workspace (Browser LocalStorage):</strong> Spotted vehicles, wallet stats, and your optional personal Gemini API key remain strictly in your browser&rsquo;s <code>localStorage</code> and are never uploaded to any portfolio backend.</li>
           </ul>
         </article>
 
         <article class="doc-card">
           <h2>2. Camera Photos &amp; Gemini AI Analysis</h2>
           <ul>
-            <li><strong>Camera Access:</strong> Used only when you open the Spot tab and capture a vehicle photo.</li>
-            <li><strong>AI Processing:</strong> Compressed images are sent via Firebase AI Logic (Gemini) to verify a real vehicle and estimate make, model, trim, rarity, specs, and trivia.</li>
-            <li><strong>Local Photo Storage:</strong> Full JPEGs stay on your device in private app storage (<code>filesDir</code>), not public cloud buckets. Rejected non-vehicle captures are deleted automatically, and saved photos are deleted when you remove a car or delete your account.</li>
+            <li><strong>Camera Access:</strong> Used only when you open the Spot tab and grant webcam/camera permission, or when you upload a photo manually.</li>
+            <li><strong>AI Processing:</strong> Compressed images are sent directly to Gemini (via Firebase AI Logic on Android, or using your own API key in the web app) to verify a real vehicle and estimate specs.</li>
+            <li><strong>Photo Cleanup:</strong> Rejected captures are never saved. Saved photos stay on-device and are removed when you delete a car or clear your account/local data.</li>
           </ul>
         </article>
 
         <article class="doc-card">
           <h2>3. Location &amp; Radar Map Privacy</h2>
           <ul>
-            <li><strong>Optional GPS Tagging:</strong> Location permission is optional. Coordinates are saved on your private garage vehicle record so it can display on Radar.</li>
-            <li><strong>Approximate Public Location (ON by Default):</strong> Newly published Radar pins (<code>public_sightings</code>) round coordinates to 2 decimal places (~1.1 km neighborhood precision). Toggling it in <strong>Community &rarr; Profile</strong> applies to new sightings; previously published sightings keep stored coordinates unless removed and re-spotted.</li>
-            <li><strong>External Map Tiles:</strong> The Android app loads tiles from Esri ArcGIS with an OpenStreetMap fallback, which receive standard tile requests (coordinates, IP, and <code>AutoSpotter/1.0 (Android)</code> user-agent).</li>
+            <li><strong>Optional GPS Tagging:</strong> Location access is optional and used only to plot your sightings on Radar.</li>
+            <li><strong>Approximate Public Location (ON by Default):</strong> Coordinates are rounded to 2 decimal places (~1.1 km neighborhood precision) before saving public Radar pins.</li>
           </ul>
         </article>
 
         <article class="doc-card">
-          <h2>4. Security &amp; Abuse Prevention</h2>
+          <h2>4. Deleting Your Data</h2>
           <p>
-            Firebase App Check (Debug provider in debug builds; reCAPTCHA Enterprise provider when configured for release) helps confirm requests originate from the genuine app.
-            Daily free scan limits are tracked inside owner-scoped Firestore transactions. Client-side cooldowns reduce accidental spam, while server quotas and App Check enforcement provide the real abuse boundary.
-          </p>
-        </article>
-
-        <article class="doc-card">
-          <h2>5. Deleting Your Account &amp; Data</h2>
-          <p style="padding:8px 10px; border-radius:var(--radius-md); background:var(--red-soft); border:1px solid var(--red-border); color:var(--red); font-weight:600;">
-            Instant In-App Deletion: Open Community &rarr; Profile &rarr; Delete Account and confirm.
-          </p>
-          <p style="margin-top:8px;">
-            Deletes your private garage (<code>car_spots</code>), wallet/quota record, public Spotter profile, public Radar sightings, friend requests, mutual friend links, local photos, and Firebase Auth account (recent Google sign-in may be requested).
+            Open <strong>Community &rarr; Delete Account / Clear Local Data</strong> to wipe your saved vehicles, Radar pins, and local preferences immediately.
           </p>
           <p>
             Questions? Contact <a href="mailto:[your-support-email]" style="color:var(--accent); font-weight:600;">[your-support-email]</a>.
@@ -105,26 +106,11 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Primary App Navigation">
-      <a class="nav-item" href="./index.html#garage">
-        <span class="nav-icon-wrap"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg></span>
-        <span class="nav-label">Garage</span>
-      </a>
-      <a class="nav-item" href="./index.html#radar">
-        <span class="nav-icon-wrap"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg></span>
-        <span class="nav-label">Radar</span>
-      </a>
-      <a class="nav-item spot-tab" href="./index.html#spot">
-        <span class="nav-spot-circle"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg></span>
-        <span class="nav-label">Spot</span>
-      </a>
-      <a class="nav-item" href="./index.html#friends">
-        <span class="nav-icon-wrap"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
-        <span class="nav-label">Friends</span>
-      </a>
-      <a class="nav-item active" href="./index.html#community">
-        <span class="nav-icon-wrap"><svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
-        <span class="nav-label">Community</span>
-      </a>
+      <a class="nav-item" href="./index.html#garage"><span>Garage</span></a>
+      <a class="nav-item" href="./index.html#radar"><span>Radar</span></a>
+      <a class="nav-item" href="./index.html#spot"><span class="nav-spot-circle">Spot</span></a>
+      <a class="nav-item" href="./index.html#friends"><span>Friends</span></a>
+      <a class="nav-item active" href="./index.html#community"><span>Community</span></a>
     </nav>
   </div>
 </body>

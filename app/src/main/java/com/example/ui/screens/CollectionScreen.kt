@@ -31,8 +31,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -69,17 +67,16 @@ import com.example.ui.CarSpotterViewModel
 import com.example.ui.SortOrder
 import com.example.ui.TabDestination
 import com.example.ui.components.CarSpotImage
+import com.example.ui.components.TactilePrimaryButton
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
-import com.example.ui.theme.MistSurface
 import com.example.ui.theme.OutfitDisplayFont
 import com.example.ui.theme.PorcelainSurface
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RacingRed
 import com.example.util.SocialShareUtil
 import java.text.NumberFormat
 import java.util.Locale
@@ -115,7 +112,7 @@ fun CollectionScreen(
         contentPadding = PaddingValues(bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // High-density flat zinc Garage Summary Card
+        // Flat zinc Garage Summary Card (single outer border, zero nested boxes)
         item {
             Box(
                 modifier = Modifier
@@ -126,7 +123,7 @@ fun CollectionScreen(
                     .background(CardSurface)
                     .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                Column(modifier = Modifier.padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -157,36 +154,28 @@ fun CollectionScreen(
                             )
                         }
 
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(PorcelainSurface)
-                                .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "EST. VALUE",
-                                    color = InkMuted,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.6.sp
-                                )
-                                Text(
-                                    text = formattedTotalValue,
-                                    fontFamily = OutfitDisplayFont,
-                                    color = InkPrimary,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    style = TextStyle(fontFeatureSettings = "tnum")
-                                )
-                            }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "EST. VALUE",
+                                color = InkMuted,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.6.sp
+                            )
+                            Text(
+                                text = formattedTotalValue,
+                                fontFamily = OutfitDisplayFont,
+                                color = InkPrimary,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -384,7 +373,7 @@ fun CollectionScreen(
             }
         }
 
-        // Vehicles List or Crisp Empty State with Primary CTA
+        // Vehicles List or Crisp Empty State with single TactilePrimaryButton
         if (filteredSpots.isEmpty()) {
             item {
                 Box(
@@ -394,26 +383,19 @@ fun CollectionScreen(
                         .clip(RoundedCornerShape(8.dp))
                         .background(CardSurface)
                         .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
-                        .padding(20.dp),
+                        .padding(24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(PorcelainSurface)
-                                .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.DirectionsCar,
-                                contentDescription = null,
-                                tint = InkMuted,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DirectionsCar,
+                            contentDescription = null,
+                            tint = InkMuted,
+                            modifier = Modifier.size(28.dp)
+                        )
                         Text(
                             text = "No vehicles found",
                             fontFamily = OutfitDisplayFont,
@@ -422,24 +404,18 @@ fun CollectionScreen(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.3).sp
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "Open the Spot tab to photograph a car and add it to your garage.",
                             color = InkMuted,
                             fontSize = 12.sp,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Button(
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TactilePrimaryButton(
                             onClick = { viewModel.setTab(TabDestination.SPOT) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = CobaltAccent,
-                                contentColor = CardSurface
-                            ),
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.height(48.dp)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Open Spot Camera", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Open Spot Camera", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -481,7 +457,7 @@ fun CarCollectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(PorcelainSurface)
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .padding(horizontal = 14.dp, vertical = 9.dp)
                     .testTag("car_card_rarity_header_${car.id}"),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -517,21 +493,13 @@ fun CarCollectionCard(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(CardSurface)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                ) {
-                    Text(
-                        text = "+${car.pointsAwarded} PTS",
-                        color = InkPrimary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
+                Text(
+                    text = "+${car.pointsAwarded} PTS",
+                    color = InkPrimary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    style = TextStyle(fontFeatureSettings = "tnum")
+                )
             }
 
             HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
@@ -572,7 +540,7 @@ fun CarCollectionCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(CardSurface)
-                    .padding(12.dp)
+                    .padding(14.dp)
             ) {
                 Column {
                     Text(
@@ -596,7 +564,7 @@ fun CarCollectionCard(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     MiniSpecPill(
                         icon = Icons.Default.ElectricBolt,
@@ -642,29 +610,21 @@ fun MiniSpecPill(
     text: String,
     iconColor: Color
 ) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(PorcelainSurface)
-            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconColor,
-                modifier = Modifier.size(12.dp)
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = text,
-                color = InkPrimary,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                style = TextStyle(fontFeatureSettings = "tnum")
-            )
-        }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconColor,
+            modifier = Modifier.size(12.dp)
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text = text,
+            color = InkPrimary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            style = TextStyle(fontFeatureSettings = "tnum")
+        )
     }
 }
 

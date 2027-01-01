@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -57,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.model.CarSpot
 import com.example.model.FriendActivity
@@ -64,6 +66,7 @@ import com.example.model.FriendRequest
 import com.example.model.SpotterProfile
 import com.example.ui.CarSpotterViewModel
 import com.example.ui.FriendsSection
+import com.example.ui.components.TactilePrimaryButton
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
 import com.example.ui.theme.CobaltSoft
@@ -1116,11 +1119,14 @@ private fun GarageBattleDialog(
         else -> "Dead-Even Horsepower Tie"
     }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Card(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp)
+                .fillMaxWidth(0.94f)
+                .widthIn(max = 448.dp)
                 .testTag("garage_battle_modal"),
             shape = RoundedCornerShape(8.dp),
             colors = CardDefaults.cardColors(containerColor = CardSurface),
@@ -1128,48 +1134,39 @@ private fun GarageBattleDialog(
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(
-                modifier = Modifier.padding(18.dp),
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(CobaltSoft)
-                        .border(1.dp, CobaltAccent.copy(alpha = 0.25f), RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.CompareArrows,
                         contentDescription = null,
                         tint = CobaltAccent,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(26.dp)
+                    )
+                    Text(
+                        text = "Garage Battle Showdown",
+                        fontFamily = OutfitDisplayFont,
+                        color = InkPrimary,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.4).sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = winnerLabel,
+                        color = CobaltAccent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.Center
                     )
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text(
-                    text = "Garage Battle Showdown",
-                    fontFamily = OutfitDisplayFont,
-                    color = InkPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.4).sp,
-                    textAlign = TextAlign.Center
-                )
-
-                Text(
-                    text = winnerLabel,
-                    color = CobaltAccent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
                 HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
-                Spacer(modifier = Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1212,21 +1209,13 @@ private fun GarageBattleDialog(
                         )
                     }
 
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(PorcelainSurface)
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "VS",
-                            color = InkPrimary,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                    Text(
+                        text = "VS",
+                        color = InkMuted,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
 
                     Column(
                         modifier = Modifier.weight(1f),
@@ -1265,20 +1254,11 @@ private fun GarageBattleDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Button(
+                TactilePrimaryButton(
                     onClick = onDismiss,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CobaltAccent,
-                        contentColor = PureWhite
-                    ),
-                    shape = RoundedCornerShape(6.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Close Battle Result", fontWeight = FontWeight.SemiBold)
+                    Text("Close Battle Result", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

@@ -18,6 +18,7 @@ val InkSubtle = Color(0xFFA1A1AA)         // zinc-400 subtle captions
 
 // Single Muted Accent Color for Primary Buttons & Focus States
 val CobaltAccent = Color(0xFF335C81)      // muted slate-blue primary accent
+val CobaltAccentDark = Color(0xFF223E58)  // crisp bottom tactile lip
 val CobaltSoft = Color(0xFFF0F4F8)        // subtle muted slate-blue tint
 
 // Destructive / Alert Semantics (Muted Crimson)

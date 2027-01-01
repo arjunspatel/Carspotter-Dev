@@ -1,1374 +1,1210 @@
 (() => {
-  "use strict";
+  'use strict';
 
-  // Harmonized Zinc + Single Muted Accent (#335C81) matching CarModels.kt
-  const TIERS = {
-    COMMON:    { label: "Common",    color: "#71717A", bg: "#F4F4F5", border: "#E4E4E7", coins: 10 },
-    UNCOMMON:  { label: "Uncommon",  color: "#52525B", bg: "#F4F4F5", border: "#E4E4E7", coins: 20 },
-    RARE:      { label: "Rare",      color: "#3F3F46", bg: "#F4F4F5", border: "#D4D4D8", coins: 35 },
-    EXOTIC:    { label: "Exotic",    color: "#27272A", bg: "#F4F4F5", border: "#D4D4D8", coins: 60 },
-    LEGENDARY: { label: "Legendary", color: "#335C81", bg: "#F0F4F8", border: "rgba(51,92,129,0.28)", coins: 100 }
+  const STORAGE_KEYS = {
+    GARAGE: 'as_v2_garage',
+    WALLET: 'as_v2_wallet',
+    PROFILE: 'as_v2_profile',
+    GEMINI_KEY: 'as_v2_gemini_key'
   };
 
-  // Uniform Lucide Stroke Icons (stroke-width="1.75")
-  const ICONS = {
-    star: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`,
-    share: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
-    zap: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
-    gauge: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>`,
-    pin: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>`,
-    car: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>`,
-    search: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
-    users: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-    close: `<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`
+  const SCAN_COOLDOWN_MS = 6000;
+  const DEFAULT_BASE_LIMIT = 5;
+  const BRANDS = ['All', 'Porsche', 'Ferrari', 'McLaren', 'Lamborghini', 'BMW', 'Chevrolet', 'Nissan', 'Ford', 'Bugatti'];
+
+  const RARITY_TIERS = {
+    COMMON: { key: 'COMMON', label: 'Daily Driver', color: '#52525B' },
+    UNCOMMON: { key: 'UNCOMMON', label: 'Street Tuned', color: '#335C81' },
+    RARE: { key: 'RARE', label: 'Track Weapon', color: '#475569' },
+    EPIC: { key: 'EPIC', label: 'Supercar', color: '#335C81' },
+    LEGENDARY: { key: 'LEGENDARY', label: 'Hypercar', color: '#18181B' }
   };
 
   const BOOSTER_PACKS = [
-    { id: "snap_1", title: "+1 Spot Today",     subtitle: "One extra AI identification scan today", coins: 50,  snaps: 1, badge: null },
-    { id: "snap_3", title: "+3 Spots Pack",     subtitle: "Ideal for weekend meets and car shows",  coins: 120, snaps: 3, badge: "POPULAR" },
-    { id: "snap_8", title: "+8 Track Day Pack", subtitle: "Best value using earned Spot Coins",     coins: 250, snaps: 8, badge: "BEST VALUE" }
+    { id: 'plus_1', title: '+1 Extra Snap', subtitle: 'Quick bonus scan for today', coinCost: 50, extraSnaps: 1 },
+    { id: 'plus_3', title: '+3 Extra Snaps', subtitle: 'Popular mid-hunt refill', coinCost: 120, extraSnaps: 3 },
+    { id: 'plus_5', title: '+5 Extra Snaps', subtitle: 'Best coin value for full meets', coinCost: 180, extraSnaps: 5 }
   ];
 
-  const INITIAL_GARAGE = [
-    {
-      id: "porsche-gt3rs",
-      year: 2024, make: "Porsche", model: "911 GT3 RS", trim: "Weissach Package",
-      tier: "EXOTIC", rarityScore: 92, points: 920,
-      hp: 518, zeroToSixty: "3.0s", topSpeed: 184, price: 241300,
-      engine: "4.0L Flat-6", drivetrain: "RWD",
-      location: "Santa Monica, CA", photo: "./assets/car_porsche.jpg",
-      spottedAt: 1735689600000, mapX: 34, mapY: 56, distance: "0.4 mi away",
-      isOwn: true, spotterName: "Alex Rivera"
-    },
-    {
-      id: "ferrari-sf90",
-      year: 2024, make: "Ferrari", model: "SF90 Stradale", trim: "Assetto Fiorano",
-      tier: "LEGENDARY", rarityScore: 96, points: 960,
-      hp: 986, zeroToSixty: "2.5s", topSpeed: 211, price: 524815,
-      engine: "4.0L Twin-Turbo V8 Hybrid", drivetrain: "AWD",
-      location: "Beverly Hills, CA", photo: "./assets/car_ferrari.jpg",
-      spottedAt: 1735603200000, mapX: 64, mapY: 42, distance: "0.9 mi away",
-      isOwn: true, spotterName: "Alex Rivera"
-    },
-    {
-      id: "mclaren-750s",
-      year: 2024, make: "McLaren", model: "750S", trim: "Spider",
-      tier: "EXOTIC", rarityScore: 89, points: 890,
-      hp: 740, zeroToSixty: "2.7s", topSpeed: 206, price: 345000,
-      engine: "4.0L Twin-Turbo V8", drivetrain: "RWD",
-      location: "Malibu, CA", photo: "./assets/car_mclaren.jpg",
-      spottedAt: 1735516800000, mapX: 22, mapY: 38, distance: "1.3 mi away",
-      isOwn: true, spotterName: "Alex Rivera"
-    },
-    {
-      id: "nissan-gtr",
-      year: 2024, make: "Nissan", model: "GT-R Nismo", trim: "Special Edition",
-      tier: "RARE", rarityScore: 82, points: 820,
-      hp: 600, zeroToSixty: "2.9s", topSpeed: 196, price: 221090,
-      engine: "3.8L Twin-Turbo V6", drivetrain: "AWD",
-      location: "Venice Beach, CA", photo: "./assets/car_nismo.jpg",
-      spottedAt: 1735430400000, mapX: 46, mapY: 70, distance: "0.7 mi away",
-      isOwn: true, spotterName: "Alex Rivera"
-    },
-    {
-      id: "bmw-m3",
-      year: 2024, make: "BMW", model: "M3 Competition", trim: "M xDrive",
-      tier: "UNCOMMON", rarityScore: 68, points: 540,
-      hp: 503, zeroToSixty: "3.4s", topSpeed: 180, price: 85900,
-      engine: "3.0L Twin-Turbo I6", drivetrain: "AWD",
-      location: "Culver City, CA", photo: "./assets/car_bmw.jpg",
-      spottedAt: 1735344000000, mapX: 72, mapY: 66, distance: "1.6 mi away",
-      isOwn: true, spotterName: "Alex Rivera"
-    }
-  ];
-
-  const COMMUNITY_SIGHTINGS = [
-    {
-      id: "com-lambo",
-      year: 2024, make: "Lamborghini", model: "Revuelto", trim: "V12 Plug-In Hybrid",
-      tier: "LEGENDARY", rarityScore: 95, points: 950,
-      hp: 1001, zeroToSixty: "2.5s", topSpeed: 217, price: 608358,
-      engine: "6.5L V12 Hybrid", drivetrain: "AWD",
-      location: "West Hollywood, CA", photo: "./assets/car_lamborghini.jpg",
-      spottedAt: 1735699000000, mapX: 56, mapY: 29, distance: "1.1 mi away",
-      isOwn: false, spotterName: "Maya Chen"
-    },
-    {
-      id: "com-corvette",
-      year: 2024, make: "Chevrolet", model: "Corvette Z06", trim: "3LZ Z07",
-      tier: "RARE", rarityScore: 81, points: 790,
-      hp: 670, zeroToSixty: "2.6s", topSpeed: 195, price: 142500,
-      engine: "5.5L Flat-Plane V8", drivetrain: "RWD",
-      location: "El Segundo, CA", photo: "./assets/car_corvette.jpg",
-      spottedAt: 1735610000000, mapX: 28, mapY: 64, distance: "2.1 mi away",
-      isOwn: false, spotterName: "Devon Brooks"
-    },
-    {
-      id: "com-mustang",
-      year: 2024, make: "Ford", model: "Mustang Dark Horse", trim: "Handling Pack",
-      tier: "COMMON", rarityScore: 54, points: 360,
-      hp: 500, zeroToSixty: "3.7s", topSpeed: 168, price: 63200,
-      engine: "5.0L Coyote V8", drivetrain: "RWD",
-      location: "Pasadena, CA", photo: "./assets/car_mustang.jpg",
-      spottedAt: 1735520000000, mapX: 78, mapY: 50, distance: "2.8 mi away",
-      isOwn: false, spotterName: "Liam Patel"
-    }
-  ];
-
-  const SAMPLE_CAPTURE_POOL = [
-    {
-      id: "spot-bugatti",
-      year: 2024, make: "Bugatti", model: "Chiron Super Sport", trim: "W16 Quad-Turbo",
-      tier: "LEGENDARY", rarityScore: 99, points: 1000,
-      hp: 1577, zeroToSixty: "2.4s", topSpeed: 273, price: 3900000,
-      engine: "8.0L Quad-Turbo W16", drivetrain: "AWD",
-      location: "Sunset Strip, CA", photo: "./assets/car_bugatti.jpg"
-    },
-    {
-      id: "spot-audi",
-      year: 2023, make: "Audi", model: "R8 V10 Performance", trim: "Quattro Coupe",
-      tier: "EXOTIC", rarityScore: 87, points: 860,
-      hp: 602, zeroToSixty: "3.1s", topSpeed: 205, price: 209700,
-      engine: "5.2L Naturally Aspirated V10", drivetrain: "AWD",
-      location: "Abbot Kinney, CA", photo: "./assets/car_audi.jpg"
-    },
-    {
-      id: "spot-amg",
-      year: 2024, make: "Mercedes-AMG", model: "GT 63 Coupe", trim: "Performance",
-      tier: "RARE", rarityScore: 80, points: 780,
-      hp: 577, zeroToSixty: "3.1s", topSpeed: 196, price: 175900,
-      engine: "4.0L Biturbo V8", drivetrain: "AWD",
-      location: "Century City, CA", photo: "./assets/car_mercedes.jpg"
-    },
-    {
-      id: "spot-supra",
-      year: 2024, make: "Toyota", model: "GR Supra", trim: "3.0 Premium",
-      tier: "UNCOMMON", rarityScore: 64, points: 510,
-      hp: 382, zeroToSixty: "3.9s", topSpeed: 155, price: 58900,
-      engine: "3.0L Turbocharged I6", drivetrain: "RWD",
-      location: "Downtown LA, CA", photo: "./assets/car_toyota.jpg"
-    }
-  ];
-
-  const INITIAL_SPOTTERS = [
-    { id: "u-maya",  name: "Maya Chen",    handle: "@maya_spots",  rankTitle: "Hypercar Scout", cars: 18, unique: 14, score: 4820, topCar: "Lamborghini Revuelto", hp: 1001, speed: 217, status: "FRIENDS",          photo: "./assets/car_lamborghini.jpg" },
-    { id: "u-devon", name: "Devon Brooks", handle: "@devon_gt",    rankTitle: "Track Regular",  cars: 11, unique: 9,  score: 3640, topCar: "Corvette Z06",         hp: 670,  speed: 195, status: "FRIENDS",          photo: "./assets/car_corvette.jpg" },
-    { id: "u-liam",  name: "Liam Patel",   handle: "@liam_v8",     rankTitle: "Street Spotter", cars: 9,  unique: 7,  score: 2980, topCar: "Mustang Dark Horse",   hp: 500,  speed: 168, status: "REQUEST_RECEIVED", photo: "./assets/car_mustang.jpg" },
-    { id: "u-sofia", name: "Sofia Reyes",  handle: "@sofia_apex",  rankTitle: "Canyon Hunter",  cars: 7,  unique: 6,  score: 2410, topCar: "Audi R8 V10",          hp: 602,  speed: 205, status: "REQUEST_RECEIVED", photo: "./assets/car_audi.jpg" },
-    { id: "u-noah",  name: "Noah Kim",     handle: "@noah_jdm",    rankTitle: "JDM Archivist",  cars: 6,  unique: 5,  score: 1890, topCar: "GR Supra 3.0",         hp: 382,  speed: 155, status: "NONE",             photo: "./assets/car_toyota.jpg" },
-    { id: "u-zoe",   name: "Zoe Carter",   handle: "@zoe_exotics", rankTitle: "Weekend Cruiser",cars: 4,  unique: 4,  score: 1420, topCar: "AMG GT 63 Coupe",      hp: 577,  speed: 196, status: "REQUEST_SENT",     photo: "./assets/car_mercedes.jpg" }
-  ];
-
-  // App State (in-memory only, resets on refresh or Delete Account)
-  const state = {
-    activeTab: "garage",
-    garage: structuredClone(INITIAL_GARAGE),
-    communitySightings: structuredClone(COMMUNITY_SIGHTINGS),
-    spotters: structuredClone(INITIAL_SPOTTERS),
-    wallet: {
-      coins: 150,
-      remainingSnaps: 5,
-      totalLimit: 5,
-      baseLimit: 5
-    },
-    approxLocation: true,
-    searchQuery: "",
-    brandFilter: "All",
-    tierFilter: null,
-    sortOrder: "newest",
-    radarMode: "map",
-    mapLayer: "streets",
-    radarScope: "ALL",
-    radarTier: null,
-    radarZoom: 1,
-    selectedSightingId: null,
-    sampleIndex: 0,
-    isAnalyzing: false,
-    torchOn: false,
-    frontCam: false,
-    lastCaptureMs: 0,
-    friendsSection: "friends",
-    communitySection: "standings",
-    lbCategory: "POINTS",
-    lbTimeframe: "ALL_TIME",
-    playerSearch: "",
-    shopMessage: null
+  const ICONS = {
+    bolt: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    gauge: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>',
+    pin: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+    star: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    share: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>',
+    car: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>',
+    shield: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>',
+    close: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    check: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+    alert: '<svg class="lucide-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
   };
 
-  // ==================== HELPERS ====================
-  const $ = (id) => document.getElementById(id);
-
-  function fmtMoney(n) {
-    return "$" + Number(n || 0).toLocaleString("en-US");
+  function todayKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  function safeParse(raw, fallback) {
+    try {
+      return raw ? JSON.parse(raw) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  function loadInitialState() {
+    const storedWallet = safeParse(localStorage.getItem(STORAGE_KEYS.WALLET), null);
+    const today = todayKey();
+    let wallet = storedWallet && typeof storedWallet === 'object'
+      ? {
+          baseDailyLimit: DEFAULT_BASE_LIMIT,
+          extraSnapsToday: storedWallet.dayKey === today ? Number(storedWallet.extraSnapsToday || 0) : 0,
+          snapsUsedToday: storedWallet.dayKey === today ? Number(storedWallet.snapsUsedToday || 0) : 0,
+          coinBalance: Math.max(0, Number(storedWallet.coinBalance || 0)),
+          dayKey: today
+        }
+      : {
+          baseDailyLimit: DEFAULT_BASE_LIMIT,
+          extraSnapsToday: 0,
+          snapsUsedToday: 0,
+          coinBalance: 0,
+          dayKey: today
+        };
+
+    const storedProfile = safeParse(localStorage.getItem(STORAGE_KEYS.PROFILE), null);
+    const profile = storedProfile && typeof storedProfile === 'object'
+      ? {
+          username: String(storedProfile.username || 'Spotter').slice(0, 28),
+          approxLocation: storedProfile.approxLocation !== false
+        }
+      : { username: 'Spotter', approxLocation: true };
+
+    const storedGarage = safeParse(localStorage.getItem(STORAGE_KEYS.GARAGE), []);
+    const garage = Array.isArray(storedGarage) ? storedGarage : [];
+
+    return {
+      activeTab: 'garage',
+      garage,
+      searchQuery: '',
+      brandFilter: 'All',
+      tierFilter: null,
+      sortOrder: 'newest',
+      wallet,
+      profile,
+      geminiKey: localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || '',
+      radarMode: 'street',
+      radarTier: null,
+      radarZoom: 1,
+      selectedRadarId: null,
+      isAnalyzing: false,
+      lastScanAt: 0,
+      cameraStream: null,
+      cameraDevices: [],
+      selectedDeviceId: '',
+      facingMode: 'environment',
+      torchOn: false,
+      pendingImageDataUrl: null,
+      shopMessage: null
+    };
+  }
+
+  const state = loadInitialState();
+
+  function persistState() {
+    try {
+      localStorage.setItem(STORAGE_KEYS.WALLET, JSON.stringify(state.wallet));
+      localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(state.profile));
+      localStorage.setItem(STORAGE_KEYS.GARAGE, JSON.stringify(state.garage));
+      if (state.geminiKey) {
+        localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, state.geminiKey);
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.GEMINI_KEY);
+      }
+    } catch {
+      showToast('Browser storage quota is nearly full. Consider removing older photos.');
+    }
+  }
+
+  // ==================== HELPERS ====================
   function escapeHtml(str) {
-    return String(str)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatUsd(amount) {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      maximumFractionDigits: 0
+    }).format(Number(amount) || 0);
+  }
+
+  function totalDailyLimit() {
+    return state.wallet.baseDailyLimit + state.wallet.extraSnapsToday;
+  }
+
+  function remainingSnaps() {
+    return Math.max(0, totalDailyLimit() - state.wallet.snapsUsedToday);
+  }
+
+  function deriveHandle(name) {
+    const clean = (name || 'spotter').toLowerCase().replace(/[^a-z0-9_]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+    return `@${clean || 'spotter'}`;
+  }
+
+  function tierForScore(score) {
+    const s = Math.max(1, Math.min(100, Number(score) || 25));
+    if (s >= 90) return RARITY_TIERS.LEGENDARY;
+    if (s >= 75) return RARITY_TIERS.EPIC;
+    if (s >= 55) return RARITY_TIERS.RARE;
+    if (s >= 30) return RARITY_TIERS.UNCOMMON;
+    return RARITY_TIERS.COMMON;
+  }
+
+  function coinsForScore(score) {
+    const s = Math.max(1, Math.min(100, Number(score) || 25));
+    return Math.max(10, Math.min(100, Math.round(10 + s * 0.9)));
   }
 
   let toastTimer = null;
   function showToast(msg) {
-    const el = $("toast");
+    const el = document.getElementById('toast');
+    if (!el) return;
     el.textContent = msg;
     el.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+    toastTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 3000);
   }
 
-  function openModal(id) {
-    $(id).hidden = false;
-  }
-
-  function closeModal(id) {
-    $(id).hidden = true;
-  }
-
-  function getUserStats() {
-    const cars = state.garage.length;
-    const unique = new Set(state.garage.map((c) => `${c.make} ${c.model}`)).size;
-    const score = state.garage.reduce((sum, c) => sum + c.points, 0);
-    const totalValue = state.garage.reduce((sum, c) => sum + c.price, 0);
-    const topHp = state.garage.reduce((m, c) => Math.max(m, c.hp), 0);
-    const topSpeed = state.garage.reduce((m, c) => Math.max(m, c.topSpeed), 0);
-    const rarest = state.garage.reduce((best, c) => (!best || c.rarityScore > best.rarityScore ? c : best), null);
-    return { cars, unique, score, totalValue, topHp, topSpeed, rarest };
-  }
-
-  function buildLeaderboard() {
-    const me = getUserStats();
-    const myEntry = {
-      id: "me",
-      name: "Alex Rivera",
-      handle: "@alex_spots",
-      rankTitle: "Apex Collector",
-      cars: me.cars,
-      unique: me.unique,
-      score: me.score,
-      topCar: me.rarest ? `${me.rarest.make} ${me.rarest.model}` : "No Spots Yet",
-      hp: me.topHp,
-      speed: me.topSpeed,
-      isMe: true
-    };
-    const mult = state.lbTimeframe === "WEEK" ? 0.35 : state.lbTimeframe === "MONTH" ? 0.68 : 1;
-    const entries = [myEntry, ...state.spotters.map((s) => ({ ...s, isMe: false }))].map((e) => ({
-      ...e,
-      score: state.lbTimeframe === "ALL_TIME" ? e.score : Math.max(100, Math.round(e.score * mult)),
-      cars: state.lbTimeframe === "ALL_TIME" ? e.cars : Math.max(1, Math.round(e.cars * mult))
-    }));
-
-    entries.sort((a, b) => {
-      switch (state.lbCategory) {
-        case "CARS":   return b.cars - a.cars || b.score - a.score;
-        case "UNIQUE": return b.unique - a.unique || b.score - a.score;
-        case "HP":     return b.hp - a.hp || b.score - a.score;
-        default:       return b.score - a.score;
-      }
-    });
-    return entries.map((e, idx) => ({ ...e, rank: idx + 1 }));
-  }
-
-  function lbMetric(entry) {
-    switch (state.lbCategory) {
-      case "CARS":   return `${entry.cars} ${entry.cars === 1 ? "car" : "cars"}`;
-      case "UNIQUE": return `${entry.unique} ${entry.unique === 1 ? "model" : "models"}`;
-      case "HP":     return `${entry.hp} HP`;
-      default:       return `${entry.score.toLocaleString()} pts`;
-    }
-  }
-
-  function lbSubtitle(entry) {
-    switch (state.lbCategory) {
-      case "CARS":   return `${entry.handle} • ${entry.score.toLocaleString()} pts • ${entry.unique} models`;
-      case "UNIQUE": return `${entry.handle} • ${entry.cars} cars • ${entry.score.toLocaleString()} pts`;
-      case "HP":     return `${entry.handle} • ${entry.topCar}`;
-      default:       return `${entry.handle} • ${entry.cars} cars • ${entry.topCar}`;
-    }
-  }
-
-  // ==================== NAVIGATION & HEADER SYNC ====================
-  function syncChrome() {
-    const { coins, remainingSnaps, totalLimit } = state.wallet;
-    $("topWalletText").textContent = `${coins} • ${remainingSnaps}/${totalLimit}`;
-    $("spotQuotaText").textContent = `${remainingSnaps}/${totalLimit} SNAPS TODAY`;
-    $("spotCoinsText").textContent = String(coins);
-    $("spotQuotaBtn").classList.toggle("empty", remainingSnaps <= 0);
-    $("spotLimitCard").hidden = remainingSnaps > 0;
-    $("spotHintPill").hidden = remainingSnaps <= 0;
-    $("quickRefillSnapBtn").hidden = coins < 50;
-
-    $("sheetCoinBalance").textContent = `${coins} Coins`;
-    $("sheetSnapsLabel").textContent = `${remainingSnaps} / ${totalLimit} left today`;
-    const pct = totalLimit > 0 ? Math.min(100, Math.max(0, (remainingSnaps / totalLimit) * 100)) : 0;
-    const fill = $("sheetSnapsFill");
-    fill.style.width = `${pct}%`;
-    fill.classList.toggle("red", remainingSnaps === 0);
-
-    const incomingCount = state.spotters.filter((s) => s.status === "REQUEST_RECEIVED").length;
-    const badge = $("navFriendsBadge");
-    badge.textContent = String(incomingCount);
-    badge.hidden = incomingCount === 0;
-    const segBadge = $("requestsSegBadge");
-    segBadge.textContent = String(incomingCount);
-    segBadge.hidden = incomingCount === 0;
-
-    const lb = buildLeaderboard();
-    const myRank = lb.find((e) => e.isMe)?.rank || 1;
-    const stats = getUserStats();
-    $("profileRankLine").textContent = `@alex_spots • Rank #${myRank}`;
-    $("profileWalletLine").textContent = `${remainingSnaps}/${totalLimit} snaps left • ${coins} Coins`;
-    $("profileXpText").textContent = `${stats.score.toLocaleString()} TOTAL XP`;
-    $("profileXpFill").style.width = `${((stats.score % 1000) / 10)}%`;
-  }
+  // ==================== NAVIGATION ====================
+  const VALID_TABS = ['garage', 'radar', 'spot', 'friends', 'community'];
 
   function switchTab(tab, updateHash = true) {
-    const valid = ["garage", "radar", "spot", "friends", "community"];
-    if (!valid.includes(tab)) tab = "garage";
+    if (!VALID_TABS.includes(tab)) tab = 'garage';
     state.activeTab = tab;
 
-    document.querySelectorAll(".tab-screen").forEach((sec) => {
-      sec.classList.toggle("active", sec.id === `screen-${tab}`);
-    });
-    document.querySelectorAll(".bottom-nav .nav-item").forEach((btn) => {
-      const isAct = btn.dataset.nav === tab;
-      btn.classList.toggle("active", isAct);
-      if (isAct) btn.setAttribute("aria-current", "page");
-      else btn.removeAttribute("aria-current");
+    document.querySelectorAll('.tab-screen').forEach((sec) => {
+      sec.classList.toggle('active', sec.id === `screen-${tab}`);
     });
 
-    const main = $("appMain");
-    main.classList.toggle("no-scroll", tab === "radar" || tab === "spot");
-    main.scrollTop = 0;
+    document.querySelectorAll('[data-nav]').forEach((btn) => {
+      const isMatch = btn.getAttribute('data-nav') === tab;
+      btn.classList.toggle('active', isMatch);
+      if (btn.classList.contains('nav-item')) {
+        if (isMatch) btn.setAttribute('aria-current', 'page');
+        else btn.removeAttribute('aria-current');
+      }
+    });
 
-    if (updateHash && location.hash !== `#${tab}`) {
-      history.replaceState(null, "", `#${tab}`);
+    if (updateHash && window.location.hash !== `#${tab}`) {
+      history.replaceState(null, '', `#${tab}`);
     }
-    if (tab === "radar") renderRadar();
-    if (tab === "friends") renderFriends();
-    if (tab === "community") renderCommunity();
+
+    if (tab === 'spot') {
+      ensureCameraStarted();
+      renderSpotTab();
+    } else {
+      stopCamera();
+    }
+
+    if (tab === 'radar') renderRadar();
+    if (tab === 'community') renderCommunity();
   }
 
-  // ==================== GARAGE SCREEN ====================
-  function renderGarage() {
-    const stats = getUserStats();
-    $("garageCountSubtitle").textContent = `${stats.cars} authenticated real-world ${stats.cars === 1 ? "sighting" : "sightings"}`;
-    $("garageEstValue").textContent = fmtMoney(stats.totalValue);
-    $("garageTotalPoints").textContent = `${stats.score.toLocaleString()} PTS`;
-    $("garageRarestModel").textContent = stats.rarest ? stats.rarest.model : "None";
-    $("garagePeakSpeed").textContent = `${stats.topSpeed} MPH`;
+  // ==================== WALLET & PROFILE SUMMARY ====================
+  function renderTopWalletAndProfile() {
+    const rem = remainingSnaps();
+    const limit = totalDailyLimit();
+    const coins = state.wallet.coinBalance;
+    const summaryText = `${rem}/${limit} Snaps • ${coins} Coins`;
 
-    const brands = ["All", "Porsche", "Ferrari", "McLaren", "Lamborghini", "Bugatti", "BMW", "Nissan", "Audi", "Mercedes-AMG", "Toyota"];
-    $("garageBrandChips").innerHTML = brands.map((b) => `
-      <button class="chip ${state.brandFilter === b ? "active-dark" : ""}" type="button" data-brand="${escapeHtml(b)}">${escapeHtml(b)}</button>
-    `).join("");
+    const topWallet = document.getElementById('topWalletText');
+    const sideWallet = document.getElementById('sideWalletText');
+    const spotQuota = document.getElementById('spotQuotaText');
+    const profileWallet = document.getElementById('profileWalletLine');
 
-    const tierHtml = [`<button class="chip tier-chip ${state.tierFilter === null ? "active-accent" : ""}" type="button" data-tier="">All Ranks</button>`];
-    Object.entries(TIERS).forEach(([key, t]) => {
-      const active = state.tierFilter === key;
-      const style = active
-        ? `background:${t.color}; border-color:${t.color}; color:#FFFFFF;`
-        : `color:${t.color};`;
-      tierHtml.push(`<button class="chip tier-chip" type="button" data-tier="${key}" style="${style}">${t.label}</button>`);
-    });
-    $("garageTierChips").innerHTML = tierHtml.join("");
+    if (topWallet) topWallet.textContent = `${rem}/${limit} • ${coins} Coins`;
+    if (sideWallet) sideWallet.textContent = summaryText;
+    if (spotQuota) spotQuota.textContent = summaryText;
+    if (profileWallet) profileWallet.textContent = `${rem}/${limit} snaps left • ${coins} Coins`;
 
+    const totalXp = state.garage.reduce((sum, c) => sum + (Number(c.pointsAwarded) || 0), 0);
+    const xpEl = document.getElementById('profileXpText');
+    const xpFill = document.getElementById('profileXpFill');
+    if (xpEl) xpEl.textContent = `${totalXp.toLocaleString('en-US')} TOTAL XP`;
+    if (xpFill) xpFill.style.width = `${Math.max(4, Math.min(100, ((totalXp % 1000) / 1000) * 100))}%`;
+
+    const nameEl = document.getElementById('profileDisplayName');
+    const handleEl = document.getElementById('profileHandleLine');
+    const avatarEl = document.getElementById('profileAvatarInitial');
+    if (nameEl) nameEl.textContent = state.profile.username;
+    if (handleEl) handleEl.textContent = `${deriveHandle(state.profile.username)} • Local Mode`;
+    if (avatarEl) avatarEl.textContent = (state.profile.username[0] || 'S').toUpperCase();
+
+    const approxToggle = document.getElementById('approxLocationToggle');
+    if (approxToggle) approxToggle.checked = state.profile.approxLocation;
+    const radarBadge = document.getElementById('radarPrivacyBadge');
+    if (radarBadge) radarBadge.textContent = state.profile.approxLocation ? '~1.1 km' : 'Exact';
+  }
+
+  // ==================== GARAGE RENDER ====================
+  function filteredGarageCars() {
     const q = state.searchQuery.trim().toLowerCase();
-    const hasFilter = q.length > 0 || state.brandFilter !== "All" || state.tierFilter !== null;
-    let list = state.garage.filter((c) => {
-      const matchesBrand = state.brandFilter === "All" || c.make === state.brandFilter;
-      const matchesTier = !state.tierFilter || c.tier === state.tierFilter;
-      const hay = `${c.year} ${c.make} ${c.model} ${c.trim} ${c.location}`.toLowerCase();
-      return matchesBrand && matchesTier && (!q || hay.includes(q));
+    const list = state.garage.filter((car) => {
+      const matchesQ = !q ||
+        `${car.year} ${car.make} ${car.model} ${car.trim} ${car.locationName}`.toLowerCase().includes(q);
+      const matchesBrand = state.brandFilter === 'All' || (car.make || '').toLowerCase() === state.brandFilter.toLowerCase();
+      const matchesTier = !state.tierFilter || car.rarityTierKey === state.tierFilter;
+      return matchesQ && matchesBrand && matchesTier;
     });
 
     list.sort((a, b) => {
       switch (state.sortOrder) {
-        case "rarity": return b.rarityScore - a.rarityScore;
-        case "points": return b.points - a.points;
-        case "value":  return b.price - a.price;
-        case "speed":  return b.topSpeed - a.topSpeed;
-        default:       return b.spottedAt - a.spottedAt;
+        case 'rarity': return (b.rarityScore || 0) - (a.rarityScore || 0);
+        case 'points': return (b.pointsAwarded || 0) - (a.pointsAwarded || 0);
+        case 'value': return (b.estimatedPriceUsd || 0) - (a.estimatedPriceUsd || 0);
+        case 'speed': return (b.topSpeedMph || 0) - (a.topSpeedMph || 0);
+        default: return (b.timestamp || 0) - (a.timestamp || 0);
       }
     });
+    return list;
+  }
 
-    const container = $("garageCarList");
-    if (list.length === 0) {
-      container.innerHTML = `
+  function renderGarage() {
+    const totalPts = state.garage.reduce((s, c) => s + (Number(c.pointsAwarded) || 0), 0);
+    const totalVal = state.garage.reduce((s, c) => s + (Number(c.estimatedPriceUsd) || 0), 0);
+    const rarest = state.garage.reduce((best, c) => (!best || (c.rarityScore || 0) > (best.rarityScore || 0) ? c : best), null);
+    const peak = state.garage.reduce((max, c) => Math.max(max, Number(c.topSpeedMph) || 0), 0);
+
+    document.getElementById('garageCountSubtitle').textContent =
+      `${state.garage.length} ${state.garage.length === 1 ? 'spotted vehicle' : 'spotted vehicles'}`;
+    document.getElementById('garageEstValue').textContent = formatUsd(totalVal);
+    document.getElementById('garageTotalPoints').textContent = `${totalPts.toLocaleString('en-US')} PTS`;
+    document.getElementById('garageRarestModel').textContent = rarest ? rarest.model : 'None';
+    document.getElementById('garagePeakSpeed').textContent = `${peak} MPH`;
+
+    document.getElementById('garageBrandChips').innerHTML = BRANDS.map((brand) => {
+      const active = state.brandFilter === brand;
+      return `<button class="chip ${active ? 'active' : ''}" type="button" data-brand="${escapeHtml(brand)}">${escapeHtml(brand)}</button>`;
+    }).join('');
+
+    const tierHtml = [
+      `<button class="chip ${!state.tierFilter ? 'active' : ''}" type="button" data-tier="ALL">All Ranks</button>`,
+      ...Object.values(RARITY_TIERS).map((tier) => {
+        const active = state.tierFilter === tier.key;
+        const style = active
+          ? `background:${tier.color}; border-color:${tier.color};`
+          : `color:${tier.color};`;
+        return `<button class="chip ${active ? 'tier-active' : ''}" type="button" data-tier="${tier.key}" style="${style}">${escapeHtml(tier.label)}</button>`;
+      })
+    ].join('');
+    document.getElementById('garageTierChips').innerHTML = tierHtml;
+
+    const cars = filteredGarageCars();
+    const listEl = document.getElementById('garageCarList');
+
+    if (cars.length === 0) {
+      const hasFilters = state.searchQuery.trim() || state.brandFilter !== 'All' || state.tierFilter;
+      listEl.innerHTML = `
         <div class="empty-card">
           <div class="empty-icon">${ICONS.car}</div>
-          <h3>${hasFilter ? "No matching vehicles" : "Your garage is empty"}</h3>
-          <p>${hasFilter ? "Try clearing your search or tier filters to view your collection." : "Capture real vehicles in Spot to build your personal garage."}</p>
-          <button class="btn-primary-pill" type="button" id="${hasFilter ? "emptyResetFilters" : "emptyGoSpot"}">
-            ${hasFilter ? "Reset Filters" : "Spot a Car"}
+          <h3>${hasFilters ? 'No vehicles match your filters' : 'No vehicles spotted yet'}</h3>
+          <p>${hasFilters ? 'Clear search or brand filters to view your garage.' : 'Open Spot Camera to scan a real car with your webcam or upload a photo.'}</p>
+          <button class="btn-primary-tactile" id="emptyGarageBtn" type="button" style="width:100%;">
+            ${hasFilters ? 'Reset Filters' : 'Open Spot Camera'}
           </button>
         </div>
       `;
-      if (hasFilter) {
-        $("emptyResetFilters").addEventListener("click", () => {
-          state.searchQuery = "";
-          state.brandFilter = "All";
+      document.getElementById('emptyGarageBtn').addEventListener('click', () => {
+        if (hasFilters) {
+          state.searchQuery = '';
+          state.brandFilter = 'All';
           state.tierFilter = null;
-          $("garageSearchInput").value = "";
-          $("garageSearchClear").hidden = true;
+          document.getElementById('garageSearchInput').value = '';
+          document.getElementById('garageSearchClear').hidden = true;
           renderGarage();
-        });
-      } else {
-        $("emptyGoSpot").addEventListener("click", () => switchTab("spot"));
-      }
+        } else {
+          switchTab('spot');
+        }
+      });
       return;
     }
 
-    container.innerHTML = list.map((car) => {
-      const t = TIERS[car.tier];
+    listEl.innerHTML = cars.map((car) => {
+      const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
       return `
-        <article class="car-card" data-car-id="${escapeHtml(car.id)}" role="button" tabindex="0" aria-label="Inspect ${escapeHtml(`${car.year} ${car.make} ${car.model}`)}">
-          <div class="car-card-header" style="background:${t.bg};">
+        <article class="car-card" data-car-id="${escapeHtml(car.id)}" tabindex="0">
+          <div class="car-card-header">
             <div class="rarity-label-group">
-              <span style="color:${t.color}; display:inline-flex;">${ICONS.star}</span>
-              <span class="rarity-tier-text" style="color:${t.color};">${t.label}</span>
-              <span class="rarity-score-text tnum">&bull; ${car.rarityScore}/100</span>
+              ${ICONS.star}
+              <span class="rarity-tier-text" style="color:${tier.color};">${escapeHtml(tier.label)}</span>
+              <span class="rarity-score-text">&bull; ${car.rarityScore}/100</span>
             </div>
-            <span class="pts-pill tnum">+${car.points} PTS</span>
+            <span class="pts-text">+${car.pointsAwarded} PTS</span>
           </div>
           <div class="car-photo-wrap">
-            <img src="${escapeHtml(car.photo)}" alt="${escapeHtml(`${car.year} ${car.make} ${car.model}`)}" loading="lazy">
-            <button class="card-share-btn" type="button" data-share-id="${escapeHtml(car.id)}" aria-label="Share ${escapeHtml(car.model)}">
+            <img src="${escapeHtml(car.imageDataUrl)}" alt="${escapeHtml(car.make)} ${escapeHtml(car.model)}" loading="lazy">
+            <button class="share-fab" type="button" data-share-car="${escapeHtml(car.id)}" aria-label="Share ${escapeHtml(car.make)} ${escapeHtml(car.model)}">
               ${ICONS.share}
             </button>
           </div>
           <div class="car-card-body">
-            <h2 class="car-title">${car.year} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
-            <p class="car-trim">${escapeHtml(car.trim)}</p>
-            <div class="specs-row">
-              <span class="mini-spec tnum">${ICONS.zap} ${car.hp} HP</span>
-              <span class="mini-spec tnum">${ICONS.gauge} ${escapeHtml(car.zeroToSixty)} 0-60</span>
-              <span class="mini-spec tnum">${ICONS.gauge} ${car.topSpeed} MPH</span>
+            <div>
+              <h3 class="car-title">${escapeHtml(car.year)} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h3>
+              <p class="car-trim">${escapeHtml(car.trim)}</p>
             </div>
-            <div class="car-location">
-              ${ICONS.pin}
-              <span>${escapeHtml(car.location)}</span>
+            <div class="mini-specs">
+              <span class="mini-spec-item">${ICONS.bolt} ${car.horsepower} HP</span>
+              <span class="mini-spec-item">${ICONS.gauge} ${car.zeroToSixtyMph}s 0-60</span>
+              <span class="mini-spec-item">${car.topSpeedMph} MPH</span>
             </div>
+            <div class="car-loc-row">${ICONS.pin}<span>${escapeHtml(car.locationName)}</span></div>
           </div>
         </article>
       `;
-    }).join("");
+    }).join('');
   }
 
-  function openCarDetail(car, canDelete = true) {
-    const t = TIERS[car.tier];
-    $("carDetailBody").innerHTML = `
-      <div class="sheet-header">
-        <div>
-          <span class="tier-badge tnum" style="background:${t.bg}; color:${t.color}; border:1px solid ${t.border};">${t.label} &bull; ${car.rarityScore}/100</span>
-          <h2 class="sheet-title" id="detailCarTitle" style="margin-top:6px;">${car.year} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
-          <p class="car-trim">${escapeHtml(car.trim)}</p>
-        </div>
-        <button class="circle-btn" type="button" data-close-modal="carDetailModal" aria-label="Close vehicle details" style="width:40px; height:40px;">${ICONS.close}</button>
-      </div>
-      <img class="detail-hero-photo" src="${escapeHtml(car.photo)}" alt="${escapeHtml(car.model)}">
-      <div class="telemetry-grid">
-        <div class="telemetry-cell"><div class="telemetry-label">Horsepower</div><div class="telemetry-value tnum">${car.hp} HP</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">0&ndash;60 MPH</div><div class="telemetry-value tnum">${escapeHtml(car.zeroToSixty)}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Top Speed</div><div class="telemetry-value tnum">${car.topSpeed} MPH</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Est. Market Value</div><div class="telemetry-value tnum">${fmtMoney(car.price)}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Powertrain</div><div class="telemetry-value" style="font-size:12.5px;">${escapeHtml(car.engine)}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Drivetrain</div><div class="telemetry-value">${escapeHtml(car.drivetrain)}</div></div>
-      </div>
-      <div class="car-location" style="margin-top:10px;">
-        ${ICONS.pin}
-        <span>${escapeHtml(car.location)} ${state.approxLocation ? "(~1.1 km rounded on public Radar)" : "(exact pin)"}</span>
-      </div>
-      <div class="ai-note">Vehicle specifications &amp; market estimates are AI-estimated in Auto Spotter.</div>
-      <div style="display:flex; gap:8px; margin-top:12px;">
-        <button class="btn-primary-pill" type="button" id="detailShareBtn" style="flex:1;">Share Spot Card</button>
-        ${canDelete ? `<button class="btn-danger-pill" type="button" id="detailDeleteBtn">Remove</button>` : ""}
-      </div>
-    `;
-    $("detailShareBtn").addEventListener("click", () => {
-      showToast(`Shared ${car.year} ${car.make} ${car.model} (demo)`);
-    });
-    const delBtn = $("detailDeleteBtn");
-    if (delBtn) {
-      delBtn.addEventListener("click", () => {
-        state.garage = state.garage.filter((c) => c.id !== car.id);
-        if (state.selectedSightingId === car.id) state.selectedSightingId = null;
-        closeModal("carDetailModal");
-        renderGarage();
-        renderRadar();
-        syncChrome();
-        showToast(`Removed ${car.model} from demo garage`);
-      });
-    }
-    openModal("carDetailModal");
-  }
-
-  // ==================== RADAR / MAP SCREEN ====================
-  function getFilteredSightings() {
-    const all = [...state.garage, ...state.communitySightings];
-    return all.filter((s) => {
-      const okScope =
-        state.radarScope === "ALL" ||
-        (state.radarScope === "YOURS" && s.isOwn) ||
-        (state.radarScope === "OTHERS" && !s.isOwn);
-      const okTier = !state.radarTier || s.tier === state.radarTier;
-      return okScope && okTier;
-    });
-  }
-
+  // ==================== RADAR MAP (ONLY USER'S REAL SIGHTINGS) ====================
   function renderRadar() {
-    const isRadar = state.radarMode === "radar";
-    const canvas = $("radarCanvas");
-    canvas.classList.toggle("radar-mode", isRadar);
-    canvas.classList.toggle("satellite", !isRadar && state.mapLayer === "satellite");
+    document.getElementById('mapStreetLayer').hidden = state.radarMode !== 'street';
+    document.getElementById('mapRadarLayer').hidden = state.radarMode !== 'radar';
+    document.getElementById('radarModeLabel').textContent = state.radarMode === 'radar' ? 'Radar' : 'Street';
 
-    $("mapStreetLayer").style.display = !isRadar && state.mapLayer === "streets" ? "inline" : "none";
-    $("mapSatLayer").style.display = !isRadar && state.mapLayer === "satellite" ? "inline" : "none";
-    $("mapRadarLayer").style.display = isRadar ? "inline" : "none";
-    $("radarModeLabel").textContent = isRadar ? "Map" : "Radar";
-    $("radarControlsRight").style.display = isRadar ? "none" : "flex";
-    $("mapLayerBtn").classList.toggle("active", state.mapLayer === "satellite");
-    $("mapPinsLayer").style.transform = `scale(${state.radarZoom})`;
-    $("radarPrivacyBadge").textContent = state.approxLocation ? "~1.1 km ON" : "Exact";
+    document.getElementById('radarTierChips').innerHTML = [
+      `<button class="chip ${!state.radarTier ? 'active' : ''}" type="button" data-rtier="ALL">All Ranks</button>`,
+      ...Object.values(RARITY_TIERS).map((tier) => {
+        const active = state.radarTier === tier.key;
+        const style = active ? `background:${tier.color}; border-color:${tier.color};` : `color:${tier.color};`;
+        return `<button class="chip ${active ? 'tier-active' : ''}" type="button" data-rtier="${tier.key}" style="${style}">${escapeHtml(tier.label)}</button>`;
+      })
+    ].join('');
 
-    const scopes = [
-      { id: "ALL", label: "All Sightings" },
-      { id: "YOURS", label: "Yours" },
-      { id: "OTHERS", label: "Others" }
-    ];
-    $("radarScopeChips").innerHTML = scopes.map((s) => `
-      <button class="chip ${state.radarScope === s.id ? "active-accent" : ""}" type="button" data-scope="${s.id}" style="min-height:30px; padding:4px 10px; font-size:11px;">${s.label}</button>
-    `).join("");
-
-    const tierHtml = [`<button class="chip tier-chip ${!state.radarTier ? "active-dark" : ""}" type="button" data-rtier="">All Tiers</button>`];
-    Object.entries(TIERS).forEach(([k, t]) => {
-      const act = state.radarTier === k;
-      tierHtml.push(`<button class="chip tier-chip" type="button" data-rtier="${k}" style="${act ? `background:${t.color};border-color:${t.color};color:#fff;` : `color:${t.color};`}">${t.label}</button>`);
+    const pinned = state.garage.filter((c) => {
+      if (typeof c.lat !== 'number' || typeof c.lng !== 'number') return false;
+      if (state.radarTier && c.rarityTierKey !== state.radarTier) return false;
+      return true;
     });
-    $("radarTierChips").innerHTML = tierHtml.join("");
 
-    const sightings = getFilteredSightings();
-    $("radarCountLabel").textContent = `${sightings.length} ${sightings.length === 1 ? "pin" : "pins"} nearby`;
-    $("radarEmptyBanner").hidden = sightings.length > 0;
+    document.getElementById('radarCountLabel').textContent = `${pinned.length} ${pinned.length === 1 ? 'pin' : 'pins'} plotted`;
+    document.getElementById('radarEmptyBanner').hidden = pinned.length > 0;
 
-    $("radarPinsContainer").innerHTML = sightings.map((s) => {
-      const t = TIERS[s.tier];
-      const sel = state.selectedSightingId === s.id;
+    const container = document.getElementById('radarPinsContainer');
+    if (pinned.length === 0) {
+      container.innerHTML = '';
+      document.getElementById('sightingPreviewCard').hidden = true;
+      return;
+    }
+
+    const centerLat = pinned[0].lat;
+    const centerLng = pinned[0].lng;
+    const spread = 0.08 / state.radarZoom;
+
+    container.innerHTML = pinned.map((car) => {
+      const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
+      const dx = ((car.lng - centerLng) / spread) * 35;
+      const dy = ((centerLat - car.lat) / spread) * 35;
+      const left = Math.max(10, Math.min(90, 50 + dx));
+      const top = Math.max(18, Math.min(82, 50 + dy));
+      const selected = state.selectedRadarId === car.id;
       return `
-        <button class="map-pin ${sel ? "selected" : ""}" type="button" data-pin-id="${escapeHtml(s.id)}"
-          style="left:${s.mapX}%; top:${s.mapY}%;">
-          ${state.approxLocation && sel ? `<span class="map-pin-ring" aria-hidden="true"></span>` : ""}
-          <span class="map-pin-dot" style="background:${t.color};"></span>
-          <span>${escapeHtml(s.model.split(" ")[0])}</span>
+        <button class="map-pin-btn ${selected ? 'selected' : ''}" type="button" data-radar-id="${escapeHtml(car.id)}" style="left:${left}%; top:${top}%;">
+          <span class="pin-dot" style="background:${selected ? '#FFFFFF' : tier.color};"></span>
+          <span>${escapeHtml(car.model)}</span>
         </button>
       `;
-    }).join("");
+    }).join('');
 
-    $("radarRecentStrip").innerHTML = sightings.slice(0, 12).map((s) => {
-      const sel = state.selectedSightingId === s.id;
-      return `
-        <button class="recent-chip ${sel ? "selected" : ""}" type="button" data-chip-id="${escapeHtml(s.id)}">
-          <img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.model)}" loading="lazy">
-          <div>
-            <div class="recent-chip-title">${escapeHtml(s.model)}</div>
-            <div class="recent-chip-sub tnum">${escapeHtml(s.spotterName || "Alex")} &bull; ${escapeHtml(s.distance || "Nearby")}</div>
-          </div>
-        </button>
-      `;
-    }).join("");
-
-    const selected = sightings.find((s) => s.id === state.selectedSightingId);
-    const card = $("sightingPreviewCard");
-    if (selected) {
-      $("previewImg").src = selected.photo;
-      $("previewTitle").textContent = `${selected.year} ${selected.make} ${selected.model}`;
-      $("previewMeta").textContent = `${TIERS[selected.tier].label} • ${selected.spotterName || "Alex Rivera"}`;
-      $("previewDistance").textContent = `${selected.distance || "0.8 mi away"}${state.approxLocation ? " • approx" : ""}`;
-      card.hidden = false;
+    const activePin = pinned.find((c) => c.id === state.selectedRadarId);
+    const previewCard = document.getElementById('sightingPreviewCard');
+    if (activePin) {
+      document.getElementById('previewImg').src = activePin.imageDataUrl;
+      document.getElementById('previewTitle').textContent = `${activePin.year} ${activePin.make} ${activePin.model}`;
+      document.getElementById('previewMeta').textContent = activePin.locationName;
+      previewCard.hidden = false;
     } else {
-      card.hidden = true;
+      previewCard.hidden = true;
     }
   }
 
-  // ==================== SPOT CAMERA DEMO ====================
-  function syncSpotPreview() {
-    const car = SAMPLE_CAPTURE_POOL[state.sampleIndex % SAMPLE_CAPTURE_POOL.length];
-    $("spotPreviewImg").src = car.photo;
-    $("spotPreviewImg").alt = `Sample viewfinder preview: ${car.year} ${car.make} ${car.model}`;
+  // ==================== REAL WEBRTC CAMERA & PHOTO UPLOAD ====================
+  async function populateCameraDevices() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      state.cameraDevices = devices.filter((d) => d.kind === 'videoinput');
+      const select = document.getElementById('cameraDeviceSelect');
+      if (!select) return;
+      select.innerHTML = '<option value="">Default Camera</option>' +
+        state.cameraDevices.map((d, i) => `<option value="${escapeHtml(d.deviceId)}" ${state.selectedDeviceId === d.deviceId ? 'selected' : ''}>${escapeHtml(d.label || `Camera ${i + 1}`)}</option>`).join('');
+    } catch {
+      // Ignore device enumeration errors
+    }
   }
 
-  function triggerDemoCapture() {
-    if (state.isAnalyzing) return;
-    if (state.wallet.remainingSnaps <= 0) {
-      openPassShop();
-      return;
-    }
-    const now = Date.now();
-    const waitMs = 6000 - (now - state.lastCaptureMs);
-    if (state.lastCaptureMs > 0 && waitMs > 0) {
-      showToast(`Cooldown active — wait ${Math.ceil(waitMs / 1000)}s between scans`);
+  async function ensureCameraStarted() {
+    if (state.cameraStream || state.pendingImageDataUrl) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      renderSpotTab('Camera API unavailable in this browser context. Upload or drop a photo below.');
       return;
     }
 
-    state.isAnalyzing = true;
-    state.lastCaptureMs = now;
-    $("shutterBtn").disabled = true;
-    $("spotViewport").classList.add("analyzing");
-    $("spotAnalyzingOverlay").hidden = false;
+    const constraints = {
+      video: state.selectedDeviceId
+        ? { deviceId: { exact: state.selectedDeviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        : { facingMode: { ideal: state.facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false
+    };
 
-    const steps = [
-      "Checking framing & anti-cheat blur score...",
-      "Running simulated AI vehicle check...",
-      "Estimating rarity score & market specs..."
-    ];
-    let stepIdx = 0;
-    $("spotAnalyzingText").textContent = steps[0];
-    const interval = setInterval(() => {
-      stepIdx += 1;
-      if (stepIdx < steps.length) $("spotAnalyzingText").textContent = steps[stepIdx];
-    }, 520);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(constraints);
+      if (state.activeTab !== 'spot') {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      state.cameraStream = stream;
+      const videoEl = document.getElementById('spotVideo');
+      videoEl.srcObject = stream;
+      videoEl.classList.toggle('mirrored', state.facingMode === 'user' && !state.selectedDeviceId);
+      await videoEl.play().catch(() => {});
+      await populateCameraDevices();
+      renderSpotTab();
+    } catch {
+      renderSpotTab('Camera permission declined or no webcam found. Upload or drop a car photo to scan.');
+    }
+  }
 
-    setTimeout(() => {
-      clearInterval(interval);
-      const template = SAMPLE_CAPTURE_POOL[state.sampleIndex % SAMPLE_CAPTURE_POOL.length];
-      const coinsEarned = TIERS[template.tier].coins;
-      const newCar = {
-        ...template,
-        id: `${template.id}-${Date.now()}`,
-        spottedAt: Date.now(),
-        mapX: 30 + Math.floor(Math.random() * 44),
-        mapY: 32 + Math.floor(Math.random() * 38),
-        distance: "0.2 mi away",
-        isOwn: true,
-        spotterName: "Alex Rivera"
+  function stopCamera() {
+    if (state.cameraStream) {
+      state.cameraStream.getTracks().forEach((t) => t.stop());
+      state.cameraStream = null;
+    }
+    const videoEl = document.getElementById('spotVideo');
+    if (videoEl) videoEl.srcObject = null;
+    state.torchOn = false;
+  }
+
+  async function toggleTorch() {
+    if (!state.cameraStream) {
+      showToast('Start a live camera stream first.');
+      return;
+    }
+    const track = state.cameraStream.getVideoTracks()[0];
+    if (!track || !track.getCapabilities) {
+      showToast('Torch control not supported by this camera.');
+      return;
+    }
+    const caps = track.getCapabilities();
+    if (!caps.torch) {
+      showToast('Torch hardware is not available on this device.');
+      return;
+    }
+    const next = !state.torchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: next }] });
+      state.torchOn = next;
+      document.getElementById('modalTorchBtn').textContent = `Torch: ${next ? 'On' : 'Off'}`;
+    } catch {
+      showToast('Could not toggle torch on this camera.');
+    }
+  }
+
+  function renderSpotTab(fallbackNotice) {
+    const videoEl = document.getElementById('spotVideo');
+    const stillEl = document.getElementById('spotStillImg');
+    const idleEl = document.getElementById('spotIdleState');
+    const reticleEl = document.getElementById('spotReticle');
+    const limitCard = document.getElementById('spotLimitCard');
+    const shutterBtn = document.getElementById('shutterBtn');
+
+    const hasStream = Boolean(state.cameraStream);
+    const hasStill = Boolean(state.pendingImageDataUrl);
+
+    videoEl.hidden = !hasStream || hasStill;
+    stillEl.hidden = !hasStill;
+    if (hasStill) stillEl.src = state.pendingImageDataUrl;
+
+    idleEl.hidden = hasStream || hasStill;
+    reticleEl.hidden = !hasStream && !hasStill;
+
+    if (fallbackNotice && !hasStream && !hasStill) {
+      document.getElementById('spotIdleTitle').textContent = 'Camera Off or Unavailable';
+      document.getElementById('spotIdleDesc').textContent = fallbackNotice;
+    }
+
+    const outOfSnaps = remainingSnaps() <= 0;
+    limitCard.hidden = !outOfSnaps;
+    shutterBtn.disabled = outOfSnaps || state.isAnalyzing;
+  }
+
+  function resizeImageToJpeg(sourceEl, maxDim, quality) {
+    const sw = sourceEl.videoWidth || sourceEl.naturalWidth || 1280;
+    const sh = sourceEl.videoHeight || sourceEl.naturalHeight || 720;
+    const scale = Math.min(1, maxDim / Math.max(sw, sh));
+    const dw = Math.max(1, Math.round(sw * scale));
+    const dh = Math.max(1, Math.round(sh * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = dw;
+    canvas.height = dh;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(sourceEl, 0, 0, dw, dh);
+    return canvas.toDataURL('image/jpeg', quality);
+  }
+
+  function handleUploadedFile(file) {
+    if (!file || !file.type.startsWith('image/')) {
+      showToast('Please select a valid image file.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        state.pendingImageDataUrl = resizeImageToJpeg(img, 1080, 0.85);
+        stopCamera();
+        renderSpotTab();
+        showToast('Photo loaded — tap shutter to scan.');
       };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  }
 
-      state.garage.unshift(newCar);
-      state.wallet.remainingSnaps = Math.max(0, state.wallet.remainingSnaps - 1);
-      state.wallet.coins += coinsEarned;
-      state.sampleIndex = (state.sampleIndex + 1) % SAMPLE_CAPTURE_POOL.length;
+  function getCurrentCoords() {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        resolve({ lat: 0, lng: 0, label: 'Location Unavailable' });
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          let lat = pos.coords.latitude;
+          let lng = pos.coords.longitude;
+          if (state.profile.approxLocation) {
+            lat = Math.round(lat * 100) / 100;
+            lng = Math.round(lng * 100) / 100;
+          }
+          resolve({
+            lat,
+            lng,
+            label: state.profile.approxLocation ? `Approx (${lat.toFixed(2)}, ${lng.toFixed(2)})` : `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+          });
+        },
+        () => resolve({ lat: 0, lng: 0, label: 'Location Private' }),
+        { enableHighAccuracy: false, timeout: 3500, maximumAge: 60000 }
+      );
+    });
+  }
+
+  // ==================== REAL GEMINI VEHICLE SCAN ====================
+  async function analyzeWithGemini(base64Jpeg, apiKey) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const prompt = `Analyze this image for a real-world car spotting app. Return STRICT JSON only with keys:
+- isCar (boolean): true if a real motor vehicle is the main subject
+- isRealPhoto (boolean): true if photographed in the real world (false if screenshot, monitor, TV, print, toy/diecast, or CGI)
+- antiCheatVerdict (string): brief 3-6 word authenticity verdict
+- antiCheatDetails (string): brief 1 sentence authenticity reasoning
+- detectionFlags (array of strings): reasons if rejected, or empty array
+- make (string), model (string), year (integer), trim (string)
+- rarityScore (integer 1-100): rarity score based on exclusivity
+- horsepower (integer), zeroToSixtyMph (number), topSpeedMph (integer), estimatedPriceUsd (integer)
+- engineType (string), drivetrain (string), description (string, max 2 sentences), trivia (string, 1 sentence).`;
+
+    const payload = {
+      contents: [{
+        parts: [
+          { text: prompt },
+          { inlineData: { mimeType: 'image/jpeg', data: base64Jpeg } }
+        ]
+      }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.2
+      }
+    };
+
+    const backoffDelays = [1000, 2000];
+    let lastError = null;
+    for (let attempt = 0; attempt <= backoffDelays.length; attempt++) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          const msg = errBody?.error?.message || `HTTP ${res.status}`;
+          if ((res.status === 429 || res.status >= 500) && attempt < backoffDelays.length) {
+            await new Promise((r) => setTimeout(r, backoffDelays[attempt]));
+            continue;
+          }
+          throw new Error(msg);
+        }
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        return JSON.parse(text);
+      } catch (err) {
+        lastError = err;
+        if (attempt < backoffDelays.length && String(err.message || '').includes('Failed to fetch')) {
+          await new Promise((r) => setTimeout(r, backoffDelays[attempt]));
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastError || new Error('Gemini request failed');
+  }
+
+  async function runRealCaptureScan() {
+    if (state.isAnalyzing) return;
+
+    if (remainingSnaps() <= 0) {
+      openModal('passShopModal');
+      return;
+    }
+
+    if (!state.geminiKey.trim()) {
+      openControlsModal('Add your Google AI Studio Gemini API key to identify cars.');
+      return;
+    }
+
+    let captureDataUrl = state.pendingImageDataUrl;
+    if (!captureDataUrl) {
+      const videoEl = document.getElementById('spotVideo');
+      if (state.cameraStream && videoEl.videoWidth > 0) {
+        captureDataUrl = resizeImageToJpeg(videoEl, 1080, 0.85);
+      } else {
+        document.getElementById('carFileInput').click();
+        return;
+      }
+    }
+
+    const now = Date.now();
+    if (now - state.lastScanAt < SCAN_COOLDOWN_MS) {
+      const waitSec = Math.ceil((SCAN_COOLDOWN_MS - (now - state.lastScanAt)) / 1000);
+      showToast(`Cooldown active — wait ${waitSec}s before scanning again.`);
+      return;
+    }
+
+    state.lastScanAt = now;
+    state.isAnalyzing = true;
+    renderSpotTab();
+
+    const overlay = document.getElementById('spotAnalyzingOverlay');
+    const caption = document.getElementById('spotAnalyzingText');
+    overlay.hidden = false;
+    caption.textContent = 'Verifying authenticity & identifying vehicle...';
+
+    try {
+      const base64 = captureDataUrl.split(',')[1];
+      const parsed = await analyzeWithGemini(base64, state.geminiKey.trim());
+      overlay.hidden = true;
       state.isAnalyzing = false;
 
-      $("shutterBtn").disabled = false;
-      $("spotViewport").classList.remove("analyzing");
-      $("spotAnalyzingOverlay").hidden = true;
+      if (!parsed.isCar) {
+        renderDiagnosticDialog('No Vehicle Detected', parsed.antiCheatDetails || 'Point your camera clearly at a car or upload a car photograph.', parsed.detectionFlags || ['No motor vehicle recognized']);
+        return;
+      }
 
-      syncSpotPreview();
-      syncChrome();
-      renderGarage();
-      showTrophyDialog(newCar, coinsEarned);
-    }, 1650);
+      if (!parsed.isRealPhoto) {
+        renderDiagnosticDialog('Anti-Cheat Rejection', parsed.antiCheatDetails || 'Screen captures, printed photos, and scale models are rejected without spending a snap.', parsed.detectionFlags || [parsed.antiCheatVerdict || 'Non-authentic capture']);
+        return;
+      }
+
+      // Create compact thumbnail for reliable localStorage persistence
+      const thumbImg = new Image();
+      await new Promise((res) => {
+        thumbImg.onload = res;
+        thumbImg.onerror = res;
+        thumbImg.src = captureDataUrl;
+      });
+      const storedPhotoUrl = thumbImg.naturalWidth > 0 ? resizeImageToJpeg(thumbImg, 640, 0.78) : captureDataUrl;
+      const coords = await getCurrentCoords();
+
+      const rarityScore = Math.max(1, Math.min(100, Number(parsed.rarityScore) || 35));
+      const tier = tierForScore(rarityScore);
+      const coinsAwarded = coinsForScore(rarityScore);
+      const pointsAwarded = rarityScore * 12;
+
+      const car = {
+        id: `spot_${Date.now()}`,
+        make: String(parsed.make || 'Unknown'),
+        model: String(parsed.model || 'Vehicle'),
+        year: Math.max(1900, Math.min(2030, Number(parsed.year) || new Date().getFullYear())),
+        trim: String(parsed.trim || 'Base'),
+        rarityScore,
+        rarityTierKey: tier.key,
+        pointsAwarded,
+        horsepower: Number(parsed.horsepower) || 300,
+        zeroToSixtyMph: Number(parsed.zeroToSixtyMph) || 5.2,
+        topSpeedMph: Number(parsed.topSpeedMph) || 155,
+        estimatedPriceUsd: Number(parsed.estimatedPriceUsd) || 50000,
+        engineType: String(parsed.engineType || 'Internal Combustion / Hybrid'),
+        drivetrain: String(parsed.drivetrain || 'AWD'),
+        description: String(parsed.description || 'Identified real-world sighting.'),
+        trivia: String(parsed.trivia || 'Performance figures are AI-estimated.'),
+        antiCheatDetails: String(parsed.antiCheatDetails || 'Real-world vehicle verified.'),
+        locationName: coords.label,
+        lat: coords.lat || null,
+        lng: coords.lng || null,
+        timestamp: Date.now(),
+        imageDataUrl: storedPhotoUrl
+      };
+
+      state.wallet.snapsUsedToday += 1;
+      state.wallet.coinBalance += coinsAwarded;
+      state.garage.unshift(car);
+      state.pendingImageDataUrl = null;
+      persistState();
+
+      renderAll();
+      renderTrophyDialog(car, coinsAwarded);
+    } catch (err) {
+      overlay.hidden = true;
+      state.isAnalyzing = false;
+      renderSpotTab();
+      renderDiagnosticDialog('Scan Error', err?.message || 'Unable to reach Gemini API.', ['Check your Gemini API key in Camera & Settings and verify network connectivity.']);
+    }
   }
 
-  function showTrophyDialog(car, coinsAwarded) {
-    const t = TIERS[car.tier];
-    $("trophyDialogBody").innerHTML = `
-      <div class="trophy-banner" style="background:${t.bg}; border-color:${t.border};">
+  // ==================== DIALOGS & MODALS ====================
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = false;
+  }
+
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = true;
+  }
+
+  function openControlsModal(notice) {
+    document.getElementById('geminiKeyInput').value = state.geminiKey;
+    document.getElementById('spotterNameInput').value = state.profile.username;
+    const noticeBox = document.getElementById('controlsNoticeBox');
+    if (notice) {
+      noticeBox.textContent = notice;
+      noticeBox.hidden = false;
+    } else {
+      noticeBox.hidden = true;
+    }
+    populateCameraDevices();
+    openModal('controlsModal');
+  }
+
+  function renderDiagnosticDialog(title, details, flags) {
+    const body = document.getElementById('trophyDialogBody');
+    body.innerHTML = `
+      <div style="display:flex; flex-direction:column; align-items:center; text-align:center; gap:8px;">
+        <span style="color:var(--red);">${ICONS.alert}</span>
+        <div class="kicker" style="color:var(--red);">Scan Feedback</div>
+        <h2 class="sheet-title">${escapeHtml(title)}</h2>
+        <p class="field-hint" style="font-size:13px; color:var(--ink-secondary);">${escapeHtml(details)}</p>
+      </div>
+      <div class="card-divider"></div>
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <div class="section-label">Details</div>
+        ${(flags || []).map((f) => `<div style="font-size:12px; color:var(--red);">&bull; ${escapeHtml(f)}</div>`).join('')}
+      </div>
+      <button class="btn-primary-tactile" id="closeDiagnosticBtn" type="button" style="width:100%;">Back to Camera</button>
+    `;
+    document.getElementById('closeDiagnosticBtn').addEventListener('click', () => {
+      closeModal('trophyModal');
+      renderSpotTab();
+    });
+    openModal('trophyModal');
+  }
+
+  function renderTrophyDialog(car, coinsAwarded) {
+    const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
+    const body = document.getElementById('trophyDialogBody');
+    body.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
         <div>
-          <div style="font-size:9px; font-weight:600; letter-spacing:0.06em; color:var(--ink-muted);">RARITY &bull; TROPHY UNLOCKED</div>
-          <div style="font-size:15px; font-weight:700; color:${t.color};">${t.label.toUpperCase()}</div>
+          <div class="kicker">Trophy Unlocked</div>
+          <div style="font-size:15px; font-weight:700; color:${tier.color};">${escapeHtml(tier.label.toUpperCase())}</div>
         </div>
         <div style="text-align:right;">
-          <div style="display:flex; gap:5px; justify-content:flex-end;">
-            <span class="tier-badge tnum" style="background:var(--card); color:${t.color}; border:1px solid ${t.border};">${car.rarityScore}/100</span>
-            <span class="pts-pill tnum">+${car.points} PTS</span>
-          </div>
-          <div class="tnum" style="margin-top:4px; display:inline-block; padding:2px 7px; border-radius:var(--radius-md); background:var(--accent-soft); border:1px solid var(--accent-border); color:var(--accent); font-size:10px; font-weight:700;">+${coinsAwarded} COINS</div>
+          <div class="tnum" style="font-size:12px; font-weight:700;">${car.rarityScore}/100 &bull; +${car.pointsAwarded} PTS</div>
+          <div class="tnum" style="font-size:11.5px; font-weight:700; color:var(--accent);">+${coinsAwarded} COINS</div>
         </div>
       </div>
-
-      <img class="detail-hero-photo" src="${escapeHtml(car.photo)}" alt="${escapeHtml(car.model)}">
-      <div style="text-align:center; margin-top:10px;">
-        <div class="kicker">AI Vehicle Check &bull; Demo Scan</div>
-        <h2 class="sheet-title" style="margin-top:2px;">${car.year} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
-        <p class="car-trim">${escapeHtml(car.trim)}</p>
+      <div class="card-divider"></div>
+      <img src="${escapeHtml(car.imageDataUrl)}" alt="${escapeHtml(car.make)} ${escapeHtml(car.model)}" style="width:100%; height:180px; object-fit:cover; border-radius:6px;">
+      <div style="text-align:center;">
+        <h2 class="sheet-title">${escapeHtml(car.year)} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
+        <p class="field-hint">${escapeHtml(car.trim)} &bull; ${escapeHtml(car.antiCheatDetails)}</p>
       </div>
-
-      <div class="telemetry-grid">
-        <div class="telemetry-cell"><div class="telemetry-label">Est. HP</div><div class="telemetry-value tnum">${car.hp} HP</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">0&ndash;60 MPH</div><div class="telemetry-value tnum">${escapeHtml(car.zeroToSixty)}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Top Speed</div><div class="telemetry-value tnum">${car.topSpeed} MPH</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Est. Value</div><div class="telemetry-value tnum">${fmtMoney(car.price)}</div></div>
+      <div class="spec-grid-2x2">
+        <div class="spec-cell"><div class="spec-cell-title">Horsepower</div><div class="spec-cell-value">${car.horsepower} HP</div></div>
+        <div class="spec-cell"><div class="spec-cell-title">0-60 MPH</div><div class="spec-cell-value">${car.zeroToSixtyMph}s</div></div>
+        <div class="spec-cell"><div class="spec-cell-title">Top Speed</div><div class="spec-cell-value">${car.topSpeedMph} MPH</div></div>
+        <div class="spec-cell"><div class="spec-cell-title">Est. Price</div><div class="spec-cell-value">${formatUsd(car.estimatedPriceUsd)}</div></div>
       </div>
-      <div class="ai-note">Simulated browser scan &bull; Real Android app uses CameraX + Firebase AI Logic</div>
-
-      <div style="display:flex; gap:8px; margin-top:12px;">
-        <button class="btn-outline-pill" type="button" data-close-modal="trophyModal" style="flex:1;">Keep Spotting</button>
-        <button class="btn-primary-pill" type="button" id="trophyViewGarageBtn" style="flex:1;">View in Garage</button>
-      </div>
+      <p class="field-hint">${escapeHtml(car.description)} (${escapeHtml(car.locationName)}. Specs are AI-estimated.)</p>
+      <button class="btn-primary-tactile" id="collectTrophyBtn" type="button" style="width:100%;">Add to Trophy Garage</button>
     `;
-    $("trophyViewGarageBtn").addEventListener("click", () => {
-      closeModal("trophyModal");
-      switchTab("garage");
+    document.getElementById('collectTrophyBtn').addEventListener('click', () => {
+      closeModal('trophyModal');
+      switchTab('garage');
     });
-    openModal("trophyModal");
+    openModal('trophyModal');
   }
 
-  // ==================== PASS SHOP SHEET (FREE ONLY) ====================
-  function renderBoosterPacks() {
-    $("boosterPacksList").innerHTML = BOOSTER_PACKS.map((p) => {
-      const canAfford = state.wallet.coins >= p.coins;
-      return `
-        <div class="booster-card">
-          <div>
-            <div style="font-size:14px; font-weight:700; color:var(--ink-primary);">
-              ${escapeHtml(p.title)}
-              ${p.badge ? `<span class="booster-badge">${escapeHtml(p.badge)}</span>` : ""}
-            </div>
-            <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">${escapeHtml(p.subtitle)}</div>
-          </div>
-          <button class="btn-primary-pill tnum" type="button" data-buy-pack="${p.id}" ${canAfford ? "" : "disabled"} style="min-height:38px; white-space:nowrap;">
-            ${p.coins} Coins
-          </button>
-        </div>
-      `;
-    }).join("");
-
-    const msgBox = $("shopMessageBox");
-    if (state.shopMessage) {
-      msgBox.textContent = state.shopMessage;
-      msgBox.hidden = false;
-    } else {
-      msgBox.hidden = true;
-    }
-  }
-
-  function openPassShop() {
-    state.shopMessage = null;
-    syncChrome();
-    renderBoosterPacks();
-    openModal("passShopModal");
-  }
-
-  function redeemPack(packId) {
-    const pack = BOOSTER_PACKS.find((p) => p.id === packId);
-    if (!pack) return;
-    if (state.wallet.coins < pack.coins) {
-      state.shopMessage = `Not enough Spot Coins yet. Spot cars to earn free coins.`;
-      renderBoosterPacks();
-      return;
-    }
-    state.wallet.coins -= pack.coins;
-    state.wallet.remainingSnaps += pack.snaps;
-    state.wallet.totalLimit += pack.snaps;
-    state.shopMessage = `Unlocked ${pack.title}! You now have ${state.wallet.remainingSnaps} snaps remaining today.`;
-    syncChrome();
-    renderBoosterPacks();
-    showToast(`${pack.title} unlocked with earned coins`);
-  }
-
-  // ==================== FRIENDS SCREEN ====================
-  function renderFriends() {
-    const friends = state.spotters.filter((s) => s.status === "FRIENDS");
-    const incoming = state.spotters.filter((s) => s.status === "REQUEST_RECEIVED");
-    const outgoing = state.spotters.filter((s) => s.status === "REQUEST_SENT");
-
-    $("friendsCountText").textContent = String(friends.length);
-    $("friendsTabRoster").classList.toggle("active", state.friendsSection === "friends");
-    $("friendsTabRoster").setAttribute("aria-selected", String(state.friendsSection === "friends"));
-    $("friendsTabRequests").classList.toggle("active", state.friendsSection === "requests");
-    $("friendsTabRequests").setAttribute("aria-selected", String(state.friendsSection === "requests"));
-
-    const container = $("friendsContent");
-    if (state.friendsSection === "requests") {
-      let html = `<div class="section-label tnum">Incoming Requests (${incoming.length})</div>`;
-      if (incoming.length === 0) {
-        html += `
-          <div class="empty-card">
-            <div class="empty-icon">${ICONS.users}</div>
-            <h3>No pending incoming requests</h3>
-            <p>Accept or decline incoming spotter friend requests here.</p>
-            <button class="btn-primary-pill" type="button" id="goFindSpottersBtn">Find Spotters</button>
-          </div>
-        `;
-      } else {
-        html += incoming.map((r) => `
-          <div class="social-card">
-            <div class="social-row">
-              <div class="avatar-circle">${escapeHtml(r.name[0])}</div>
-              <div class="person-meta">
-                <div class="person-name">${escapeHtml(r.name)}</div>
-                <div class="person-sub">${escapeHtml(r.handle)} &bull; ${escapeHtml(r.rankTitle)}</div>
-                <div class="person-highlight tnum">Top: ${escapeHtml(r.topCar)} &bull; ${r.score.toLocaleString()} pts</div>
-              </div>
-            </div>
-            <div class="req-actions">
-              <button class="btn-primary-pill" type="button" data-accept-id="${r.id}">Accept</button>
-              <button class="btn-outline-pill" type="button" data-decline-id="${r.id}">Decline</button>
-            </div>
-          </div>
-        `).join("");
-      }
-
-      if (outgoing.length > 0) {
-        html += `<div class="section-label tnum" style="margin-top:4px;">Sent Requests (${outgoing.length})</div>`;
-        html += outgoing.map((r) => `
-          <div class="social-card">
-            <div class="social-row">
-              <div class="avatar-circle">${escapeHtml(r.name[0])}</div>
-              <div class="person-meta">
-                <div class="person-name">${escapeHtml(r.name)}</div>
-                <div class="person-sub">${escapeHtml(r.handle)} &bull; Waiting for reply</div>
-              </div>
-              <button class="btn-outline-pill" type="button" data-cancel-id="${r.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Cancel</button>
-            </div>
-          </div>
-        `).join("");
-      }
-
-      container.innerHTML = html;
-      const go = $("goFindSpottersBtn");
-      if (go) go.addEventListener("click", () => {
-        state.communitySection = "search";
-        switchTab("community");
-      });
-      return;
-    }
-
-    let html = `
-      <div class="battle-banner">
-        <div style="flex:1; min-width:0;">
-          <div class="battle-kicker">
-            ${ICONS.zap}
-            Garage Battles
-          </div>
-          <p class="battle-desc">${friends.length ? "Challenge a friend to compare your top horsepower and speed." : "Add friends in Community to battle garages head-to-head."}</p>
-        </div>
-        <button class="btn-primary-pill" type="button" id="quickBattleBtn" style="flex-shrink:0;">
-          ${friends.length ? "Quick Battle" : "Find Friends"}
-        </button>
-      </div>
-    `;
-
-    if (friends.length === 0) {
-      html += `
-        <div class="empty-card">
-          <div class="empty-icon">${ICONS.users}</div>
-          <h3>No friends connected yet</h3>
-          <p>Accept requests or search for spotters in Community to compare garages.</p>
-          <button class="btn-primary-pill" type="button" id="emptyFindFriendsBtn">Find Spotters</button>
-        </div>
-      `;
-    } else {
-      html += `<div class="section-label tnum">Your Friends (${friends.length})</div>`;
-      html += friends.map((f) => `
-        <div class="social-card">
-          <div class="social-row">
-            <div class="avatar-circle">${escapeHtml(f.name[0])}</div>
-            <div class="person-meta">
-              <div class="person-name">${escapeHtml(f.name)}</div>
-              <div class="person-sub tnum">${escapeHtml(f.handle)} &bull; ${f.cars} cars</div>
-              <div class="person-highlight">Top: ${escapeHtml(f.topCar)}</div>
-            </div>
-            <button class="btn-outline-pill" type="button" data-battle-id="${f.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Battle</button>
-          </div>
-        </div>
-      `).join("");
-
-      html += `<div class="section-label" style="margin-top:4px;">Recent Activity</div>`;
-      html += friends.map((f) => `
-        <article class="activity-card">
-          <div class="activity-head">
-            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-              <div class="avatar-circle" style="width:34px; height:34px; font-size:12px;">${escapeHtml(f.name[0])}</div>
-              <div class="person-meta">
-                <div class="person-name" style="font-size:13px;">${escapeHtml(f.name)}</div>
-                <div class="person-sub">Spotted recently &bull; ${escapeHtml(f.handle)}</div>
-              </div>
-            </div>
-            <span class="pts-pill tnum">+${f.hp} HP</span>
-          </div>
-          <img class="activity-photo" src="${escapeHtml(f.photo)}" alt="${escapeHtml(f.topCar)}" loading="lazy">
-          <div class="activity-foot">
-            <div style="font-size:14px; font-weight:700; letter-spacing:-0.02em;">${escapeHtml(f.topCar)}</div>
-            <span class="tier-badge tnum" style="background:var(--accent-soft); color:var(--accent); border:1px solid var(--accent-border);">${f.speed} MPH</span>
-          </div>
-        </article>
-      `).join("");
-    }
-
-    container.innerHTML = html;
-    const emptyFindBtn = $("emptyFindFriendsBtn");
-    if (emptyFindBtn) emptyFindBtn.addEventListener("click", () => {
-      state.communitySection = "search";
-      switchTab("community");
-    });
-    $("quickBattleBtn").addEventListener("click", () => {
-      if (friends.length) openBattleModal(friends[0]);
-      else {
-        state.communitySection = "search";
-        switchTab("community");
-      }
-    });
-  }
-
-  function openBattleModal(friend) {
-    const me = getUserStats();
-    const myHp = me.topHp;
-    const myWin = myHp >= friend.hp;
-    $("battleDialogBody").innerHTML = `
+  function openCarDetailModal(carId) {
+    const car = state.garage.find((c) => c.id === carId);
+    if (!car) return;
+    const tier = RARITY_TIERS[car.rarityTierKey] || RARITY_TIERS.COMMON;
+    const body = document.getElementById('carDetailBody');
+    body.innerHTML = `
       <div class="sheet-header">
         <div>
-          <div class="kicker">Head-to-Head</div>
-          <h2 class="sheet-title">Garage Battle</h2>
+          <div class="kicker" style="color:${tier.color};">${escapeHtml(tier.label)} &bull; ${car.rarityScore}/100</div>
+          <div class="tnum" style="font-size:12px; font-weight:700; color:var(--ink-muted);">+${car.pointsAwarded} PTS</div>
         </div>
-        <button class="circle-btn" type="button" data-close-modal="battleModal" aria-label="Close battle" style="width:40px; height:40px;">${ICONS.close}</button>
+        <button class="icon-btn" type="button" data-close-modal="carDetailModal" aria-label="Close detail">${ICONS.close}</button>
       </div>
-      <div class="battle-vs-grid">
-        <div class="battle-side ${myWin ? "winner" : ""}">
-          <div style="font-weight:700;">You</div>
-          <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(me.rarest ? me.rarest.model : "No Car")}</div>
-          <div class="tnum" style="font-size:19px; font-weight:700; color:var(--accent); margin-top:6px;">${myHp} HP</div>
-          <div class="tnum" style="font-size:11px; color:var(--ink-muted);">${me.topSpeed} MPH</div>
-        </div>
-        <div class="battle-vs-badge">VS</div>
-        <div class="battle-side ${!myWin ? "winner" : ""}">
-          <div style="font-weight:700;">${escapeHtml(friend.name.split(" ")[0])}</div>
-          <div style="font-size:11px; color:var(--ink-secondary); margin-top:2px;">${escapeHtml(friend.topCar)}</div>
-          <div class="tnum" style="font-size:19px; font-weight:700; color:var(--ink-primary); margin-top:6px;">${friend.hp} HP</div>
-          <div class="tnum" style="font-size:11px; color:var(--ink-muted);">${friend.speed} MPH</div>
-        </div>
+      <img src="${escapeHtml(car.imageDataUrl)}" alt="${escapeHtml(car.make)} ${escapeHtml(car.model)}" style="width:100%; height:190px; object-fit:cover; border-radius:6px;">
+      <div>
+        <h2 class="sheet-title" id="detailCarTitle">${escapeHtml(car.year)} ${escapeHtml(car.make)} ${escapeHtml(car.model)}</h2>
+        <p class="field-hint">${escapeHtml(car.trim)} &bull; ${escapeHtml(car.locationName)}</p>
       </div>
-      <p style="text-align:center; font-size:12px; color:var(--ink-secondary); margin:12px 0;">
-        ${myWin ? "Your top vehicle wins on horsepower!" : `${escapeHtml(friend.name)} takes this round on horsepower. Spot a hypercar in the Spot tab!`}
-      </p>
-      <button class="btn-primary-pill" type="button" data-close-modal="battleModal" style="width:100%;">Done</button>
+      <div class="spec-grid-2x2">
+        <div class="spec-cell"><div class="spec-cell-title">Horsepower</div><div class="spec-cell-value">${car.horsepower} HP</div></div>
+        <div class="spec-cell"><div class="spec-cell-title">0-60 MPH</div><div class="spec-cell-value">${car.zeroToSixtyMph}s</div></div>
+        <div class="spec-cell"><div class="spec-cell-title">Top Speed</div><div class="spec-cell-value">${car.topSpeedMph} MPH</div></div>
+        <div class="spec-cell"><div class="spec-cell-title">Est. MSRP</div><div class="spec-cell-value">${formatUsd(car.estimatedPriceUsd)}</div></div>
+      </div>
+      <div class="card-divider"></div>
+      <div>
+        <div class="section-label">Engine Specification</div>
+        <p style="margin:6px 0 0; font-size:13px; font-weight:600;">${escapeHtml(car.engineType)} &bull; ${escapeHtml(car.drivetrain)}</p>
+        <p class="field-hint" style="margin-top:6px;">${escapeHtml(car.description)}</p>
+      </div>
+      <div class="modal-actions-stack">
+        <button class="btn-primary-tactile" id="detailShareBtn" type="button" style="width:100%;">Share Spot Card</button>
+        <button class="btn-ghost danger" id="detailDeleteBtn" type="button" style="width:100%;">Remove from Garage</button>
+      </div>
     `;
-    openModal("battleModal");
+    document.getElementById('detailShareBtn').addEventListener('click', () => {
+      const shareText = `I spotted a ${car.year} ${car.make} ${car.model} (${car.horsepower} HP) with Auto Spotter!`;
+      if (navigator.share) {
+        navigator.share({ title: 'Auto Spotter', text: shareText }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareText).then(() => showToast('Spot summary copied to clipboard.')).catch(() => {});
+      }
+    });
+    document.getElementById('detailDeleteBtn').addEventListener('click', () => {
+      state.garage = state.garage.filter((c) => c.id !== car.id);
+      persistState();
+      closeModal('carDetailModal');
+      renderAll();
+      showToast('Removed vehicle from garage.');
+    });
+    openModal('carDetailModal');
   }
 
-  // ==================== COMMUNITY SCREEN ====================
-  function renderCommunitySkeleton() {
-    const container = $("communityContent");
-    container.innerHTML = [1, 2, 3].map(() => `
-      <div class="skeleton-row-card" aria-hidden="true">
-        <div class="skeleton-block skeleton-avatar"></div>
-        <div class="skeleton-stack">
-          <div class="skeleton-block skeleton-line-lg"></div>
-          <div class="skeleton-block skeleton-line-sm"></div>
+  function renderPassShopModal() {
+    const rem = remainingSnaps();
+    const limit = totalDailyLimit();
+    document.getElementById('sheetCoinBalance').textContent = `${state.wallet.coinBalance} Coins`;
+    document.getElementById('sheetSnapsLabel').textContent = `${rem} / ${limit} left today`;
+    document.getElementById('sheetSnapsFill').style.width = `${limit > 0 ? Math.round((rem / limit) * 100) : 0}%`;
+
+    const msgBox = document.getElementById('shopMessageBox');
+    msgBox.hidden = !state.shopMessage;
+    if (state.shopMessage) msgBox.textContent = state.shopMessage;
+
+    document.getElementById('boosterPacksList').innerHTML = BOOSTER_PACKS.map((p) => {
+      const canAfford = state.wallet.coinBalance >= p.coinCost;
+      return `
+        <div class="social-card" style="padding:12px 14px; flex-direction:row; align-items:center; justify-content:space-between;">
+          <div>
+            <div style="font-size:13.5px; font-weight:700;">${escapeHtml(p.title)}</div>
+            <div class="field-hint">${escapeHtml(p.subtitle)}</div>
+          </div>
+          <button class="btn-ghost" type="button" data-buy-pack="${p.id}" ${canAfford ? '' : 'disabled'}>${p.coinCost} Coins</button>
         </div>
-        <div class="skeleton-block skeleton-metric"></div>
-      </div>
-    `).join("");
+      `;
+    }).join('');
   }
 
   function renderCommunity() {
-    const lb = buildLeaderboard();
-    $("standingsCountText").textContent = String(lb.length);
-    const isSearch = state.communitySection === "search";
-    $("communityTabStandings").classList.toggle("active", !isSearch);
-    $("communityTabSearch").classList.toggle("active", isSearch);
-    $("communitySearchToggle").classList.toggle("active", isSearch);
-    $("profileStatusCard").hidden = isSearch;
-
-    const container = $("communityContent");
-    if (isSearch) {
-      const q = state.playerSearch.trim().toLowerCase();
-      const results = state.spotters.filter((s) =>
-        !q || `${s.name} ${s.handle} ${s.rankTitle} ${s.topCar}`.toLowerCase().includes(q)
-      );
-      container.innerHTML = `
-        <div class="social-card" style="background:var(--surface);">
-          <div class="kicker" style="margin-bottom:6px;">Find Spotters</div>
-          <label class="search-box" for="playerSearchInput">
-            ${ICONS.search}
-            <input id="playerSearchInput" type="search" value="${escapeHtml(state.playerSearch)}" placeholder="Search by name, @handle, rank, or car...">
-          </label>
-        </div>
-        ${results.length === 0 ? `
-          <div class="empty-card">
-            <div class="empty-icon">${ICONS.search}</div>
-            <h3>No matching spotters found</h3>
-            <p>Try a different name, @handle, or vehicle model.</p>
-            <button class="btn-primary-pill" type="button" id="clearSpotterSearchBtn">Clear Search</button>
-          </div>
-        ` : results.map((p) => {
-          let btnHtml = `<button class="btn-primary-pill" type="button" data-req-id="${p.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Request</button>`;
-          if (p.status === "FRIENDS") btnHtml = `<button class="btn-outline-pill" type="button" data-inspect-spotter="${p.id}" style="min-height:36px; padding:0 10px; font-size:11px; color:var(--accent); background:var(--accent-soft); border-color:var(--accent-border);">Friends</button>`;
-          else if (p.status === "REQUEST_SENT") btnHtml = `<button class="btn-outline-pill" type="button" data-cancel-id="${p.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Requested</button>`;
-          else if (p.status === "REQUEST_RECEIVED") btnHtml = `<button class="btn-primary-pill" type="button" data-accept-id="${p.id}" style="min-height:36px; padding:0 10px; font-size:11px;">Accept</button>`;
-          return `
-            <div class="social-card">
-              <div class="social-row">
-                <div class="avatar-circle">${escapeHtml(p.name[0])}</div>
-                <div class="person-meta">
-                  <div class="person-name">${escapeHtml(p.name)}</div>
-                  <div class="person-sub">${escapeHtml(p.handle)} &bull; ${escapeHtml(p.rankTitle)}</div>
-                  <div class="person-highlight tnum">Top: ${escapeHtml(p.topCar)} &bull; ${p.score.toLocaleString()} pts</div>
-                </div>
-                ${btnHtml}
-              </div>
-            </div>
-          `;
-        }).join("")}
-      `;
-      $("playerSearchInput").addEventListener("input", (e) => {
-        state.playerSearch = e.target.value;
-        const pos = e.target.selectionStart;
-        renderCommunity();
-        const next = $("playerSearchInput");
-        next.focus();
-        next.setSelectionRange(pos, pos);
-      });
-      const clearBtn = $("clearSpotterSearchBtn");
-      if (clearBtn) {
-        clearBtn.addEventListener("click", () => {
-          state.playerSearch = "";
-          renderCommunity();
-        });
-      }
-      return;
-    }
-
-    const cats = [
-      { id: "POINTS", label: "Points" },
-      { id: "CARS", label: "Cars Snapped" },
-      { id: "UNIQUE", label: "Unique Models" },
-      { id: "HP", label: "Max HP" }
-    ];
-    const times = [
-      { id: "ALL_TIME", label: "All Time" },
-      { id: "MONTH", label: "This Month" },
-      { id: "WEEK", label: "This Week" }
-    ];
-
-    const first = lb[0];
-    const second = lb[1];
-    const third = lb[2];
-    const catLabel = cats.find((c) => c.id === state.lbCategory).label.toUpperCase();
-    const timeLabel = times.find((t) => t.id === state.lbTimeframe).label.toUpperCase();
-
-    container.innerHTML = `
-      <div class="filters-stack">
-        <div class="h-scroll">
-          ${cats.map((c) => `<button class="chip ${state.lbCategory === c.id ? "active-dark" : ""}" type="button" data-lbcat="${c.id}">${c.label}</button>`).join("")}
-        </div>
-        <div class="h-scroll">
-          ${times.map((t) => `<button class="chip tier-chip ${state.lbTimeframe === t.id ? "active-accent" : ""}" type="button" data-lbtime="${t.id}">${t.label}</button>`).join("")}
-        </div>
-      </div>
-
-      ${lb.length >= 3 ? `
-        <div class="podium-card">
-          <button class="podium-col" type="button" data-inspect-spotter="${second.isMe ? "" : second.id}">
-            <div class="podium-avatar">${escapeHtml(second.name[0])}</div>
-            <div class="podium-name">${escapeHtml(second.name.split(" ")[0])}</div>
-            <div class="podium-metric" style="color:var(--ink-secondary);">${escapeHtml(lbMetric(second))}</div>
-            <div class="podium-pillar r2">2</div>
-          </button>
-          <button class="podium-col" type="button" data-inspect-spotter="${first.isMe ? "" : first.id}">
-            <div class="podium-avatar" style="border-color:var(--accent); color:var(--accent); background:var(--accent-soft);">${escapeHtml(first.name[0])}</div>
-            <div class="podium-name">${escapeHtml(first.name.split(" ")[0])}</div>
-            <div class="podium-metric" style="color:var(--accent);">${escapeHtml(lbMetric(first))}</div>
-            <div class="podium-pillar r1">1</div>
-          </button>
-          <button class="podium-col" type="button" data-inspect-spotter="${third.isMe ? "" : third.id}">
-            <div class="podium-avatar">${escapeHtml(third.name[0])}</div>
-            <div class="podium-name">${escapeHtml(third.name.split(" ")[0])}</div>
-            <div class="podium-metric" style="color:var(--ink-muted);">${escapeHtml(lbMetric(third))}</div>
-            <div class="podium-pillar r3">3</div>
-          </button>
-        </div>
-      ` : ""}
-
-      <div class="section-label tnum" style="margin-top:2px;">${catLabel} &bull; ${timeLabel} (${lb.length})</div>
-      ${lb.map((e) => `
-        <button class="leaderboard-row ${e.isMe ? "you" : ""}" type="button" data-inspect-spotter="${e.isMe ? "" : e.id}">
-          <span class="lb-rank">${e.rank}</span>
-          <div class="avatar-circle" style="width:36px; height:36px; font-size:13px;">${escapeHtml(e.name[0])}</div>
+    const totalXp = state.garage.reduce((s, c) => s + (Number(c.pointsAwarded) || 0), 0);
+    const rarest = state.garage.reduce((best, c) => (!best || (c.rarityScore || 0) > (best.rarityScore || 0) ? c : best), null);
+    document.getElementById('communityLeaderboardList').innerHTML = `
+      <div class="leaderboard-row is-you">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <span class="lb-rank tnum">#1</span>
+          <div class="avatar-circle">${escapeHtml((state.profile.username[0] || 'S').toUpperCase())}</div>
           <div class="person-meta">
-            <div class="person-name">${escapeHtml(e.name)} ${e.isMe ? "(You)" : ""}</div>
-            <div class="person-sub">${escapeHtml(lbSubtitle(e))}</div>
-          </div>
-          <span class="lb-metric">${escapeHtml(lbMetric(e))}</span>
-        </button>
-      `).join("")}
-    `;
-  }
-
-  function openSpotterDetail(spotterId) {
-    const s = state.spotters.find((x) => x.id === spotterId);
-    if (!s) return;
-    $("spotterDetailBody").innerHTML = `
-      <div class="sheet-header">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <div class="avatar-circle lg">${escapeHtml(s.name[0])}</div>
-          <div>
-            <h2 class="sheet-title">${escapeHtml(s.name)}</h2>
-            <p class="car-trim">${escapeHtml(s.handle)} &bull; ${escapeHtml(s.rankTitle)}</p>
+            <div class="person-name">${escapeHtml(state.profile.username)}</div>
+            <div class="person-sub tnum">${escapeHtml(deriveHandle(state.profile.username))} &bull; ${state.garage.length} cars${rarest ? ` &bull; Best: ${escapeHtml(rarest.make)} ${escapeHtml(rarest.model)}` : ''}</div>
           </div>
         </div>
-        <button class="circle-btn" type="button" data-close-modal="spotterDetailModal" aria-label="Close profile" style="width:40px; height:40px;">${ICONS.close}</button>
+        <span class="lb-metric tnum">${totalXp} pts</span>
       </div>
-      <img class="detail-hero-photo" src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.topCar)}">
-      <div class="telemetry-grid">
-        <div class="telemetry-cell"><div class="telemetry-label">Total Score</div><div class="telemetry-value tnum">${s.score.toLocaleString()} pts</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Cars Spotted</div><div class="telemetry-value tnum">${s.cars}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Top Vehicle</div><div class="telemetry-value" style="font-size:12.5px;">${escapeHtml(s.topCar)}</div></div>
-        <div class="telemetry-cell"><div class="telemetry-label">Peak HP</div><div class="telemetry-value tnum">${s.hp} HP</div></div>
+      <div class="empty-card" style="margin:4px 0 0; max-width:none;">
+        <p>Global multi-user standings and verified spotter search run on Cloud Firestore in the Auto Spotter Android app.</p>
       </div>
     `;
-    openModal("spotterDetailModal");
   }
 
-  // ==================== EVENT BINDINGS ====================
+  function renderAll() {
+    renderTopWalletAndProfile();
+    renderGarage();
+    renderRadar();
+    renderCommunity();
+    renderSpotTab();
+  }
+
+  // ==================== EVENT LISTENERS ====================
   function bindEvents() {
-    document.querySelectorAll("[data-nav]").forEach((el) => {
-      el.addEventListener("click", (e) => {
+    document.addEventListener('click', (e) => {
+      const navTarget = e.target.closest('[data-nav]');
+      if (navTarget) {
         e.preventDefault();
-        switchTab(el.dataset.nav);
+        switchTab(navTarget.getAttribute('data-nav'));
+        return;
+      }
+
+      const closeId = e.target.closest('[data-close-modal]')?.getAttribute('data-close-modal');
+      if (closeId) {
+        closeModal(closeId);
+        return;
+      }
+
+      if (e.target.classList.contains('modal-backdrop')) {
+        e.target.hidden = true;
+        return;
+      }
+
+      const brandBtn = e.target.closest('[data-brand]');
+      if (brandBtn) {
+        state.brandFilter = brandBtn.getAttribute('data-brand');
+        renderGarage();
+        return;
+      }
+
+      const tierBtn = e.target.closest('[data-tier]');
+      if (tierBtn) {
+        const val = tierBtn.getAttribute('data-tier');
+        state.tierFilter = val === 'ALL' ? null : val;
+        renderGarage();
+        return;
+      }
+
+      const rTierBtn = e.target.closest('[data-rtier]');
+      if (rTierBtn) {
+        const val = rTierBtn.getAttribute('data-rtier');
+        state.radarTier = val === 'ALL' ? null : val;
+        renderRadar();
+        return;
+      }
+
+      const shareBtn = e.target.closest('[data-share-car]');
+      if (shareBtn) {
+        e.stopPropagation();
+        const car = state.garage.find((c) => c.id === shareBtn.getAttribute('data-share-car'));
+        if (car) {
+          const text = `Spotted a ${car.year} ${car.make} ${car.model} on Auto Spotter!`;
+          if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => showToast('Spot summary copied.')).catch(() => {});
+        }
+        return;
+      }
+
+      const card = e.target.closest('[data-car-id]');
+      if (card) {
+        openCarDetailModal(card.getAttribute('data-car-id'));
+        return;
+      }
+
+      const radarPin = e.target.closest('[data-radar-id]');
+      if (radarPin) {
+        state.selectedRadarId = radarPin.getAttribute('data-radar-id');
+        renderRadar();
+        return;
+      }
+
+      const packBtn = e.target.closest('[data-buy-pack]');
+      if (packBtn) {
+        const pack = BOOSTER_PACKS.find((p) => p.id === packBtn.getAttribute('data-buy-pack'));
+        if (pack && state.wallet.coinBalance >= pack.coinCost) {
+          state.wallet.coinBalance -= pack.coinCost;
+          state.wallet.extraSnapsToday += pack.extraSnaps;
+          state.shopMessage = `Unlocked +${pack.extraSnaps} snaps for ${pack.coinCost} Coins.`;
+          persistState();
+          renderTopWalletAndProfile();
+          renderPassShopModal();
+          renderSpotTab();
+        }
+      }
+    });
+
+    const searchInput = document.getElementById('garageSearchInput');
+    const searchClear = document.getElementById('garageSearchClear');
+    searchInput.addEventListener('input', () => {
+      state.searchQuery = searchInput.value;
+      searchClear.hidden = !state.searchQuery;
+      renderGarage();
+    });
+    searchClear.addEventListener('click', () => {
+      state.searchQuery = '';
+      searchInput.value = '';
+      searchClear.hidden = true;
+      renderGarage();
+    });
+
+    const sortBtn = document.getElementById('garageSortBtn');
+    const sortMenu = document.getElementById('garageSortMenu');
+    sortBtn.addEventListener('click', () => {
+      sortMenu.hidden = !sortMenu.hidden;
+    });
+    sortMenu.addEventListener('click', (e) => {
+      const opt = e.target.closest('[data-sort]');
+      if (!opt) return;
+      state.sortOrder = opt.getAttribute('data-sort');
+      sortMenu.querySelectorAll('.sort-option').forEach((o) => o.classList.toggle('active', o === opt));
+      sortMenu.hidden = true;
+      renderGarage();
+    });
+
+    // Wallet & Settings triggers
+    ['topWalletBtn', 'sideWalletBtn', 'spotQuotaBtn', 'profileOpenShopBtn', 'dockOpenShopBtn', 'modalOpenShopBtn'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => {
+        closeModal('controlsModal');
+        state.shopMessage = null;
+        renderPassShopModal();
+        openModal('passShopModal');
       });
     });
 
-    $("topWalletBtn").addEventListener("click", openPassShop);
-    $("spotQuotaBtn").addEventListener("click", openPassShop);
-    $("dockOpenShopBtn").addEventListener("click", openPassShop);
-    $("profileOpenShopBtn").addEventListener("click", openPassShop);
-    $("quickRefillSnapBtn").addEventListener("click", () => {
-      if (state.wallet.coins >= 50) {
-        state.wallet.coins -= 50;
-        state.wallet.remainingSnaps += 1;
-        state.wallet.totalLimit += 1;
-        syncChrome();
-        showToast("+1 Snap unlocked for 50 Coins");
-      }
+    ['topSettingsBtn', 'sideSettingsBtn', 'spotMenuBtn', 'profileEditControlsBtn'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', () => openControlsModal());
     });
 
-    $("demoBannerClose").addEventListener("click", () => { $("demoBanner").hidden = true; });
-
-    document.addEventListener("click", (e) => {
-      const closeTarget = e.target.closest("[data-close-modal]");
-      if (closeTarget) {
-        closeModal(closeTarget.dataset.closeModal);
-        return;
-      }
-      if (e.target.classList.contains("modal-backdrop")) {
-        e.target.hidden = true;
-      }
-
-      const buyBtn = e.target.closest("[data-buy-pack]");
-      if (buyBtn) redeemPack(buyBtn.dataset.buyPack);
-
-      const acc = e.target.closest("[data-accept-id]");
-      if (acc) {
-        const p = state.spotters.find((x) => x.id === acc.dataset.acceptId);
-        if (p) { p.status = "FRIENDS"; syncChrome(); renderFriends(); renderCommunity(); showToast(`Now friends with ${p.name}`); }
-      }
-      const dec = e.target.closest("[data-decline-id]");
-      if (dec) {
-        const p = state.spotters.find((x) => x.id === dec.dataset.declineId);
-        if (p) { p.status = "NONE"; syncChrome(); renderFriends(); renderCommunity(); showToast(`Declined request from ${p.name}`); }
-      }
-      const req = e.target.closest("[data-req-id]");
-      if (req) {
-        const p = state.spotters.find((x) => x.id === req.dataset.reqId);
-        if (p) { p.status = "REQUEST_SENT"; syncChrome(); renderFriends(); renderCommunity(); showToast(`Friend request sent to ${p.name}`); }
-      }
-      const can = e.target.closest("[data-cancel-id]");
-      if (can) {
-        const p = state.spotters.find((x) => x.id === can.dataset.cancelId);
-        if (p) { p.status = "NONE"; syncChrome(); renderFriends(); renderCommunity(); showToast(`Cancelled request to ${p.name}`); }
-      }
-      const bat = e.target.closest("[data-battle-id]");
-      if (bat) {
-        const p = state.spotters.find((x) => x.id === bat.dataset.battleId);
-        if (p) openBattleModal(p);
-      }
-      const insp = e.target.closest("[data-inspect-spotter]");
-      if (insp && insp.dataset.inspectSpotter) {
-        openSpotterDetail(insp.dataset.inspectSpotter);
-      }
+    // Camera & Photo Upload controls
+    document.getElementById('spotEnableCamBtn').addEventListener('click', () => {
+      state.pendingImageDataUrl = null;
+      ensureCameraStarted();
+    });
+    document.getElementById('spotUploadInlineBtn').addEventListener('click', () => document.getElementById('carFileInput').click());
+    document.getElementById('modalUploadBtn').addEventListener('click', () => {
+      closeModal('controlsModal');
+      switchTab('spot');
+      document.getElementById('carFileInput').click();
+    });
+    document.getElementById('carFileInput').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleUploadedFile(e.target.files[0]);
+      e.target.value = '';
     });
 
-    $("garageSearchInput").addEventListener("input", (e) => {
-      state.searchQuery = e.target.value;
-      $("garageSearchClear").hidden = !state.searchQuery;
-      renderGarage();
+    const spotViewport = document.getElementById('spotViewport');
+    spotViewport.addEventListener('dragover', (e) => e.preventDefault());
+    spotViewport.addEventListener('drop', (e) => {
+      e.preventDefault();
+      if (e.dataTransfer?.files?.[0]) handleUploadedFile(e.dataTransfer.files[0]);
     });
-    $("garageSearchClear").addEventListener("click", () => {
-      state.searchQuery = "";
-      $("garageSearchInput").value = "";
-      $("garageSearchClear").hidden = true;
-      renderGarage();
+
+    document.getElementById('shutterBtn').addEventListener('click', runRealCaptureScan);
+    document.getElementById('modalTorchBtn').addEventListener('click', toggleTorch);
+    document.getElementById('modalFlipBtn').addEventListener('click', () => {
+      state.selectedDeviceId = '';
+      state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+      stopCamera();
+      if (state.activeTab === 'spot') ensureCameraStarted();
+      showToast(`Switched camera to ${state.facingMode === 'environment' ? 'rear' : 'front'}.`);
     });
-    $("garageSortBtn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      const menu = $("garageSortMenu");
-      menu.hidden = !menu.hidden;
-      $("garageSortBtn").setAttribute("aria-expanded", String(!menu.hidden));
-    });
-    $("garageSortMenu").addEventListener("click", (e) => {
-      const opt = e.target.closest("[data-sort]");
-      if (!opt) return;
-      state.sortOrder = opt.dataset.sort;
-      document.querySelectorAll(".sort-option").forEach((b) => b.classList.toggle("active", b === opt));
-      $("garageSortMenu").hidden = true;
-      renderGarage();
-    });
-    document.addEventListener("click", () => {
-      if (!$("garageSortMenu").hidden) $("garageSortMenu").hidden = true;
-    });
-    $("garageBrandChips").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-brand]");
-      if (b) { state.brandFilter = b.dataset.brand; renderGarage(); }
-    });
-    $("garageTierChips").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-tier]");
-      if (b) { state.tierFilter = b.dataset.tier || null; renderGarage(); }
-    });
-    $("garageCarList").addEventListener("click", (e) => {
-      const share = e.target.closest("[data-share-id]");
-      if (share) {
-        e.stopPropagation();
-        const car = state.garage.find((c) => c.id === share.dataset.shareId);
-        if (car) showToast(`Shared ${car.year} ${car.make} ${car.model} (demo)`);
-        return;
+
+    document.getElementById('controlsSaveBtn').addEventListener('click', () => {
+      state.geminiKey = document.getElementById('geminiKeyInput').value.trim();
+      state.profile.username = document.getElementById('spotterNameInput').value.trim() || 'Spotter';
+      const chosenDevice = document.getElementById('cameraDeviceSelect').value;
+      if (chosenDevice !== state.selectedDeviceId) {
+        state.selectedDeviceId = chosenDevice;
+        stopCamera();
       }
-      const card = e.target.closest("[data-car-id]");
-      if (card) {
-        const car = state.garage.find((c) => c.id === card.dataset.carId);
-        if (car) openCarDetail(car, true);
-      }
+      persistState();
+      renderTopWalletAndProfile();
+      renderCommunity();
+      closeModal('controlsModal');
+      if (state.activeTab === 'spot') ensureCameraStarted();
+      showToast('Settings saved locally.');
+    });
+
+    document.getElementById('modalClearKeyBtn').addEventListener('click', () => {
+      state.geminiKey = '';
+      document.getElementById('geminiKeyInput').value = '';
+      persistState();
+      showToast('Gemini API key cleared from browser storage.');
     });
 
     // Radar controls
-    $("radarModeToggle").addEventListener("click", () => {
-      state.radarMode = state.radarMode === "map" ? "radar" : "map";
+    document.getElementById('radarModeToggle').addEventListener('click', () => {
+      state.radarMode = state.radarMode === 'street' ? 'radar' : 'street';
       renderRadar();
     });
-    $("mapZoomIn").addEventListener("click", () => {
-      state.radarZoom = Math.min(1.75, +(state.radarZoom + 0.25).toFixed(2));
+    document.getElementById('mapZoomIn').addEventListener('click', () => {
+      state.radarZoom = Math.min(3, state.radarZoom + 0.4);
       renderRadar();
     });
-    $("mapZoomOut").addEventListener("click", () => {
-      state.radarZoom = Math.max(0.85, +(state.radarZoom - 0.25).toFixed(2));
+    document.getElementById('mapZoomOut').addEventListener('click', () => {
+      state.radarZoom = Math.max(0.6, state.radarZoom - 0.4);
       renderRadar();
     });
-    $("mapCenterBtn").addEventListener("click", () => {
+    document.getElementById('mapCenterBtn').addEventListener('click', () => {
       state.radarZoom = 1;
-      state.selectedSightingId = null;
-      renderRadar();
-      showToast("Centered on your demo location");
-    });
-    $("mapLayerBtn").addEventListener("click", () => {
-      state.mapLayer = state.mapLayer === "streets" ? "satellite" : "streets";
       renderRadar();
     });
-    $("radarScopeChips").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-scope]");
-      if (b) { state.radarScope = b.dataset.scope; renderRadar(); }
+    document.getElementById('radarGoSpotBtn').addEventListener('click', () => switchTab('spot'));
+    document.getElementById('previewInspectBtn').addEventListener('click', () => {
+      if (state.selectedRadarId) openCarDetailModal(state.selectedRadarId);
     });
-    $("radarTierChips").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-rtier]");
-      if (b) { state.radarTier = b.dataset.rtier || null; renderRadar(); }
-    });
-    $("radarEmptyResetBtn").addEventListener("click", () => {
-      state.radarScope = "ALL";
-      state.radarTier = null;
+    document.getElementById('previewCloseBtn').addEventListener('click', () => {
+      state.selectedRadarId = null;
       renderRadar();
     });
-    $("radarPinsContainer").addEventListener("click", (e) => {
-      const p = e.target.closest("[data-pin-id]");
-      if (p) { state.selectedSightingId = p.dataset.pinId; renderRadar(); }
-    });
-    $("radarRecentStrip").addEventListener("click", (e) => {
-      const c = e.target.closest("[data-chip-id]");
-      if (c) { state.selectedSightingId = c.dataset.chipId; renderRadar(); }
-    });
-    $("previewCloseBtn").addEventListener("click", () => { state.selectedSightingId = null; renderRadar(); });
-    $("previewInspectBtn").addEventListener("click", () => {
-      const s = getFilteredSightings().find((x) => x.id === state.selectedSightingId);
-      if (s) openCarDetail(s, s.isOwn);
-    });
+    document.getElementById('friendsGoSpotBtn').addEventListener('click', () => switchTab('spot'));
 
-    // Spot camera controls
-    $("spotTorchBtn").addEventListener("click", () => {
-      state.torchOn = !state.torchOn;
-      $("spotTorchBtn").classList.toggle("active", state.torchOn);
-      $("spotViewport").classList.toggle("torch-on", state.torchOn);
+    // Privacy & Clear Data
+    document.getElementById('approxLocationToggle').addEventListener('change', (e) => {
+      state.profile.approxLocation = e.target.checked;
+      persistState();
+      renderTopWalletAndProfile();
     });
-    $("spotFlipBtn").addEventListener("click", () => {
-      state.frontCam = !state.frontCam;
-      $("spotViewport").classList.toggle("front-cam", state.frontCam);
-    });
-    $("samplePrevBtn").addEventListener("click", () => {
-      state.sampleIndex = (state.sampleIndex - 1 + SAMPLE_CAPTURE_POOL.length) % SAMPLE_CAPTURE_POOL.length;
-      syncSpotPreview();
-    });
-    $("sampleNextBtn").addEventListener("click", () => {
-      state.sampleIndex = (state.sampleIndex + 1) % SAMPLE_CAPTURE_POOL.length;
-      syncSpotPreview();
-    });
-    $("shutterBtn").addEventListener("click", triggerDemoCapture);
-
-    // Friends tabs
-    $("friendsTabRoster").addEventListener("click", () => { state.friendsSection = "friends"; renderFriends(); });
-    $("friendsTabRequests").addEventListener("click", () => { state.friendsSection = "requests"; renderFriends(); });
-
-    // Community controls
-    $("communityTabStandings").addEventListener("click", () => { state.communitySection = "standings"; renderCommunity(); });
-    $("communityTabSearch").addEventListener("click", () => { state.communitySection = "search"; renderCommunity(); });
-    $("communitySearchToggle").addEventListener("click", () => {
-      state.communitySection = state.communitySection === "search" ? "standings" : "search";
-      renderCommunity();
-    });
-    $("communityRefreshBtn").addEventListener("click", () => {
-      state.communitySection = "standings";
-      renderCommunitySkeleton();
-      setTimeout(() => {
-        renderCommunity();
-        showToast("Leaderboard standings refreshed");
-      }, 360);
-    });
-    $("communityContent").addEventListener("click", (e) => {
-      const cat = e.target.closest("[data-lbcat]");
-      if (cat) { state.lbCategory = cat.dataset.lbcat; renderCommunity(); return; }
-      const time = e.target.closest("[data-lbtime]");
-      if (time) { state.lbTimeframe = time.dataset.lbtime; renderCommunity(); }
-    });
-    $("approxLocationToggle").addEventListener("change", (e) => {
-      state.approxLocation = e.target.checked;
-      renderRadar();
-      showToast(state.approxLocation ? "Approximate location ON (~1.1 km)" : "Exact public location ON (demo)");
-    });
-    $("signOutBtn").addEventListener("click", () => showToast("Sign Out uses Google Credential Manager on Android"));
-    $("deleteAccountBtn").addEventListener("click", () => openModal("deleteConfirmModal"));
-    $("confirmDeleteBtn").addEventListener("click", () => {
-      state.garage = structuredClone(INITIAL_GARAGE);
-      state.spotters = structuredClone(INITIAL_SPOTTERS);
-      state.wallet = { coins: 150, remainingSnaps: 5, totalLimit: 5, baseLimit: 5 };
-      state.selectedSightingId = null;
-      state.approxLocation = true;
-      $("approxLocationToggle").checked = true;
-      closeModal("deleteConfirmModal");
-      syncChrome();
-      renderGarage();
-      renderRadar();
-      renderFriends();
-      renderCommunity();
-      showToast("Demo account data cleared & reset");
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        document.querySelectorAll(".modal-backdrop").forEach((m) => { m.hidden = true; });
-      }
-    });
-
-    window.addEventListener("hashchange", () => {
-      const h = location.hash.replace("#", "");
-      if (h) switchTab(h, false);
+    document.getElementById('deleteAccountBtn').addEventListener('click', () => openModal('deleteConfirmModal'));
+    document.getElementById('confirmDeleteBtn').addEventListener('click', () => {
+      Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
+      state.garage = [];
+      state.geminiKey = '';
+      state.wallet = {
+        baseDailyLimit: DEFAULT_BASE_LIMIT,
+        extraSnapsToday: 0,
+        snapsUsedToday: 0,
+        coinBalance: 0,
+        dayKey: todayKey()
+      };
+      state.profile = { username: 'Spotter', approxLocation: true };
+      state.selectedRadarId = null;
+      state.pendingImageDataUrl = null;
+      closeModal('deleteConfirmModal');
+      renderAll();
+      showToast('All local data cleared.');
     });
   }
 
   // ==================== INIT ====================
   bindEvents();
-  syncSpotPreview();
-  syncChrome();
-  renderGarage();
-  const initialHash = location.hash.replace("#", "");
-  switchTab(initialHash || "garage", false);
+  renderAll();
+  const initialHash = window.location.hash.replace('#', '');
+  switchTab(VALID_TABS.includes(initialHash) ? initialHash : 'garage', false);
 })();

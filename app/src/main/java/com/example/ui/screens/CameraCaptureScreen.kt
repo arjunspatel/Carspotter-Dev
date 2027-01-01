@@ -24,6 +24,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -32,6 +33,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,23 +47,25 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.Stars
-import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -74,16 +79,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -91,9 +98,10 @@ import kotlinx.coroutines.delay
 import com.example.model.SpotEconomyConfig
 import com.example.ui.CarSpotterViewModel
 import com.example.ui.components.SpotAnalysisSkeletonCard
+import com.example.ui.components.TactilePrimaryButton
 import com.example.ui.theme.CardSurface
 import com.example.ui.theme.CobaltAccent
-import com.example.ui.theme.CobaltSoft
+import com.example.ui.theme.CobaltAccentDark
 import com.example.ui.theme.HairlineBorder
 import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
@@ -130,6 +138,7 @@ fun CameraCaptureScreen(
     var imageCapture: ImageCapture? by remember { mutableStateOf(null) }
     var activeCamera: Camera? by remember { mutableStateOf(null) }
     var isTorchEnabled by remember { mutableStateOf(false) }
+    var showControlsModal by remember { mutableStateOf(false) }
 
     val imageProcessingExecutor = remember { Executors.newSingleThreadExecutor() }
     DisposableEffect(Unit) {
@@ -283,55 +292,51 @@ fun CameraCaptureScreen(
                 factory = { previewView }
             )
         } else {
-            // Crisp Camera Permission Card
+            // Crisp Camera Permission Card (max-w-md, p-6, single primary CTA)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(PureWhite),
+                    .background(PureWhite)
+                    .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
                     modifier = Modifier
-                        .padding(20.dp)
+                        .widthIn(max = 448.dp)
+                        .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
                         .background(CardSurface)
                         .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
-                        .padding(22.dp)
+                        .padding(24.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(PorcelainSurface)
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp)),
-                        contentAlignment = Alignment.Center
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = null,
+                        tint = CobaltAccent,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.CameraAlt,
-                            contentDescription = null,
-                            tint = InkPrimary,
-                            modifier = Modifier.size(24.dp)
+                        Text(
+                            text = "Camera Access Required",
+                            fontFamily = OutfitDisplayFont,
+                            color = InkPrimary,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.4).sp
+                        )
+                        Text(
+                            text = "Enable camera access to identify real cars in your surroundings.",
+                            color = InkMuted,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
                         )
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Camera Access Required",
-                        fontFamily = OutfitDisplayFont,
-                        color = InkPrimary,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.4).sp
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Enable camera access to identify real cars in your surroundings.",
-                        color = InkMuted,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Button(
+                    TactilePrimaryButton(
                         onClick = {
                             permissionLauncher.launch(
                                 arrayOf(
@@ -341,11 +346,9 @@ fun CameraCaptureScreen(
                                 )
                             )
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = CobaltAccent, contentColor = PureWhite),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.height(48.dp)
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Grant Camera Permission", fontWeight = FontWeight.SemiBold)
+                        Text("Grant Camera Permission", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                     }
                 }
             }
@@ -356,94 +359,15 @@ fun CameraCaptureScreen(
             CameraViewfinderHUD(isAnalyzing = isAnalyzing)
         }
 
-        // Top Crisp Status Bar + Quota HUD
-        Column(
+        // Minimal Top HUD: ONLY single key stat top-left + single Menu/Controls icon top-right (16.dp edge padding)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(CardSurface.copy(alpha = 0.96f))
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                        .testTag("anti_cheat_badge"),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.VerifiedUser,
-                        contentDescription = null,
-                        tint = CobaltAccent,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "AI ANTI-CHEAT ACTIVE",
-                        color = InkPrimary,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.5.sp
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = {
-                            val next = !isTorchEnabled
-                            isTorchEnabled = next
-                            activeCamera?.cameraControl?.enableTorch(next)
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(CardSurface.copy(alpha = 0.96f))
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                            .testTag("torch_toggle_button")
-                    ) {
-                        Icon(
-                            imageVector = if (isTorchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
-                            contentDescription = "Torch",
-                            tint = if (isTorchEnabled) RacingRed else InkPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    IconButton(
-                        onClick = {
-                            cameraSelector = if (cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA) {
-                                CameraSelector.DEFAULT_FRONT_CAMERA
-                            } else {
-                                CameraSelector.DEFAULT_BACK_CAMERA
-                            }
-                        },
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(CardSurface.copy(alpha = 0.96f))
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                            .testTag("camera_switch_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Cameraswitch,
-                            contentDescription = "Switch Camera",
-                            tint = InkPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            }
-
-            // Daily Snaps Quota + Spot Coins HUD Pill
             Row(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
@@ -455,60 +379,41 @@ fun CameraCaptureScreen(
                         RoundedCornerShape(6.dp)
                     )
                     .clickable { viewModel.openPassShop() }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
                     .testTag("camera_open_shop_button"),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "${userWallet.remainingSnapsToday}/${userWallet.totalDailyLimit} SNAPS TODAY",
-                        color = if (userWallet.remainingSnapsToday == 0) RacingRed else InkPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 0.4.sp,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(14.dp)
-                        .background(HairlineBorder)
+                Icon(
+                    imageVector = Icons.Default.Stars,
+                    contentDescription = null,
+                    tint = if (userWallet.remainingSnapsToday == 0) RacingRed else CobaltAccent,
+                    modifier = Modifier.size(15.dp)
                 )
+                Text(
+                    text = "${userWallet.remainingSnapsToday}/${userWallet.totalDailyLimit} Snaps • ${userWallet.coinBalance} Coins",
+                    color = if (userWallet.remainingSnapsToday == 0) RacingRed else InkPrimary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    style = TextStyle(fontFeatureSettings = "tnum")
+                )
+            }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.Stars,
-                        contentDescription = "Spot Coins",
-                        tint = CobaltAccent,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "${userWallet.coinBalance}",
-                        color = InkPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = TextStyle(fontFeatureSettings = "tnum")
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(22.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(CobaltAccent),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Open Daily Snaps and Spot Coins",
-                        tint = PureWhite,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
+            IconButton(
+                onClick = { showControlsModal = true },
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(CardSurface.copy(alpha = 0.96f))
+                    .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
+                    .testTag("camera_menu_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Tune,
+                    contentDescription = "Camera controls and settings",
+                    tint = InkPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
 
@@ -523,23 +428,26 @@ fun CameraCaptureScreen(
                 SpotAnalysisSkeletonCard(
                     statusLabel = scanningText,
                     modifier = Modifier
-                        .fillMaxWidth(0.86f)
-                        .padding(14.dp)
+                        .widthIn(max = 448.dp)
+                        .fillMaxWidth(0.88f)
+                        .padding(16.dp)
                 )
             }
         }
 
-        // Bottom Clean Capture Dock
+        // Bottom Capture Dock (16.dp edge padding, zero floating hint clutter)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (userWallet.remainingSnapsToday <= 0) {
                 Card(
                     modifier = Modifier
+                        .widthIn(max = 448.dp)
                         .fillMaxWidth()
                         .testTag("daily_limit_reached_dock"),
                     shape = RoundedCornerShape(8.dp),
@@ -548,87 +456,57 @@ fun CameraCaptureScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        modifier = Modifier.padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "DAILY SNAP LIMIT REACHED",
+                            text = "Daily Snap Limit Reached",
+                            fontFamily = OutfitDisplayFont,
                             color = RacingRed,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 0.7.sp
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
                         )
-                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "Unlock extra snaps with earned Spot Coins or check back tomorrow.",
                             color = InkMuted,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             textAlign = TextAlign.Center
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                         val singleBooster = SpotEconomyConfig.snapBoosterPacks.first()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             if (userWallet.coinBalance >= singleBooster.coinCost) {
-                                Button(
+                                TextButton(
                                     onClick = { viewModel.buySnapBoosterWithCoins(singleBooster) },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = PorcelainSurface,
-                                        contentColor = InkPrimary
-                                    ),
-                                    shape = RoundedCornerShape(6.dp),
-                                    border = androidx.compose.foundation.BorderStroke(1.dp, HairlineBorder),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .height(48.dp)
+                                        .heightIn(min = 48.dp)
                                         .testTag("quick_refill_snap_button")
                                 ) {
                                     Text(
                                         "+1 Snap (${singleBooster.coinCost} Coins)",
-                                        fontSize = 11.sp,
+                                        color = InkPrimary,
+                                        fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         style = TextStyle(fontFeatureSettings = "tnum")
                                     )
                                 }
                             }
-                            Button(
+                            TactilePrimaryButton(
                                 onClick = { viewModel.openPassShop() },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = CobaltAccent,
-                                    contentColor = PureWhite
-                                ),
-                                shape = RoundedCornerShape(6.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
                                     .testTag("dock_open_pass_shop_button")
                             ) {
-                                Text("Snaps & Coins", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Snaps & Coins", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(10.dp))
-            } else {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(CardSurface.copy(alpha = 0.94f))
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                        .padding(horizontal = 12.dp, vertical = 5.dp)
-                ) {
-                    Text(
-                        text = "CENTER CAR IN FRAME",
-                        color = InkPrimary,
-                        fontSize = 10.sp,
-                        letterSpacing = 1.0.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
             }
 
             ShutterButton(
@@ -651,6 +529,224 @@ fun CameraCaptureScreen(
             )
         }
     }
+
+    if (showControlsModal) {
+        CameraControlsModal(
+            isTorchEnabled = isTorchEnabled,
+            isFrontCamera = cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA,
+            remainingSnapsToday = userWallet.remainingSnapsToday,
+            totalDailyLimit = userWallet.totalDailyLimit,
+            coinBalance = userWallet.coinBalance,
+            onToggleTorch = {
+                val next = !isTorchEnabled
+                isTorchEnabled = next
+                activeCamera?.cameraControl?.enableTorch(next)
+            },
+            onSwitchCamera = {
+                cameraSelector = if (cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA) {
+                    CameraSelector.DEFAULT_FRONT_CAMERA
+                } else {
+                    CameraSelector.DEFAULT_BACK_CAMERA
+                }
+            },
+            onOpenWallet = {
+                showControlsModal = false
+                viewModel.openPassShop()
+            },
+            onDismiss = { showControlsModal = false }
+        )
+    }
+}
+
+@Composable
+private fun CameraControlsModal(
+    isTorchEnabled: Boolean,
+    isFrontCamera: Boolean,
+    remainingSnapsToday: Int,
+    totalDailyLimit: Int,
+    coinBalance: Int,
+    onToggleTorch: () -> Unit,
+    onSwitchCamera: () -> Unit,
+    onOpenWallet: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .widthIn(max = 448.dp)
+                .fillMaxWidth(0.92f)
+                .clip(RoundedCornerShape(8.dp))
+                .border(1.dp, HairlineBorder, RoundedCornerShape(8.dp))
+                .testTag("camera_controls_modal"),
+            color = CardSurface,
+            shadowElevation = 0.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "SPOTTER CONTROLS",
+                            color = CobaltAccent,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = 0.9.sp
+                        )
+                        Text(
+                            text = "Camera & Scan Menu",
+                            fontFamily = OutfitDisplayFont,
+                            color = InkPrimary,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.4).sp
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("close_camera_controls_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Close controls",
+                            tint = InkSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
+
+                // Secondary ghost controls for hardware options
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = onToggleTorch,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("torch_toggle_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isTorchEnabled) Icons.Default.FlashOn else Icons.Default.FlashOff,
+                                    contentDescription = null,
+                                    tint = if (isTorchEnabled) RacingRed else InkPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Camera Flash / Torch",
+                                    color = InkPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Text(
+                                text = if (isTorchEnabled) "ON" else "OFF",
+                                color = if (isTorchEnabled) RacingRed else InkMuted,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    TextButton(
+                        onClick = onSwitchCamera,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("camera_switch_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Cameraswitch,
+                                    contentDescription = null,
+                                    tint = InkPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Switch Camera Lens",
+                                    color = InkPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Text(
+                                text = if (isFrontCamera) "Front" else "Rear",
+                                color = InkMuted,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "HOW SPOTTING WORKS",
+                        color = InkMuted,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
+                    )
+                    Text(
+                        text = "Center a real vehicle inside the brackets and press Capture. AI anti-cheat verifies live photography and awards 10–100 Spot Coins based on rarity. Failed shots never consume a daily snap.",
+                        color = InkSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
+                    )
+                }
+
+                TactilePrimaryButton(
+                    onClick = onOpenWallet,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Stars,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Snaps & Coins ($remainingSnapsToday/$totalDailyLimit • $coinBalance Coins)",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        style = TextStyle(fontFeatureSettings = "tnum")
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -658,37 +754,40 @@ fun ShutterButton(
     onClick: () -> Unit,
     isAnalyzing: Boolean
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "shutter_pulse")
-    val pulseScale by infiniteTransition.animateFloat(
-        initialValue = 1f,
-        targetValue = 1.05f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_scale"
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val lipHeight by animateDpAsState(
+        targetValue = if (isAnalyzing || isPressed) 0.dp else 4.dp,
+        label = "shutter_lip"
+    )
+    val pressOffset by animateDpAsState(
+        targetValue = if (!isAnalyzing && isPressed) 4.dp else 0.dp,
+        label = "shutter_press"
     )
 
     Box(
         modifier = Modifier
-            .size(80.dp)
-            .clickable(enabled = !isAnalyzing, onClick = onClick)
+            .padding(top = pressOffset)
+            .size(width = 76.dp, height = 76.dp)
+            .clip(CircleShape)
+            .background(CobaltAccentDark)
+            .padding(bottom = lipHeight)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                enabled = !isAnalyzing,
+                role = Role.Button,
+                onClick = onClick
+            )
             .testTag("shutter_button"),
         contentAlignment = Alignment.Center
     ) {
         Box(
             modifier = Modifier
-                .size((76 * pulseScale).dp)
+                .fillMaxSize()
                 .clip(CircleShape)
-                .background(PureWhite.copy(alpha = 0.92f))
-                .border(2.dp, HairlineBorder, CircleShape)
-        )
-
-        Box(
-            modifier = Modifier
-                .size(62.dp)
-                .clip(CircleShape)
-                .background(InkPrimary),
+                .background(if (isAnalyzing) InkMuted else CobaltAccent)
+                .border(3.dp, PureWhite, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(

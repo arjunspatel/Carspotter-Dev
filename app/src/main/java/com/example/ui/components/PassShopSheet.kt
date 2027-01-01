@@ -2,9 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -16,8 +14,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,16 +24,16 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Stars
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -59,11 +57,7 @@ import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.MistSurface
 import com.example.ui.theme.OutfitDisplayFont
 import com.example.ui.theme.PorcelainSurface
-import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RacingRed
-import com.example.ui.theme.WarmGold
-import com.example.ui.theme.WarmGoldDark
-import com.example.ui.theme.WarmGoldSoft
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,12 +81,15 @@ fun PassShopSheet(
     ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 448.dp)
                 .fillMaxWidth()
+                .align(Alignment.CenterHorizontally)
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 20.dp)
-                .testTag("pass_shop_sheet")
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp)
+                .testTag("pass_shop_sheet"),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -122,9 +119,6 @@ fun PassShopSheet(
                     onClick = onDismiss,
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(PorcelainSurface)
-                        .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
                         .testTag("close_pass_shop_button")
                 ) {
                     Icon(
@@ -137,48 +131,40 @@ fun PassShopSheet(
             }
 
             if (!shopMessage.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = CobaltSoft),
-                    border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.28f))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(CobaltSoft)
+                        .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
+                    Text(
+                        text = shopMessage,
+                        color = InkPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 17.sp,
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .weight(1f)
+                            .padding(vertical = 6.dp)
+                    )
+                    IconButton(
+                        onClick = onDismissMessage,
+                        modifier = Modifier.size(48.dp)
                     ) {
-                        Text(
-                            text = shopMessage,
-                            color = InkPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            lineHeight = 17.sp,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(vertical = 6.dp)
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Dismiss Notice",
+                            tint = InkSecondary,
+                            modifier = Modifier.size(16.dp)
                         )
-                        IconButton(
-                            onClick = onDismissMessage,
-                            modifier = Modifier.size(48.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Dismiss Notice",
-                                tint = InkSecondary,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Today's Quota & Wallet Hero Card
+            // Today's Quota & Wallet Summary (single surface, zero nested bordered boxes)
             val progress = if (userWallet.totalDailyLimit > 0) {
                 (userWallet.remainingSnapsToday.toFloat() / userWallet.totalDailyLimit.toFloat()).coerceIn(0f, 1f)
             } else {
@@ -194,66 +180,54 @@ fun PassShopSheet(
                 border = BorderStroke(1.dp, HairlineBorder),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(CardSurface)
-                                .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.CameraAlt,
-                                    contentDescription = null,
-                                    tint = CobaltAccent,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(modifier = Modifier.width(5.dp))
-                                Text(
-                                    text = "FREE TIER • ${userWallet.baseDailyLimit}/DAY",
-                                    color = InkPrimary,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.5.sp,
-                                    style = TextStyle(fontFeatureSettings = "tnum")
-                                )
-                            }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Default.CameraAlt,
+                                contentDescription = null,
+                                tint = CobaltAccent,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "FREE TIER • ${userWallet.baseDailyLimit}/DAY",
+                                color = InkPrimary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.5.sp,
+                                style = TextStyle(fontFeatureSettings = "tnum")
+                            )
                         }
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(CardSurface)
-                                .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp))
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                                .testTag("wallet_coin_balance_pill")
+                            modifier = Modifier.testTag("wallet_coin_balance_pill")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Stars,
                                 contentDescription = null,
                                 tint = CobaltAccent,
-                                modifier = Modifier.size(14.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = "${userWallet.coinBalance} Coins",
                                 fontFamily = OutfitDisplayFont,
                                 color = InkPrimary,
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
                                 style = TextStyle(fontFeatureSettings = "tnum")
                             )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -277,8 +251,6 @@ fun PassShopSheet(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
-
                     LinearProgressIndicator(
                         progress = { progress },
                         modifier = Modifier
@@ -289,8 +261,6 @@ fun PassShopSheet(
                         trackColor = MistSurface
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     Text(
                         text = "Every identified car spot awards free Spot Coins (10–100 based on rarity). Failed captures never use a snap.",
                         color = InkMuted,
@@ -300,18 +270,15 @@ fun PassShopSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "EXTRA DAILY SNAPS (EARNED COINS)",
+                    color = InkMuted,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.8.sp
+                )
 
-            Text(
-                text = "EXTRA DAILY SNAPS (EARNED COINS)",
-                color = InkMuted,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.8.sp
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SpotEconomyConfig.snapBoosterPacks.forEach { pack ->
                     val canAfford = userWallet.coinBalance >= pack.coinCost
                     Card(
@@ -324,37 +291,18 @@ fun PassShopSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        text = pack.title,
-                                        fontFamily = OutfitDisplayFont,
-                                        color = InkPrimary,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                    if (!pack.badge.isNullOrBlank()) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(6.dp))
-                                                .background(CobaltSoft)
-                                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                                        ) {
-                                            Text(
-                                                text = pack.badge,
-                                                color = CobaltAccent,
-                                                fontSize = 9.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = 0.4.sp
-                                            )
-                                        }
-                                    }
-                                }
+                                Text(
+                                    text = if (!pack.badge.isNullOrBlank()) "${pack.title} • ${pack.badge}" else pack.title,
+                                    fontFamily = OutfitDisplayFont,
+                                    color = InkPrimary,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
                                     text = pack.subtitle,
@@ -363,19 +311,12 @@ fun PassShopSheet(
                                 )
                             }
 
-                            Spacer(modifier = Modifier.width(10.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
 
-                            Button(
+                            TextButton(
                                 onClick = { onBuyBooster(pack) },
                                 enabled = canAfford && !isBusy,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = CobaltAccent,
-                                    contentColor = CardSurface,
-                                    disabledContainerColor = PorcelainSurface,
-                                    disabledContentColor = InkMuted
-                                ),
-                                shape = RoundedCornerShape(6.dp),
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 modifier = Modifier
                                     .heightIn(min = 48.dp)
                                     .testTag("buy_booster_${pack.id}")
@@ -383,13 +324,15 @@ fun PassShopSheet(
                                 Icon(
                                     imageVector = Icons.Default.Bolt,
                                     contentDescription = null,
+                                    tint = if (canAfford && !isBusy) CobaltAccent else InkMuted,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
                                 Text(
                                     text = "${pack.coinCost} Coins",
+                                    color = if (canAfford && !isBusy) CobaltAccent else InkMuted,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold,
+                                    fontWeight = FontWeight.Bold,
                                     style = TextStyle(fontFeatureSettings = "tnum")
                                 )
                             }
@@ -398,54 +341,46 @@ fun PassShopSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(thickness = 1.dp, color = HairlineBorder)
 
-            Card(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("free_edition_info_card"),
-                shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = CobaltSoft),
-                border = BorderStroke(1.dp, CobaltAccent.copy(alpha = 0.25f)),
-                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                verticalAlignment = Alignment.Top
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(CardSurface)
-                            .border(1.dp, HairlineBorder, RoundedCornerShape(6.dp)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Shield,
-                            contentDescription = null,
-                            tint = CobaltAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = "100% Free — Spot Coins Only",
-                            fontFamily = OutfitDisplayFont,
-                            color = InkPrimary,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "Auto Spotter is completely free to use with no ads or paid tiers. Daily scans refill automatically at midnight, and Spot Coins are earned solely by spotting cars.",
-                            color = InkSecondary,
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp
-                        )
-                    }
+                Icon(
+                    imageVector = Icons.Default.Shield,
+                    contentDescription = null,
+                    tint = CobaltAccent,
+                    modifier = Modifier
+                        .padding(top = 2.dp)
+                        .size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "100% Free — Spot Coins Only",
+                        fontFamily = OutfitDisplayFont,
+                        color = InkPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "Auto Spotter is completely free to use with no ads or paid tiers. Daily scans refill automatically at midnight, and Spot Coins are earned solely by spotting cars.",
+                        color = InkSecondary,
+                        fontSize = 11.sp,
+                        lineHeight = 16.sp
+                    )
                 }
+            }
+
+            TactilePrimaryButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("Done — Return to Camera", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
