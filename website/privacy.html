@@ -32,51 +32,51 @@
         </div>
 
         <div class="garage-hero">
-          <div class="kicker">Privacy &amp; Data Controls</div>
+          <div class="kicker">Privacy</div>
           <h1 class="screen-title">Privacy Policy.</h1>
-          <p class="screen-subtitle">Auto Spotter (Free Portfolio Edition) &bull; No ads, no analytics trackers, no paid billing.</p>
+          <p class="screen-subtitle">Auto Spotter is free. No ads, no trackers, no paid billing.</p>
         </div>
 
         <article class="doc-card" style="background:var(--surface);">
-          <h2>Summary</h2>
+          <h2>Short version</h2>
           <p>
-            Auto Spotter is an independent, free Android app and companion web workspace with no advertising SDKs, no Google Play Billing, and no data broker sharing.
+            I built Auto Spotter as a free side project. There are no ad SDKs, no Google Play Billing, and no data brokers. I only keep what the app actually needs to work.
           </p>
         </article>
 
         <article class="doc-card">
-          <h2>1. Account &amp; Local Storage</h2>
+          <h2>1. Your account and saved cars</h2>
           <ul>
-            <li><strong>Android App (Firebase Authentication &amp; Cloud Firestore):</strong> Google Sign-In links your garage, Spot Coins, daily snap counter, and friend connections to your account ID. Your private email is never written to Firestore.</li>
-            <li><strong>Web Workspace (Browser LocalStorage):</strong> Spotted vehicles, wallet stats, and captured photos remain strictly in your browser&rsquo;s <code>localStorage</code> and are never uploaded to any portfolio backend.</li>
+            <li><strong>Android app:</strong> You sign in with Google (Firebase Auth). Cloud Firestore stores your garage entries, Spot Coins, daily scan count, and friend connections under your account ID. Your email is not saved in Firestore.</li>
+            <li><strong>Web app:</strong> Anything you save on the website stays in your browser&rsquo;s <code>localStorage</code>. It is not uploaded to a backend server.</li>
           </ul>
         </article>
 
         <article class="doc-card">
-          <h2>2. Camera Photos &amp; Vehicle Recognition</h2>
+          <h2>2. Camera photos and recognition</h2>
           <ul>
-            <li><strong>Camera Access:</strong> Prompted only when you open Spot Camera and grant browser permission, or when you upload a photo manually.</li>
-            <li><strong>Image Processing:</strong> On Android, compressed photos are processed via Firebase AI Logic. In this static web workspace, captured photos stay in your browser unless you optionally connect a server-side endpoint.</li>
-            <li><strong>Photo Cleanup:</strong> Rejected captures are never saved. Saved photos stay on-device and are removed when you delete a car or clear your account/local data.</li>
+            <li><strong>Camera permission:</strong> The app only asks for your camera when you open the Spot tab or choose to take a photo. You can also upload a photo manually.</li>
+            <li><strong>How photos are handled:</strong> On Android, a shrunk JPEG is sent to Gemini through Firebase AI Logic to identify the car. On the static web app, photos stay in your browser.</li>
+            <li><strong>Cleanup:</strong> Rejected shots are thrown away right away. Saved photos stay in private local storage and are deleted when you remove a car or delete your account/local data.</li>
           </ul>
         </article>
 
         <article class="doc-card">
-          <h2>3. Illinois Feed Credits &amp; Radar Location Privacy</h2>
+          <h2>3. Location and feed photos</h2>
           <ul>
-            <li><strong>Public Feed Photography:</strong> Illinois street feed photos use openly licensed Wikimedia Commons imagery with full photographer and license attribution inside each vehicle detail sheet.</li>
-            <li><strong>Optional GPS Tagging:</strong> Location access is optional and used only to plot your sightings on Radar.</li>
-            <li><strong>Approximate Public Location (ON by Default):</strong> Coordinates are rounded to 2 decimal places (~1.1 km neighborhood precision) before saving public Radar pins.</li>
+            <li><strong>Optional location:</strong> Location is optional and only used to place pins on Radar.</li>
+            <li><strong>Rounded by default:</strong> New public Radar pins round your coordinates to 2 decimal places (about 1.1 km) so your exact spot stays private.</li>
+            <li><strong>Feed credits:</strong> The Illinois street feed uses real, openly licensed Wikimedia Commons photos with photographer and license credits in each car&rsquo;s detail view.</li>
           </ul>
         </article>
 
         <article class="doc-card">
-          <h2>4. Deleting Your Data</h2>
+          <h2>4. Deleting your data</h2>
           <p>
-            Open <strong>Community &rarr; Clear Local Data</strong> to wipe your saved vehicles, Radar pins, and local preferences immediately.
+            On the web app, go to <strong>Community &rarr; Clear Local Data</strong> to wipe everything stored in your browser. On Android, use <strong>Delete Account</strong> in <strong>Community &rarr; Profile</strong> to remove your cloud data, local photos, and login.
           </p>
           <p>
-            Questions? Contact <a href="mailto:arjunspatel8@gmail.com" style="color:var(--accent); font-weight:600;">arjunspatel8@gmail.com</a>.
+            Questions? Email me at <a href="mailto:arjunspatel8@gmail.com" style="color:var(--accent); font-weight:600;">arjunspatel8@gmail.com</a>.
           </p>
         </article>
       </div>

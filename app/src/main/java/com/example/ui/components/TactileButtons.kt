@@ -33,8 +33,7 @@ import com.example.ui.theme.PorcelainSurface
 import com.example.ui.theme.PureWhite
 
 /**
- * Single primary 3D tactile action button used once per screen or modal.
- * Renders a crisp flat face resting on a darker bottom bevel lip without heavy shadows.
+ * Main button style with a darker bottom edge lip that presses down on tap.
  */
 @Composable
 fun TactilePrimaryButton(

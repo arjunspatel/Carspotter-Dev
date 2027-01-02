@@ -44,8 +44,7 @@ fun getCarDrawableForSpot(car: CarSpot): Int {
 }
 
 /**
- * High-performance, crisp vehicle display component:
- * Loads the user's authentic camera capture or the corresponding high-res vehicle photograph.
+ * Shows the user's saved photo if we have it, or falls back to a bundled car image.
  */
 @Composable
 fun CarSpotImage(

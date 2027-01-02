@@ -1,43 +1,19 @@
-# Security Policy
+# Security
 
-## Reporting a Vulnerability
+Found a bug, a leaked key, or a way to mess with the Firestore rules? Please don't post it in a public issue.
 
-Please **do not** open a public GitHub issue for security vulnerabilities, exposed credentials, or Firestore rule bypasses.
+Use GitHub's private vulnerability report tab or email **arjunspatel8@gmail.com** with `[Security] Auto Spotter` in the subject, plus a quick note on how to reproduce it. Don't send real user info or signing keys.
 
-Instead, report issues privately using one of these methods:
-- **GitHub Private Vulnerability Reporting** (Security tab &rarr; *Report a vulnerability*), or
-- Email **arjunspatel8@gmail.com** with the subject `[Security] Auto Spotter`.
+## What's set up right now
 
-Please include steps to reproduce and the affected file or feature. Do not attach live user data or signing keys.
+- Secrets like `.env`, `app/google-services.json`, and keystores are gitignored, and CI greps for common key patterns.
+- Debug logs only run when `BuildConfig.DEBUG` is true.
+- Debug builds use the debug App Check provider; release builds expect a `recaptcha_site_key` resource.
+- `firestore.rules` denies everything by default, checks login and doc ownership, validates fields/sizes, and keeps everyone on `FREE`.
+- Public Radar pins round GPS to 2 decimals (~1.1 km) by default.
+- Shared photos go through `FileProvider`, and deleting your account wipes your Firestore docs, local photos, and Auth login.
+- The web beta sign-in box clears the password field right away and doesn't save passwords in `localStorage`.
 
-## Built-In Protections
+## Known limitation
 
-- **No Secrets in Git:** `.gitignore` excludes `.env`, `app/google-services.json`, `debug.keystore`, `debug.keystore.base64`, `*.jks`, and `*.keystore`. CI scans for common token patterns on every push and pull request.
-- **Release Logging Guard:** Debug logs (`Log.d`) and auth PII diagnostics are gated behind `BuildConfig.DEBUG`.
-- **App Check Provider Split:** Debug builds use `DebugAppCheckProviderFactory`; release builds expect `RecaptchaAppCheckProviderFactory` (via a `recaptcha_site_key` string resource).
-- **Anti-Spam Friction & Quota Transactions:** Client-side scan cooldown (6s) and exponential backoff (5s–60s) curb accidental double-taps and basic UI loops, while `consumeSnapAndAwardCoins()` enforces the daily free limit (`dailySnapsUsed < totalDailyLimit`) transactionally. Note that client-side cooldowns are UI friction only — without enforced Firebase App Check and server-side Cloud Functions, a modified client could still make direct requests within schema bounds.
-- **Firestore Zero-Trust Rules:** Global deny-all catch-all, strict ownership checks, field/type/size validation, no unauthenticated access, `tier == 'FREE'` lock, and zero unconditional `if true` wildcards.
-- **Location Privacy:** Newly published Radar sightings default to neighborhood-level rounding (2 decimal places, ~1.1 km). Previously published exact-GPS sightings keep their stored coordinates unless re-saved or deleted.
-- **Safe File Sharing:** Shared car photos use Android `FileProvider` with scoped internal file paths.
-- **Account Deletion:** In-app deletion removes Firestore garage/wallet/profile/public sightings/friend links, local photos, and the Firebase Auth account.
-
-## Owner Checklist (Manual Console Setup)
-
-Before publishing a public APK or repository, complete these steps outside the codebase:
-
-1. **Release App Check Key & Enforcement**
-   - Define `recaptcha_site_key` (your reCAPTCHA Enterprise Android site key) in release resources before building a release APK.
-   - In Firebase Console &rarr; *Build &rarr; App Check*, register your Android app (reCAPTCHA Enterprise or Play Integrity) and turn on **Enforce** for **Cloud Firestore**, **Authentication**, and **Firebase AI Logic**.
-   - Remove any temporary debug tokens before wide release.
-2. **GitHub Secret Scanning & Push Protection**
-   - Repo *Settings &rarr; Code security &rarr; Secret scanning* &rarr; enable **Secret scanning** and **Push protection**.
-   - Confirm **Dependabot alerts** and **Dependabot security updates** are enabled (`.github/dependabot.yml` is already configured).
-3. **Google Cloud API Key Restrictions & Quotas**
-   - In Google Cloud Console &rarr; *APIs & Services &rarr; Credentials*, restrict the Android API key to:
-     - **Application restrictions:** *Android apps* (exact `applicationId` `com.aistudio.carspotter.qzvkm` + release SHA-1/SHA-256 certificate fingerprints).
-     - **API restrictions:** only the APIs actually required by Firebase Auth, Firestore, App Check, and Firebase AI Logic.
-   - Set per-minute / daily API quotas on the Generative Language / Firebase AI Logic API in Google Cloud Console to cap runaway automated requests.
-4. **Google Cloud Billing Budget Alert**
-   - In Google Cloud Console &rarr; *Billing &rarr; Budgets & alerts*, set a low monthly alert (e.g., $1–$5 with 50%, 90%, and 100% email thresholds) to catch unexpected spikes early.
-5. **Rotate If Ever Exposed**
-   - Never commit `app/google-services.json`, `.env`, or release keystores to a public repository. If a signing keystore or private token is ever committed, rotate it immediately and purge git history.
+Since this is a free side project with no custom backend or Cloud Functions, the app uses a short 6-second capture cooldown, failure backoff, and Firestore transactions inside the app instead of a separate API server. Those cooldowns mostly stop accidental double-taps — they're not bulletproof against someone modifying the app. If you run your own public copy, turn on **Firebase App Check enforcement**, set **Google Cloud API key restrictions & quotas**, and add a small **billing budget alert** (like $1-$5) so nothing surprises you.

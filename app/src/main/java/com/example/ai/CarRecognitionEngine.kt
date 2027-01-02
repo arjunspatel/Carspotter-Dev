@@ -59,7 +59,7 @@ data class RecognitionResult(
 
 class CarRecognitionEngine(private val context: Context) {
 
-    // Streamlined schema embedding autonomous anti-cheat detection + specs into a single Gemini pass.
+    // Response schema for checking if it's a real car photo and grabbing specs in one call.
     private val carSchema = Schema.obj(
         properties = mapOf(
             "isRealCar" to Schema.boolean(
@@ -118,8 +118,7 @@ class CarRecognitionEngine(private val context: Context) {
     }
 
     /**
-     * Pre-warms Firebase App Check token and Gemini model instance while the user frames a car,
-     * eliminating cold-start attestation & client setup delay at shutter tap.
+     * Loads the App Check token and Gemini client ahead of time so the first shutter tap feels faster.
      */
     suspend fun warmUp() {
         withContext(Dispatchers.IO) {
@@ -133,11 +132,8 @@ class CarRecognitionEngine(private val context: Context) {
     }
 
     /**
-     * Fast autonomous vehicle recognition & AI anti-cheat evaluation:
-     * 1. Uses already-captured in-memory Bitmap (or decodes from disk off main thread).
-     * 2. Local on-device CV filter catches completely blank/obscured frames.
-     * 3. Pre-checks active network capability cleanly in <5ms.
-     * 4. Compresses frame to compact ~18KB 448px JPEG and invokes Gemini 3.5 Flash-Lite (MINIMAL thinking).
+     * Checks that the frame isn't blank, confirms network access, compresses to a small JPEG,
+     * and asks Gemini to ID the car and estimate its stats.
      */
     suspend fun analyzeVehicleImage(
         photoUri: String?,

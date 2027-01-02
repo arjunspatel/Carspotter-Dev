@@ -244,7 +244,7 @@ fun MapSpotScreen(
         }
     }
 
-    // Camera viewport state for the interactive Slippy-Tile Map
+    // Map camera state (center and zoom)
     var centerLat by remember { mutableDoubleStateOf(DEFAULT_LAT) }
     var centerLng by remember { mutableDoubleStateOf(DEFAULT_LNG) }
     var zoomLevel by remember { mutableDoubleStateOf(12.0) }
@@ -1162,9 +1162,7 @@ private fun buildTileUrl(
 }
 
 /**
- * Pure Jetpack Compose interactive Slippy-Tile street & satellite map powered by Esri World Street Map
- * (with OpenStreetMap automatic fallback), multi-zoom parent tile pyramid, pan overdraw buffer,
- * and proactive adjacent-zoom prefetching so zooming and panning never leave blank white gaps.
+ * Compose slippy-tile map using Esri street tiles (falls back to OpenStreetMap).
  */
 @Composable
 private fun InteractiveStreetTileMap(
@@ -1498,8 +1496,7 @@ private fun InteractiveStreetTileMap(
 }
 
 /**
- * True Haversine Geographic Radar plotting sightings around the user's real GPS position
- * (or most recent sighting center) at actual compass bearings and log-scaled mile rings.
+ * Plots sightings around the current location (or latest pin) with distance rings.
  */
 @Composable
 private fun TacticalRadarMapCanvas(
