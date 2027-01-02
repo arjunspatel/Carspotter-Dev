@@ -1,4 +1,4 @@
-Notes:
+**Notes:**
 - The web app and the android apk are separate; the web app is a demo of the real android functional app
   
 - Currently looking into starting a firebase blaze account to allow seamless support for more users
@@ -10,13 +10,13 @@ Notes:
 
 
 
-Ideas for Further Features:
+**Ideas for Further Features:**
 - compressing the jpeg photos before sending them to gemeni 3.5 lite could help to combat high usage costs
 - improve rendering and scaling of the map with spotted cars on it or find a different embed (preferably free)
 
 
 
-  Contributions:
+**Contributions:**
   
   Thanks to my friends who were my beta testers and helped me fix some issues i couldn't see
   
